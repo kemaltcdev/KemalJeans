@@ -1,0 +1,189 @@
+import "server-only";
+import { asc, eq, inArray } from "drizzle-orm";
+import type { z } from "zod";
+import type { CheckoutSchema } from "@/lib/checkout/schema";
+import type { CartLine, PlacedOrder } from "@/lib/store/cart";
+import type { DB, DbOrTx } from "../db/client";
+import { brands, orderEvents, orderLines, orders, productColors, products, variants } from "../db/schema";
+import { readSettings } from "../settings";
+
+export type CheckoutData = z.output<typeof CheckoutSchema>;
+
+/** One cart line as the browser sends it. `unitPrice` is only used to detect a price change. */
+export type OrderLineInput = {
+  lineId: string;
+  productId: string;
+  colorId: string;
+  size: string;
+  length?: string;
+  qty: number;
+  unitPrice: number;
+};
+
+export type CreateOrderResult =
+  | { ok: true; order: PlacedOrder }
+  | { ok: false; reason: "stock"; issues: { lineId: string; available: number }[] }
+  | { ok: false; reason: "price"; changes: { lineId: string; unitPrice: number }[] }
+  | { ok: false; reason: "empty" };
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+const cartLineId = (l: { productId: string | null; colorId: string; size: string; length: string | null }) =>
+  [l.productId ?? "", l.colorId, l.size, l.length ?? "-"].join("|");
+
+/** Signals a concurrent insert with the same idempotency key; the transaction rolls back. */
+class DuplicateKey extends Error {}
+
+/**
+ * Places an order: locks the variants, checks stock and current prices, then writes
+ * the order, its lines (with snapshots) and decrements stock, all in one transaction.
+ * Nothing is written when any line is unavailable or its price changed.
+ */
+export async function createOrder(
+  db: DB,
+  input: { idempotencyKey: string; customer: CheckoutData; lines: OrderLineInput[] },
+): Promise<CreateOrderResult> {
+  const lines = input.lines.filter((l) => l.qty > 0);
+  if (lines.length === 0) return { ok: false, reason: "empty" };
+
+  const existing = await findByKey(db, input.idempotencyKey);
+  if (existing) return { ok: true, order: existing };
+
+  try {
+    return await db.transaction(async (tx) => {
+      const productIds = [...new Set(lines.map((l) => l.productId))];
+      const locked = await tx
+        .select({
+          sku: variants.sku,
+          productId: variants.productId,
+          colorId: variants.colorId,
+          size: variants.size,
+          length: variants.length,
+          stock: variants.stock,
+          active: variants.active,
+          status: products.status,
+          price: products.price,
+          name: products.name,
+          sizeSystem: products.sizeSystem,
+          brandId: products.brandId,
+        })
+        .from(variants)
+        .innerJoin(products, eq(products.id, variants.productId))
+        .where(inArray(variants.productId, productIds))
+        .orderBy(asc(variants.sku))
+        .for("update", { of: variants });
+
+      const matched = lines.map((l) => ({
+        line: l,
+        v: locked.find(
+          (v) => v.productId === l.productId && v.colorId === l.colorId && v.size === l.size && (v.length ?? undefined) === (l.length ?? undefined) && v.active && v.status === "published",
+        ),
+      }));
+
+      const wanted = new Map<string, number>();
+      for (const { line, v } of matched) if (v) wanted.set(v.sku, (wanted.get(v.sku) ?? 0) + line.qty);
+
+      const issues = matched
+        .filter(({ v }) => !v || (wanted.get(v.sku) ?? 0) > v.stock)
+        .map(({ line, v }) => ({ lineId: line.lineId, available: v ? v.stock : 0 }));
+      if (issues.length) return { ok: false as const, reason: "stock" as const, issues };
+
+      const changes = matched
+        .filter(({ line, v }) => round2(v!.price) !== round2(line.unitPrice))
+        .map(({ line, v }) => ({ lineId: line.lineId, unitPrice: round2(v!.price) }));
+      if (changes.length) return { ok: false as const, reason: "price" as const, changes };
+
+      const settings = await readSettings(tx);
+      const subtotal = round2(matched.reduce((n, { line, v }) => n + v!.price * line.qty, 0));
+      const shipping = round2(settings.shippingKM);
+      const c = input.customer;
+
+      const [order] = await tx
+        .insert(orders)
+        .values({
+          idempotencyKey: input.idempotencyKey,
+          customerName: c.name,
+          phone: c.phone,
+          email: c.email || null,
+          address: c.address,
+          city: c.city,
+          postal: c.postal,
+          note: c.note || null,
+          subtotal,
+          shipping,
+          total: round2(subtotal + shipping),
+        })
+        .onConflictDoNothing({ target: orders.idempotencyKey })
+        .returning();
+      if (!order) throw new DuplicateKey();
+
+      const brandRows = await tx.select({ id: brands.id, name: brands.name }).from(brands);
+      const colorRows = await tx.select().from(productColors).where(inArray(productColors.productId, productIds));
+      await tx.insert(orderLines).values(
+        matched.map(({ line, v }, i) => ({
+          orderId: order.id,
+          productId: line.productId,
+          sku: v!.sku,
+          brandName: brandRows.find((b) => b.id === v!.brandId)?.name ?? "",
+          productName: v!.name,
+          sizeSystem: v!.sizeSystem,
+          colorId: line.colorId,
+          colorName: colorRows.find((cr) => cr.productId === line.productId && cr.colorId === line.colorId)?.name ?? line.colorId,
+          size: line.size,
+          length: line.length ?? null,
+          unitPrice: round2(v!.price),
+          qty: line.qty,
+          sort: i,
+        })),
+      );
+      for (const [sku, qty] of wanted) {
+        const v = locked.find((x) => x.sku === sku)!;
+        await tx.update(variants).set({ stock: v.stock - qty }).where(eq(variants.sku, sku));
+      }
+      await tx.insert(orderEvents).values({ orderId: order.id, type: "status", toStatus: "nova" });
+
+      return { ok: true as const, order: await toPlacedOrder(tx, order) };
+    });
+  } catch (e) {
+    if (e instanceof DuplicateKey) {
+      const again = await findByKey(db, input.idempotencyKey);
+      if (again) return { ok: true, order: again };
+    }
+    throw e;
+  }
+}
+
+async function findByKey(db: DbOrTx, key: string): Promise<PlacedOrder | null> {
+  const [order] = await db.select().from(orders).where(eq(orders.idempotencyKey, key)).limit(1);
+  return order ? toPlacedOrder(db, order) : null;
+}
+
+/** The order in the shape the storefront's confirmation page keeps. */
+export async function toPlacedOrder(db: DbOrTx, order: typeof orders.$inferSelect): Promise<PlacedOrder> {
+  const rows = await db.select().from(orderLines).where(eq(orderLines.orderId, order.id)).orderBy(asc(orderLines.sort));
+  const lines: CartLine[] = rows.map((r) => ({
+    id: cartLineId(r),
+    productId: r.productId ?? "",
+    colorId: r.colorId,
+    size: r.size,
+    ...(r.length ? { length: r.length } : {}),
+    qty: r.qty,
+    unitPrice: r.unitPrice,
+  }));
+  return {
+    number: `KJ-${order.number}`,
+    placedAt: order.createdAt.toISOString(),
+    lines,
+    subtotal: order.subtotal,
+    shipping: order.shipping,
+    total: order.total,
+    customer: {
+      name: order.customerName,
+      phone: order.phone,
+      city: order.city,
+      address: order.address,
+      postal: order.postal,
+      ...(order.email ? { email: order.email } : {}),
+      ...(order.note ? { note: order.note } : {}),
+    },
+  };
+}

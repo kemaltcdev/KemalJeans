@@ -66,7 +66,7 @@ export async function Footer() {
       </div>
       <div className="border-t border-paper/15">
         <div className="mx-auto flex max-w-[1600px] flex-col gap-3 px-4 py-6 text-[0.75rem] text-paper/55 md:flex-row md:items-center md:justify-between md:px-8">
-          <p>Demo prodavnica. Brendovi, cijene i zalihe su izmišljeni; fotografije su sa Unsplasha. Narudžbe se ne šalju.</p>
+          <p>Demo katalog: brendovi i proizvodi su izmišljeni, fotografije su sa Unsplasha.</p>
           <ul className="flex gap-6">
             <li>
               <Link href="/uslovi-kupovine" className="inline-block py-1.5 transition-opacity hover:opacity-60">

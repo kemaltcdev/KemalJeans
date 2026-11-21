@@ -40,6 +40,8 @@ type CartState = {
   undoRemove: () => void;
   clear: () => void;
   placeOrder: (order: PlacedOrder) => void;
+  /** Takes the current prices the server reported (a price changed since the item was added). */
+  applyPrices: (changes: { id: string; unitPrice: number }[]) => void;
 };
 
 export const lineId = (p: { productId: string; colorId: string; size: string; length?: string }) =>
@@ -95,6 +97,13 @@ export const useCart = create<CartState>()(
       },
       clear: () => set({ lines: [], removed: null }),
       placeOrder: (order) => set({ lastOrder: order, lines: [], removed: null }),
+      applyPrices: (changes) =>
+        set((s) => ({
+          lines: s.lines.map((l) => {
+            const c = changes.find((x) => x.id === l.id);
+            return c ? { ...l, unitPrice: c.unitPrice } : l;
+          }),
+        })),
     }),
     {
       name: "kemal-korpa",
