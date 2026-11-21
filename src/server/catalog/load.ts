@@ -1,8 +1,8 @@
 import "server-only";
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { Catalog } from "@/lib/catalog/schema";
 import type { DbOrTx } from "../db/client";
-import { brands, productColors, productImages, productLengths, productMeasurements, products, variants } from "../db/schema";
+import { brands, orderExchanges, orderLines, orders, productColors, productImages, productLengths, productMeasurements, products, variants } from "../db/schema";
 
 /** Drops nulls so optional fields come out as "absent", the way the Catalog contract has them. */
 function compact<T extends Record<string, unknown>>(o: T) {
@@ -35,13 +35,27 @@ export async function loadCatalog(db: DbOrTx, opts: { includeUnpublished?: boole
   const ids = productRows.map((p) => p.id);
   if (ids.length === 0) return Catalog.parse({ brands: brandRows.map(toBrand), products: [] });
 
-  const [colors, images, measures, lengths, variantRows] = await Promise.all([
+  const [colors, images, measures, lengths, variantRows, feedback] = await Promise.all([
     db.select().from(productColors).where(inArray(productColors.productId, ids)).orderBy(asc(productColors.sort)),
     db.select().from(productImages).where(inArray(productImages.productId, ids)).orderBy(asc(productImages.sort)),
     db.select().from(productMeasurements).where(inArray(productMeasurements.productId, ids)).orderBy(asc(productMeasurements.sort)),
     db.select().from(productLengths).where(inArray(productLengths.productId, ids)).orderBy(asc(productLengths.sort)),
     db.select().from(variants).where(inArray(variants.productId, ids)).orderBy(asc(variants.sort)),
+    // Real fit feedback: sold lines (not cancelled) and their size exchanges, per product.
+    db
+      .select({
+        productId: orderLines.productId,
+        orders: sql<number>`count(distinct ${orderLines.id})`.mapWith(Number),
+        tooSmall: sql<number>`count(${orderExchanges.id}) filter (where ${orderExchanges.reason} = 'premalo')`.mapWith(Number),
+        tooLarge: sql<number>`count(${orderExchanges.id}) filter (where ${orderExchanges.reason} = 'preveliko')`.mapWith(Number),
+      })
+      .from(orderLines)
+      .innerJoin(orders, eq(orders.id, orderLines.orderId))
+      .leftJoin(orderExchanges, eq(orderExchanges.orderLineId, orderLines.id))
+      .where(and(inArray(orderLines.productId, ids), ne(orders.status, "otkazana")))
+      .groupBy(orderLines.productId),
   ]);
+  const fit = new Map(feedback.map((f) => [f.productId, { orders: f.orders, tooSmall: f.tooSmall, tooLarge: f.tooLarge }]));
   const by = {
     colors: groupBy(colors, (r) => r.productId),
     images: groupBy(images, (r) => r.productId),
@@ -72,6 +86,7 @@ export async function loadCatalog(db: DbOrTx, opts: { includeUnpublished?: boole
         compareAtPrice: p.compareAtPrice,
         isNew: p.isNew,
         care: p.care,
+        fitFeedback: fit.get(p.id),
         colors: (by.colors.get(p.id) ?? []).map((c) => ({ id: c.colorId, name: c.name, swatch: c.swatch, family: c.family })),
         images: (by.images.get(p.id) ?? []).map((im) =>
           compact({ src: im.src, alt: im.alt, width: im.width, height: im.height, colorId: im.colorId, kind: im.kind, demo: im.demo }),
