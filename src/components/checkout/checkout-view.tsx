@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import type { Brand, Product } from "@/lib/catalog/schema";
 import { CheckoutSchema, fieldErrors, type CheckoutField, type CheckoutInput } from "@/lib/checkout/schema";
-import { checkoutConfig } from "@/lib/checkout/config";
+import { useSettings } from "@/components/site/settings-context";
 import { formatKM, sizeLabel } from "@/lib/format";
 import { useCart } from "@/lib/store/cart";
 import { useHydrated } from "@/components/site/hydrate";
@@ -26,6 +26,7 @@ const ORDER: CheckoutField[] = ["name", "phone", "email", "address", "city", "po
 
 export function CheckoutView({ products, brands }: { products: Product[]; brands: Brand[] }) {
   const hydrated = useHydrated();
+  const settings = useSettings();
   const router = useRouter();
   const { lines, placeOrder } = useCart();
   const [values, setValues] = useState<CheckoutInput>({
@@ -47,7 +48,7 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
 
   const rows = lines.map((l) => ({ l, p: products.find((p) => p.id === l.productId) }));
   const subtotal = rows.reduce((n, { l }) => n + l.unitPrice * l.qty, 0);
-  const shipping = checkoutConfig.shippingKM;
+  const shipping = settings.shippingKM;
   const total = subtotal + shipping;
   const cartBlocked = rows.some(({ l, p }) => lineIssue(l, p));
 

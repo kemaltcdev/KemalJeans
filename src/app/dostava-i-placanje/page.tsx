@@ -1,33 +1,37 @@
+import { getSettings } from "@/server/settings";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { checkoutConfig } from "@/lib/checkout/config";
-import { shopInfo } from "@/lib/shop/config";
 import { formatKM } from "@/lib/format";
 import { InfoPage, InfoSection } from "@/components/site/info-page";
+import { isShopInfoComplete } from "@/lib/settings/schema";
 
-export const metadata: Metadata = {
-  title: "Dostava i plaćanje",
-  description: `Dostava kurirskom službom širom BiH za ${formatKM(checkoutConfig.shippingKM)}. Plaćanje pouzećem, gotovinom kuriru.`,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const s = await getSettings();
+  return {
+    title: "Dostava i plaćanje",
+    description: `Dostava kurirskom službom širom BiH za ${formatKM(s.shippingKM)}. Plaćanje pouzećem, gotovinom kuriru.`,
+  };
+}
 
-export default function DeliveryPage() {
+export default async function DeliveryPage() {
+  const s = await getSettings();
   return (
     <InfoPage
       current="/dostava-i-placanje"
       title="Dostava i plaćanje"
       lead="Šaljemo kurirskom službom na adresu bilo gdje u Bosni i Hercegovini. Plaćate gotovinom kuriru kada preuzmete paket."
-      notice={shopInfo.demo ? "Cijena i rok dostave su demo vrijednosti dok ih vlasnik ne potvrdi." : undefined}
+      notice={isShopInfoComplete(s) ? undefined : "Cijena i rok dostave su demo vrijednosti dok ih vlasnik ne potvrdi."}
     >
       <dl className="grid grid-cols-1 border-t border-ink sm:grid-cols-3">
         {[
-          ["Dostava", formatKM(checkoutConfig.shippingKM), "po narudžbi"],
-          ["Rok", shopInfo.deliveryDays, "od potvrde narudžbe"],
+          ["Dostava", formatKM(s.shippingKM), "po narudžbi"],
+          ["Rok", s.deliveryDays, "od potvrde narudžbe"],
           ["Plaćanje", "Pouzećem", "gotovinom kuriru"],
-        ].map(([k, v, s]) => (
+        ].map(([k, v, sub]) => (
           <div key={k} className="border-b border-rule py-5 sm:border-r sm:border-b-0 sm:px-5 sm:first:pl-0 sm:last:border-r-0">
             <dt className="text-[0.8125rem] text-ink-3">{k}</dt>
             <dd className="num mt-2 text-[1.5rem] leading-none font-light tracking-[-0.02em]">{v}</dd>
-            <dd className="mt-1.5 text-[0.8125rem] text-ink-3">{s}</dd>
+            <dd className="mt-1.5 text-[0.8125rem] text-ink-3">{sub}</dd>
           </div>
         ))}
       </dl>
@@ -38,7 +42,7 @@ export default function DeliveryPage() {
             <strong>1. Narudžba.</strong> U korpi provjerite veličine i pošaljite narudžbu. Na ekranu dobijate broj narudžbe.
           </li>
           <li>
-            <strong>2. Slanje.</strong> Paket predajemo kurirskoj službi. Do Vas stiže za {shopInfo.deliveryDays}.
+            <strong>2. Slanje.</strong> Paket predajemo kurirskoj službi. Do Vas stiže za {s.deliveryDays}.
           </li>
           <li>
             <strong>3. Poziv kurira.</strong> Kurir Vas zove na broj iz narudžbe prije dostave, zato ga upišite tačno.
@@ -58,9 +62,9 @@ export default function DeliveryPage() {
 
       <InfoSection title="Ako veličina ne odgovara" id="velicina">
         <p>
-          {checkoutConfig.exchange ? (
+          {s.exchange ? (
             <>
-              {checkoutConfig.exchange.short}. {checkoutConfig.exchange.condition} Sve o tome je na stranici <Link href="/zamjena-i-povrat">Zamjena i povrat</Link>.
+              {s.exchange.short}. {s.exchange.condition} Sve o tome je na stranici <Link href="/zamjena-i-povrat">Zamjena i povrat</Link>.
             </>
           ) : (
             <>

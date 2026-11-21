@@ -1,6 +1,6 @@
+import { getSettings } from "@/server/settings";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { shopInfo } from "@/lib/shop/config";
 import { InfoPage, InfoSection, DRAFT_NOTICE } from "@/components/site/info-page";
 
 export const metadata: Metadata = {
@@ -8,7 +8,8 @@ export const metadata: Metadata = {
   description: "Koje podatke prikupljamo pri narudžbi, zašto, koliko ih čuvamo i šta ostaje samo u Vašem pregledniku.",
 };
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const s = await getSettings();
   return (
     <InfoPage
       current="/privatnost"
@@ -18,7 +19,7 @@ export default function PrivacyPage() {
     >
       <InfoSection title="Ko obrađuje podatke" id="ko">
         <p>
-          {shopInfo.legalName}, {shopInfo.address}. Za sva pitanja o podacima: {shopInfo.email}.
+          {s.shopInfo.legalName}, {s.shopInfo.address}. Za sva pitanja o podacima: {s.shopInfo.email}.
         </p>
       </InfoSection>
 

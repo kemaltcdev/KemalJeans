@@ -6,7 +6,7 @@ import { adviseSize, cm } from "@/lib/fit/engine";
 import { formatKM, items, sizeLabel } from "@/lib/format";
 import { useCart, type CartLine } from "@/lib/store/cart";
 import { activeProfile, useFit } from "@/lib/store/fit-profile";
-import { checkoutConfig } from "@/lib/checkout/config";
+import { useSettings } from "@/components/site/settings-context";
 import { useHydrated } from "@/components/site/hydrate";
 import { ProductVisual } from "@/components/product/product-visual";
 import { IconCash, IconMinus, IconPlus, IconSwap, IconTape, IconTruck } from "@/components/icons";
@@ -26,6 +26,7 @@ export function lineIssue(line: CartLine, product: Product | undefined): LineIss
 
 export function CartView({ products, brands }: { products: Product[]; brands: Brand[] }) {
   const hydrated = useHydrated();
+  const settings = useSettings();
   const { lines, setQty, changeVariant, remove, removed, undoRemove } = useCart();
   const fit = useFit();
   const profile = hydrated ? activeProfile(fit.profile, fit.method) : null;
@@ -44,7 +45,7 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
   const count = lines.reduce((n, l) => n + l.qty, 0);
   const issues = rows.map(({ l, p }) => lineIssue(l, p));
   const blocked = issues.some(Boolean);
-  const shipping = count > 0 ? checkoutConfig.shippingKM : 0;
+  const shipping = count > 0 ? settings.shippingKM : 0;
 
   return (
     <div className="mx-auto max-w-[1600px] px-4 pt-10 md:px-8 md:pt-14">
@@ -243,9 +244,9 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
                 <li className="flex items-center gap-3">
                   <IconTruck size={16} className="shrink-0" /> Dostava kurirskom službom širom BiH
                 </li>
-                {checkoutConfig.exchange && (
+                {settings.exchange && (
                   <li className="flex items-center gap-3">
-                    <IconSwap size={16} className="shrink-0" /> {checkoutConfig.exchange.short}
+                    <IconSwap size={16} className="shrink-0" /> {settings.exchange.short}
                   </li>
                 )}
               </ul>

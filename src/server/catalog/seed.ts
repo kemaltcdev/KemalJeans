@@ -2,13 +2,17 @@ import "server-only";
 import { demoCatalog } from "@/lib/catalog/demo-data";
 import { Catalog } from "@/lib/catalog/schema";
 import type { DB } from "../db/client";
-import { brands, productColors, productImages, productLengths, productMeasurements, products, variants } from "../db/schema";
+import { DEFAULT_SETTINGS } from "@/lib/settings/schema";
+import { brands, productColors, productImages, productLengths, productMeasurements, products, settings, variants } from "../db/schema";
 
 /**
  * Fills an empty database with the demo catalog. Never touches a database that
  * already has brands, so running it twice (or against real data) changes nothing.
  */
 export async function seedDemo(db: DB): Promise<{ seeded: boolean }> {
+  // Default settings, only if no settings row exists yet.
+  await db.insert(settings).values({ id: 1, data: DEFAULT_SETTINGS }).onConflictDoNothing();
+
   const existing = await db.$count(brands);
   if (existing > 0) return { seeded: false };
 

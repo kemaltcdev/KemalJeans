@@ -1,9 +1,9 @@
+import { getSettings } from "@/server/settings";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { checkoutConfig } from "@/lib/checkout/config";
-import { shopInfo } from "@/lib/shop/config";
 import { formatKM } from "@/lib/format";
 import { InfoPage } from "@/components/site/info-page";
+import type { Settings } from "@/lib/settings/schema";
 import { IconPlus } from "@/components/icons";
 
 export const metadata: Metadata = {
@@ -13,9 +13,9 @@ export const metadata: Metadata = {
 
 type QA = { q: string; a: React.ReactNode; plain: string };
 
-const ex = checkoutConfig.exchange;
-
-const GROUPS: { title: string; items: QA[] }[] = [
+function groups(s: Settings): { title: string; items: QA[] }[] {
+  const ex = s.exchange;
+  return [
   {
     title: "Veličina",
     items: [
@@ -85,10 +85,10 @@ const GROUPS: { title: string; items: QA[] }[] = [
       },
       {
         q: "Koliko traje i koliko košta dostava?",
-        plain: `Dostava kurirskom službom širom BiH košta ${formatKM(checkoutConfig.shippingKM)} po narudžbi i traje ${shopInfo.deliveryDays}.`,
+        plain: `Dostava kurirskom službom širom BiH košta ${formatKM(s.shippingKM)} po narudžbi i traje ${s.deliveryDays}.`,
         a: (
           <>
-            Dostava kurirskom službom širom BiH košta {formatKM(checkoutConfig.shippingKM)} po narudžbi i traje {shopInfo.deliveryDays} od potvrde narudžbe. Kurir Vas zove prije dostave.
+            Dostava kurirskom službom širom BiH košta {formatKM(s.shippingKM)} po narudžbi i traje {s.deliveryDays} od potvrde narudžbe. Kurir Vas zove prije dostave.
           </>
         ),
       },
@@ -106,8 +106,10 @@ const GROUPS: { title: string; items: QA[] }[] = [
     ],
   },
 ];
+}
 
-export default function FaqPage() {
+export default async function FaqPage() {
+  const GROUPS = groups(await getSettings());
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",

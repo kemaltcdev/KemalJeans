@@ -1,16 +1,15 @@
+import { getSettings } from "@/server/settings";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { checkoutConfig } from "@/lib/checkout/config";
 import { InfoPage, InfoSection, DRAFT_NOTICE } from "@/components/site/info-page";
 
-const ex = checkoutConfig.exchange;
+export async function generateMetadata(): Promise<Metadata> {
+  const ex = (await getSettings()).exchange;
+  return { title: "Zamjena i povrat", description: ex ? `${ex.short}. ${ex.condition}` : "Uslovi zamjene veličine i povrata." };
+}
 
-export const metadata: Metadata = {
-  title: "Zamjena i povrat",
-  description: ex ? `${ex.short}. ${ex.condition}` : "Uslovi zamjene veličine i povrata.",
-};
-
-export default function ExchangePage() {
+export default async function ExchangePage() {
+  const ex = (await getSettings()).exchange;
   return (
     <InfoPage
       current="/zamjena-i-povrat"

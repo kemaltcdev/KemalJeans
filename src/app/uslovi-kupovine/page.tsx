@@ -1,22 +1,23 @@
+import { getSettings } from "@/server/settings";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { checkoutConfig } from "@/lib/checkout/config";
-import { shopInfo } from "@/lib/shop/config";
 import { formatKM } from "@/lib/format";
 import { InfoPage, InfoSection, DRAFT_NOTICE } from "@/components/site/info-page";
+import { isShopInfoComplete } from "@/lib/settings/schema";
 
 export const metadata: Metadata = {
   title: "Uslovi kupovine",
   description: "Uslovi kupovine u web prodavnici Kemal Jeans: narudžba, cijene, dostava, plaćanje pouzećem, zamjena i reklamacije.",
 };
 
-export default function TermsPage() {
-  const ex = checkoutConfig.exchange;
+export default async function TermsPage() {
+  const s = await getSettings();
+  const ex = s.exchange;
   return (
-    <InfoPage current="/uslovi-kupovine" title="Uslovi kupovine" notice={`${DRAFT_NOTICE} Podaci o prodavcu su privremeni.`}>
+    <InfoPage current="/uslovi-kupovine" title="Uslovi kupovine" notice={isShopInfoComplete(s) ? DRAFT_NOTICE : `${DRAFT_NOTICE} Podaci o prodavcu su privremeni.`}>
       <InfoSection title="1. Prodavac" id="prodavac">
         <p>
-          {shopInfo.legalName}, {shopInfo.address}, {shopInfo.idNumber}. Kontakt: {shopInfo.phone}, {shopInfo.email}.
+          {s.shopInfo.legalName}, {s.shopInfo.address}, {s.shopInfo.idNumber}. Kontakt: {s.shopInfo.phone}, {s.shopInfo.email}.
         </p>
       </InfoSection>
 
@@ -29,13 +30,13 @@ export default function TermsPage() {
 
       <InfoSection title="3. Cijene" id="cijene">
         <p>
-          Cijene su izražene u konvertibilnim markama (KM). Dostava se obračunava posebno i iznosi {formatKM(checkoutConfig.shippingKM)} po narudžbi. Važi cijena prikazana u trenutku slanja narudžbe.
+          Cijene su izražene u konvertibilnim markama (KM). Dostava se obračunava posebno i iznosi {formatKM(s.shippingKM)} po narudžbi. Važi cijena prikazana u trenutku slanja narudžbe.
         </p>
       </InfoSection>
 
       <InfoSection title="4. Plaćanje i dostava" id="dostava">
         <p>
-          Plaćanje je pouzećem, gotovinom kuriru pri preuzimanju. Dostava se vrši kurirskom službom na adresu u Bosni i Hercegovini, u roku od {shopInfo.deliveryDays} od potvrde narudžbe. Više na stranici <Link href="/dostava-i-placanje">Dostava i plaćanje</Link>.
+          Plaćanje je pouzećem, gotovinom kuriru pri preuzimanju. Dostava se vrši kurirskom službom na adresu u Bosni i Hercegovini, u roku od {s.deliveryDays} od potvrde narudžbe. Više na stranici <Link href="/dostava-i-placanje">Dostava i plaćanje</Link>.
         </p>
       </InfoSection>
 

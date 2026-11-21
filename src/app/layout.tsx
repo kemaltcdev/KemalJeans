@@ -5,6 +5,9 @@ import { StoreHydrator } from "@/components/site/hydrate";
 import { MiniCart } from "@/components/cart/mini-cart";
 import { getCatalog } from "@/lib/catalog/repository";
 import { siteUrl } from "@/lib/shop/config";
+import { getSettings } from "@/server/settings";
+import { toPublicSettings } from "@/lib/settings/schema";
+import { SettingsProvider } from "@/components/site/settings-context";
 import "./globals.css";
 
 // Kept out of the CSS pipeline and inline in <head>, so the browser finds the font URLs with the first bytes.
@@ -36,7 +39,7 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const { products, brands } = await getCatalog();
+  const [{ products, brands }, settings] = await Promise.all([getCatalog(), getSettings()]);
   return (
     <html lang="bs">
       <head>
@@ -49,11 +52,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         >
           Preskoči na sadržaj
         </a>
-        <StoreHydrator />
-        <Header />
-        <main id="sadrzaj">{children}</main>
-        <Footer />
-        <MiniCart products={products} brands={brands} />
+        <SettingsProvider value={toPublicSettings(settings)}>
+          <StoreHydrator />
+          <Header />
+          <main id="sadrzaj">{children}</main>
+          <Footer />
+          <MiniCart products={products} brands={brands} />
+        </SettingsProvider>
       </body>
     </html>
   );

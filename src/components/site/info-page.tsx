@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { shopInfo } from "@/lib/shop/config";
+import { isShopInfoComplete, type Settings } from "@/lib/settings/schema";
 import { ScrollCurrentIntoView } from "./scroll-current";
 
 /** Help and policy pages, in the order they appear in the side nav and the footer. */
@@ -92,7 +92,9 @@ export function InfoSection({ title, id, children }: { title: string; id?: strin
 }
 
 /** Notice used while shop identity values are still placeholders. */
-export const DEMO_DATA_NOTICE = shopInfo.demo ? "Demo podaci: kontakt i podaci o firmi su privremeni i moraju se zamijeniti stvarnim prije lansiranja." : null;
+export function demoDataNotice(s: Pick<Settings, "shopInfo">): string | null {
+  return isShopInfoComplete(s) ? null : "Demo podaci: kontakt i podaci o firmi su privremeni i moraju se zamijeniti stvarnim prije lansiranja.";
+}
 
 /** Notice for policy texts that need legal review. */
 export const DRAFT_NOTICE = "Nacrt teksta. Prije lansiranja ga mora pregledati pravnik i uskladiti sa stvarnim uslovima poslovanja.";

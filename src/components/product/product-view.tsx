@@ -10,7 +10,7 @@ import { CUT_HINT, CUT_LABEL, dec, formatKM, RISE_LABEL, sizeLabel } from "@/lib
 import { lineId, useCart } from "@/lib/store/cart";
 import { activeProfile, useFit } from "@/lib/store/fit-profile";
 import { useUI } from "@/lib/store/ui";
-import { checkoutConfig } from "@/lib/checkout/config";
+import { useSettings } from "@/components/site/settings-context";
 import { useHydrated } from "@/components/site/hydrate";
 import { SaveButton } from "@/components/site/save-button";
 import { FitForm } from "@/components/fit/fit-form";
@@ -36,6 +36,7 @@ export function ProductView({
   const pathname = usePathname();
   const sp = useSearchParams();
   const hydrated = useHydrated();
+  const settings = useSettings();
   const fit = useFit();
   const addToCart = useCart((s) => s.add);
   const openCart = useUI((s) => s.openCart);
@@ -558,11 +559,11 @@ export function ProductView({
               <li className="flex items-center gap-3">
                 <IconTruck size={17} className="shrink-0" /> Dostava kurirskom službom širom BiH
               </li>
-              {checkoutConfig.exchange && (
+              {settings.exchange && (
                 <li className="flex items-start gap-3">
                   <IconSwap size={17} className="mt-0.5 shrink-0" />
                   <span>
-                    {checkoutConfig.exchange.short}. <span className="text-ink-3">{checkoutConfig.exchange.condition}</span>
+                    {settings.exchange.short}. <span className="text-ink-3">{settings.exchange.condition}</span>
                   </span>
                 </li>
               )}
