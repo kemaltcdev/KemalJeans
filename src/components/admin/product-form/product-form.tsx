@@ -11,6 +11,7 @@ import { removeProductAction, saveProductAction } from "@/app/admin/(panel)/proi
 import type { SaveResult } from "@/server/admin/products";
 import { IconClose, IconMinus } from "@/components/icons";
 import { ImagesEditor, UploadButton } from "./images";
+import { slugify } from "@/lib/admin/slug";
 
 type Brand = { id: string; name: string };
 type Removal = Extract<SaveResult, { reason: "needs_confirm" }>["removals"][number];
@@ -34,18 +35,6 @@ const MEASURES: [keyof SizeMeasurements, string][] = [
   ["frontRise", "Visina sprijeda"],
   ["backRise", "Visina straga"],
 ];
-
-/** Lower-case ASCII slug from free text: "Moro Lino Tapered" → "moro-lino-tapered". */
-export function slugify(s: string) {
-  return s
-    .toLowerCase()
-    .replace(/đ/g, "dj")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80);
-}
 
 const num = (v: string) => (v.trim() === "" ? undefined : Number(v.replace(",", ".")));
 

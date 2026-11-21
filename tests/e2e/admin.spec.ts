@@ -147,3 +147,55 @@ test.describe("photos in admin", () => {
     expect(Math.max(meta.width!, meta.height!)).toBe(2400);
   });
 });
+
+test.describe("stock and settings in admin", () => {
+  test("delivery price from settings shows in the cart; a variant set to 0 becomes unavailable", async ({ page }, info) => {
+    test.skip(info.project.name === "mobile", "shared settings: run once");
+    await adminLogin(page);
+
+    await page.goto("/admin/podesavanja");
+    await page.waitForLoadState("networkidle");
+    await page.getByLabel("Cijena dostave (KM)").fill("10");
+    await page.getByRole("button", { name: "Sačuvaj podešavanja" }).click();
+    await expect(page.getByText("Sačuvano. Shop prikazuje nove podatke.")).toBeVisible();
+
+    await page.goto("/proizvod/remenar-35-konjak?w=90");
+    await page.getByRole("button", { name: "Dodaj u korpu" }).first().click();
+    await page.goto("/korpa");
+    await expect(page.getByText("10,00 KM").first()).toBeVisible();
+
+    await page.goto("/admin/zalihe?q=halden-aksel-slim-tamni-rinse-32-32");
+    await page.waitForLoadState("networkidle");
+    const cell = page.getByLabel(/Komada: Halden Aksel, Tamni rinse, W32 L32/);
+    await cell.fill("0");
+    await page.getByRole("button", { name: "Sačuvaj izmjene" }).click();
+    await expect(page.getByText("Sačuvano: 1 varijanta.")).toBeVisible();
+    // W32 stays available in L30/L34; only the L32 cell of W32 becomes unavailable.
+    await page.goto("/proizvod/halden-aksel-slim?boja=tamni-rinse&w=32");
+    await expect(page.getByRole("radiogroup", { name: "Dužina", exact: true }).getByRole("radio", { name: /^L32\b/ })).toHaveAccessibleName(/nije dostupno/);
+
+    // put things back for the other suites
+    await page.goto("/admin/podesavanja");
+    await page.waitForLoadState("networkidle");
+    await page.getByLabel("Cijena dostave (KM)").fill("8");
+    await page.getByRole("button", { name: "Sačuvaj podešavanja" }).click();
+    await expect(page.getByText("Sačuvano. Shop prikazuje nove podatke.")).toBeVisible();
+    await page.goto("/admin/zalihe?q=halden-aksel-slim-tamni-rinse-32-32");
+    await page.waitForLoadState("networkidle");
+    await page.getByLabel(/Komada: Halden Aksel, Tamni rinse, W32 L32/).fill("5");
+    await page.getByRole("button", { name: "Sačuvaj izmjene" }).click();
+    await expect(page.getByText("Sačuvano: 1 varijanta.")).toBeVisible();
+  });
+
+  test("the account page lists this device and refuses a wrong current password", async ({ page }) => {
+    await adminLogin(page);
+    await page.goto("/admin/racun");
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByText("ovaj uređaj")).toBeVisible();
+    await page.getByLabel("Trenutna lozinka").fill("nije-ova-lozinka");
+    await page.getByLabel("Nova lozinka (najmanje 12 znakova)").fill("nova-lozinka-12345");
+    await page.getByLabel("Ponovite novu lozinku").fill("nova-lozinka-12345");
+    await page.getByRole("button", { name: "Promijeni lozinku" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Trenutna lozinka nije tačna." })).toBeVisible();
+  });
+});
