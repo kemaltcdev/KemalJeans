@@ -11,7 +11,7 @@ import { useCart } from "@/lib/store/cart";
 import { useHydrated } from "@/components/site/hydrate";
 import { lineIssue } from "@/components/cart/cart-view";
 import { IconBack, IconCash } from "@/components/icons";
-import { placeOrderAction, type PlaceOrderResult } from "@/app/narudzba/actions";
+import { placeOrderAction, type PlaceOrderResult } from "@/app/(shop)/narudzba/actions";
 
 const LABELS: Record<CheckoutField, string> = {
   name: "Ime i prezime",
@@ -45,7 +45,8 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
   const [sending, setSending] = useState(false);
   const [serverMsg, setServerMsg] = useState<{ text: string; toCart: boolean } | null>(null);
   // One key per checkout visit: a double submit or a retry after a network error never creates a second order.
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  // Created on the first submit (not during render) and reused for retries.
+  const idempotencyKey = useRef<string | null>(null);
   const applyPrices = useCart((s) => s.applyPrices);
   const summaryRef = useRef<HTMLDivElement>(null);
   const serverRef = useRef<HTMLDivElement>(null);
@@ -94,7 +95,7 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
     let result: PlaceOrderResult;
     try {
       result = await placeOrderAction({
-        idempotencyKey,
+        idempotencyKey: (idempotencyKey.current ??= crypto.randomUUID()),
         customer: values,
         lines: lines.map((l) => ({ lineId: l.id, productId: l.productId, colorId: l.colorId, size: l.size, length: l.length, qty: l.qty, unitPrice: l.unitPrice })),
       });
