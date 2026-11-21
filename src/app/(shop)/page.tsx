@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getCatalog } from "@/lib/catalog/repository";
-import type { Cut } from "@/lib/catalog/schema";
+import type { Cut, Product } from "@/lib/catalog/schema";
 import { CUT_HINT, CUT_LABEL, dec } from "@/lib/format";
 import { ProductCard } from "@/components/catalog/product-card";
 import { GarmentDrawing, MeasureGuide } from "@/components/product/garment-drawing";
@@ -20,33 +20,49 @@ const SIZE_WAYS = [
 export default async function HomePage() {
   const { products, brands } = await getCatalog();
   const brandOf = (id: string) => brands.find((b) => b.id === id)!;
-  const byId = (id: string) => products.find((p) => p.id === id)!;
+  const byId = (id: string) => products.find((p) => p.id === id);
 
-  const lineup: { cut: Cut; id: string }[] = [
-    { cut: "skinny", id: "halden-tor-skinny" },
-    { cut: "slim", id: "halden-aksel-slim" },
-    { cut: "tapered", id: "moro-lino-tapered" },
-    { cut: "straight", id: "ostra-model-47-straight" },
-    { cut: "regular", id: "lenz-classic-regular" },
-    { cut: "relaxed", id: "kestrel-loop-relaxed" },
-  ];
+  /** A product's W32 L32 (or nearest) measurements, when it has been measured. */
+  const measured = (p: Product | undefined) => {
+    if (!p || p.sizeSystem !== "WL" || p.measurements.length === 0 || p.lengths.length === 0) return null;
+    const m = p.measurements.find((x) => x.size === "32") ?? p.measurements[Math.floor(p.measurements.length / 2)];
+    const len = p.lengths.find((l) => l.length === "32") ?? p.lengths[Math.floor(p.lengths.length / 2)];
+    return { p, m, len };
+  };
+  /** The preferred product if it is still on sale and measured, otherwise the first measured one that matches. */
+  const pick = (id: string, match: (p: Product) => boolean = () => true) =>
+    measured(byId(id)) ?? measured(products.find((p) => match(p) && measured(p)));
+
+  // Cut ladder: one measured pair per cut; a cut with nothing on sale drops out (the shop keeps working when the owner archives a model).
+  const lineup = (
+    [
+      ["skinny", "halden-tor-skinny"],
+      ["slim", "halden-aksel-slim"],
+      ["tapered", "moro-lino-tapered"],
+      ["straight", "ostra-model-47-straight"],
+      ["regular", "lenz-classic-regular"],
+      ["relaxed", "kestrel-loop-relaxed"],
+    ] as [Cut, string][]
+  )
+    .map(([cut, id]) => ({ cut, hit: pick(id, (p) => p.cut === cut && p.category === "farmerke") }))
+    .filter((x): x is { cut: Cut; hit: NonNullable<ReturnType<typeof measured>> } => x.hit !== null);
 
   // The edit: packshots interleaved with on-body frames, each frame sitting beside the pair it shows.
   type Slot = { kind: "product"; id: string } | { kind: "look"; id: string; src: string; alt: string; pos: string };
-  const edit: Slot[] = [
-    { kind: "look", id: "lenz-classic-regular", src: "/demo/photos/onbody-brick.jpg", alt: "Lenz Classic na figuri, ispred zida od cigle", pos: "50% 45%" },
-    { kind: "product", id: "lenz-classic-regular" },
-    { kind: "product", id: "moro-lino-tapered" },
-    { kind: "product", id: "halden-aksel-slim" },
-    { kind: "product", id: "halden-tor-skinny" },
-    { kind: "product", id: "remenar-35-konjak" },
-    { kind: "look", id: "kestrel-loop-relaxed", src: "/demo/photos/onbody-stool.jpg", alt: "Kestrel Loop na figuri, noga oslonjena na barsku stolicu", pos: "38% 50%" },
-    { kind: "product", id: "kestrel-loop-relaxed" },
-  ];
-  const heroPair = byId("kestrel-loop-relaxed");
-  const guideP = byId("moro-lino-tapered");
-  const guide = { m: guideP.measurements.find((x) => x.size === "32")!, inseam: guideP.lengths.find((l) => l.length === "32")!.inseam };
-  const heroM = heroPair.measurements.find((x) => x.size === "32")!;
+  const edit = (
+    [
+      { kind: "look", id: "lenz-classic-regular", src: "/demo/photos/onbody-brick.jpg", alt: "Lenz Classic na figuri, ispred zida od cigle", pos: "50% 45%" },
+      { kind: "product", id: "lenz-classic-regular" },
+      { kind: "product", id: "moro-lino-tapered" },
+      { kind: "product", id: "halden-aksel-slim" },
+      { kind: "product", id: "halden-tor-skinny" },
+      { kind: "product", id: "remenar-35-konjak" },
+      { kind: "look", id: "kestrel-loop-relaxed", src: "/demo/photos/onbody-stool.jpg", alt: "Kestrel Loop na figuri, noga oslonjena na barsku stolicu", pos: "38% 50%" },
+      { kind: "product", id: "kestrel-loop-relaxed" },
+    ] as Slot[]
+  ).filter((s) => byId(s.id));
+  const hero = pick("kestrel-loop-relaxed");
+  const guide = pick("moro-lino-tapered");
 
   const categories = [
     { href: "/katalog?kategorija=farmerke", label: "Farmerke", src: "/demo/photos/ed-hanger.jpg", w: 1600, h: 2400, alt: "Tamne farmerke ravnog kroja na drvenoj vješalici", pos: "50% 40%" },
@@ -103,18 +119,20 @@ export default async function HomePage() {
             </div>
           </div>
           {/* the caption states a measured fact, like a museum label */}
+          {hero && (
           <Link
-            href={`/proizvod/${heroPair.slug}?w=32` as never}
+            href={`/proizvod/${hero.p.slug}?w=${hero.m.size}` as never}
             className="num absolute right-4 bottom-4 hidden text-right text-[0.75rem] leading-relaxed text-paper/85 transition-opacity hover:opacity-70 md:right-8 md:block"
           >
             <span className="block">
-              {brandOf(heroPair.brandId).name} {heroPair.name} · {heroPair.cut ? CUT_LABEL[heroPair.cut] : ""} · {dec(heroPair.fabric.weightOz ?? 0)} oz
+              {brandOf(hero.p.brandId).name} {hero.p.name} · {hero.p.cut ? CUT_LABEL[hero.p.cut] : ""} · {dec(hero.p.fabric.weightOz ?? 0)} oz
             </span>
             <span className="block">
-              W32 · struk {dec(heroM.waist)} cm · bedro {dec(heroM.thigh ?? 0)} cm · nogavica {dec(heroM.legOpening ?? 0)} cm
+              W{hero.m.size} · struk {dec(hero.m.waist)} cm · bedro {dec(hero.m.thigh ?? 0)} cm · nogavica {dec(hero.m.legOpening ?? 0)} cm
             </span>
             <span className="block text-paper/60">Demo fotografija · Unsplash</span>
           </Link>
+          )}
         </div>
       </section>
 
@@ -154,10 +172,7 @@ export default async function HomePage() {
           <p className="num text-[0.8125rem] text-ink-3">W32 L32 · bedro / otvor nogavice u cm</p>
         </div>
         <ul className="no-scrollbar -mx-4 mt-2 flex snap-x overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-6 md:overflow-visible md:px-0">
-          {lineup.map(({ cut, id }) => {
-            const p = byId(id);
-            const m = p.measurements.find((x) => x.size === "32")!;
-            const len = p.lengths.find((l) => l.length === "32")!;
+          {lineup.map(({ cut, hit: { p, m, len } }) => {
             return (
               <li key={cut} className="w-[44vw] shrink-0 snap-start border-r border-rule last:border-r-0 md:w-auto">
                 <Link href={`/katalog?kategorija=farmerke&kroj=${cut}` as never} className="group block px-3 pt-8 pb-6 transition-colors hover:bg-stone md:px-5">
@@ -202,7 +217,7 @@ export default async function HomePage() {
         </div>
         <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-12 md:grid-cols-4 md:gap-x-5">
           {edit.map((s) => {
-            const p = byId(s.id);
+            const p = byId(s.id)!;
             if (s.kind === "product") {
               return <ProductCard key={`p-${p.id}`} product={p} brand={brandOf(p.brandId)} href={`/proizvod/${p.slug}`} />;
             }
@@ -255,7 +270,7 @@ export default async function HomePage() {
             <p className="mt-4 text-[0.8125rem] text-ink-3">Mjere ostaju samo u Vašem pregledniku.</p>
           </div>
           <div className="hidden lg:col-span-3 lg:col-start-6 lg:block">
-            <MeasureGuide m={guide.m} inseam={guide.inseam} className="mx-auto h-[340px] w-auto" />
+            {guide && <MeasureGuide m={guide.m} inseam={guide.len.inseam} className="mx-auto h-[340px] w-auto" />}
           </div>
           <div className="md:col-span-6 md:col-start-7 lg:col-span-4 lg:col-start-9">
             <p className="text-[0.9375rem] text-ink-2">Izaberite način koji Vam odgovara:</p>

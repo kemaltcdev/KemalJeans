@@ -4,6 +4,15 @@ const LOGIN = process.env.E2E_ADMIN_PATH!;
 const EMAIL = process.env.E2E_ADMIN_EMAIL!;
 const PASSWORD = process.env.E2E_ADMIN_PASSWORD!;
 
+/** A missing, draft or archived product shows the shop's not-found page (never the product) and is not indexed. */
+export async function expectProductGone(page: Page, slug: string) {
+  const res = await page.goto(`/proizvod/${slug}`);
+  expect([200, 404]).toContain(res?.status());
+  await expect(page.getByRole("heading", { name: "Stranica nije pronađena" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Dodaj u korpu" })).toHaveCount(0);
+  await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(1);
+}
+
 export async function adminLogin(page: Page) {
   await page.goto(LOGIN);
   await page.getByLabel("E-mail").fill(EMAIL);
@@ -75,5 +84,41 @@ test.describe("orders in admin", () => {
     await page.getByRole("button", { name: "Otkaži narudžbu" }).click();
     await expect(page.getByText(/Potvrđena → Otkazana · Komadi su vraćeni na zalihe\./)).toBeVisible();
     await expect(page.getByText("Narudžba je završena; status se više ne mijenja.")).toBeVisible();
+  });
+});
+
+test.describe("products in admin", () => {
+  test("a price change shows in the shop; an archived product URL is 404", async ({ page }, info) => {
+    // Each project edits a different product so mobile and desktop runs don't collide.
+    const [slug, newPrice] = info.project.name === "mobile" ? ["halden-aksel-slim", "149"] : ["moro-lino-tapered", "159"];
+    await adminLogin(page);
+    await page.goto(`/admin/proizvodi/${slug}`);
+    await page.getByLabel("Cijena (KM)").fill(newPrice);
+    await page.getByRole("button", { name: "Sačuvaj" }).click();
+    await expect(page.getByText("Sačuvano. Shop prikazuje izmjene.")).toBeVisible();
+    await page.goto(`/proizvod/${slug}`);
+    await expect(page.getByText(`${newPrice},00 KM`).first()).toBeVisible();
+
+    const archive = info.project.name === "mobile" ? "halden-tor-skinny" : "ostra-model-52-regular";
+    await page.goto(`/admin/proizvodi/${archive}`);
+    await page.getByLabel("Status").selectOption("archived");
+    await page.getByRole("button", { name: "Sačuvaj" }).click();
+    await expect(page.getByText("Sačuvano. Shop prikazuje izmjene.")).toBeVisible();
+    await expectProductGone(page, archive);
+    // The home page keeps working when a model it features is archived.
+    expect((await page.goto("/"))?.status()).toBe(200);
+    await expect(page.getByRole("heading", { name: "Denim, izmjeren." })).toBeVisible();
+  });
+
+  test("a new product starts as a draft and does not appear in the shop", async ({ page }, info) => {
+    const slug = `test-model-${info.project.name}`;
+    await adminLogin(page);
+    await page.goto("/admin/proizvodi/novi");
+    await page.getByLabel("Naziv modela").fill("Test Model");
+    await page.getByLabel("Adresa u shopu").fill(slug);
+    await page.getByLabel("Cijena (KM)").fill("99");
+    await page.getByRole("button", { name: "Napravi proizvod" }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/proizvodi/${slug}$`));
+    await expectProductGone(page, slug);
   });
 });
