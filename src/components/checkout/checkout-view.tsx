@@ -1,0 +1,299 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useId, useRef, useState } from "react";
+import type { Brand, Product } from "@/lib/catalog/schema";
+import { CheckoutSchema, fieldErrors, type CheckoutField, type CheckoutInput } from "@/lib/checkout/schema";
+import { checkoutConfig } from "@/lib/checkout/config";
+import { formatKM, sizeLabel } from "@/lib/format";
+import { useCart } from "@/lib/store/cart";
+import { useHydrated } from "@/components/site/hydrate";
+import { lineIssue } from "@/components/cart/cart-view";
+import { IconBack, IconCash } from "@/components/icons";
+
+const LABELS: Record<CheckoutField, string> = {
+  name: "Ime i prezime",
+  phone: "Broj telefona",
+  email: "E-mail adresa",
+  address: "Ulica i broj",
+  city: "Grad",
+  postal: "Poštanski broj",
+  note: "Napomena za kurira",
+  consent: "Plaćanje pouzećem",
+};
+const ORDER: CheckoutField[] = ["name", "phone", "email", "address", "city", "postal", "note", "consent"];
+
+export function CheckoutView({ products, brands }: { products: Product[]; brands: Brand[] }) {
+  const hydrated = useHydrated();
+  const router = useRouter();
+  const { lines, placeOrder } = useCart();
+  const [values, setValues] = useState<CheckoutInput>({
+    name: "",
+    phone: "",
+    email: "",
+    address: "",
+    city: "",
+    postal: "",
+    note: "",
+    consent: false as unknown as true,
+  });
+  const [touched, setTouched] = useState<Partial<Record<CheckoutField, boolean>>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const summaryRef = useRef<HTMLDivElement>(null);
+
+  if (!hydrated) return <div className="mx-auto min-h-[70vh] max-w-[1600px]" aria-busy="true" />;
+
+  const rows = lines.map((l) => ({ l, p: products.find((p) => p.id === l.productId) }));
+  const subtotal = rows.reduce((n, { l }) => n + l.unitPrice * l.qty, 0);
+  const shipping = checkoutConfig.shippingKM;
+  const total = subtotal + shipping;
+  const cartBlocked = rows.some(({ l, p }) => lineIssue(l, p));
+
+  if (lines.length === 0) {
+    return (
+      <div className="mx-auto max-w-[1600px] px-4 pt-14 md:px-8">
+        <h1 className="display t-page">Narudžba</h1>
+        <p className="mt-5 text-ink-2">Korpa je prazna.</p>
+        <Link href="/katalog?kategorija=farmerke" className="btn btn-ink mt-8">
+          Pogledajte farmerke
+        </Link>
+      </div>
+    );
+  }
+
+  const errors = fieldErrors(values);
+  const shown = (k: CheckoutField) => (submitted || touched[k] ? errors[k] : undefined);
+  const set = (k: CheckoutField, v: string | boolean) => setValues((s) => ({ ...s, [k]: v }));
+  const blur = (k: CheckoutField) => setTouched((t) => ({ ...t, [k]: true }));
+  const errorList = ORDER.filter((k) => errors[k]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setSubmitted(true);
+    const parsed = CheckoutSchema.safeParse(values);
+    if (!parsed.success || cartBlocked) {
+      requestAnimationFrame(() => summaryRef.current?.focus());
+      return;
+    }
+    setSending(true);
+    // Demo: no request leaves the browser. The real order API call goes here.
+    await new Promise((r) => setTimeout(r, 900));
+    const number = `KJ-${new Date().getFullYear().toString().slice(2)}${String(Math.floor(Math.random() * 90000) + 10000)}`;
+    placeOrder({
+      number,
+      placedAt: new Date().toISOString(),
+      lines,
+      subtotal,
+      shipping,
+      total,
+      customer: {
+        name: parsed.data.name,
+        phone: parsed.data.phone,
+        city: parsed.data.city,
+        address: parsed.data.address,
+        postal: parsed.data.postal,
+        email: parsed.data.email || undefined,
+        note: parsed.data.note || undefined,
+      },
+    });
+    router.push("/narudzba/potvrda");
+  }
+
+  return (
+    <div className="mx-auto max-w-[1600px] px-4 pt-6 md:px-8 md:pt-10">
+      <Link href="/korpa" className="label inline-flex min-h-10 items-center gap-2 text-ink-3 hover:text-ink">
+        <IconBack size={16} /> Korpa
+      </Link>
+      <h1 className="seam display t-page mt-4 border-b border-ink pb-6">Narudžba</h1>
+
+      <form noValidate onSubmit={submit} className="mt-10 grid gap-12 lg:grid-cols-12 lg:gap-16">
+        <div className="lg:col-span-7">
+          {submitted && (errorList.length > 0 || cartBlocked) && (
+            <div ref={summaryRef} tabIndex={-1} role="alert" className="mb-10 border border-red/40 bg-stone p-5 outline-none">
+              <p className="flex items-center gap-2 text-[0.9375rem]">
+                <span aria-hidden="true" className="block size-1.5 bg-red" />
+                {errorList.length === 1 ? "Jedno polje treba ispraviti" : errorList.length > 1 ? `Polja koja treba ispraviti: ${errorList.length}` : "Korpa zahtijeva izmjenu"}
+              </p>
+              <ul className="mt-3 grid gap-1.5 text-[0.8125rem] text-ink-2">
+                {errorList.map((k) => (
+                  <li key={k}>
+                    <a href={`#f-${k}`} className="link">
+                      {LABELS[k]}: {errors[k]}
+                    </a>
+                  </li>
+                ))}
+                {cartBlocked && (
+                  <li>
+                    <Link href="/korpa" className="link">
+                      U korpi je artikal koji više nije dostupan u izabranoj količini.
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </div>
+          )}
+
+          <fieldset className="min-w-0">
+            <legend className="label mb-6">Kontakt</legend>
+            <div className="grid gap-7 md:grid-cols-2">
+              <Field k="name" label={LABELS.name} value={values.name} error={shown("name")} onChange={set} onBlur={blur} autoComplete="name" />
+              <Field k="phone" label={LABELS.phone} value={values.phone} error={shown("phone")} onChange={set} onBlur={blur} autoComplete="tel" inputMode="tel" placeholder="061 234 567" help="Kurir Vas kontaktira prije dostave." />
+              <Field k="email" label={`${LABELS.email} (neobavezno)`} value={values.email ?? ""} error={shown("email")} onChange={set} onBlur={blur} autoComplete="email" inputMode="email" help="Za potvrdu narudžbe." />
+            </div>
+          </fieldset>
+
+          <fieldset className="mt-14 min-w-0">
+            <legend className="label mb-6">Adresa za dostavu</legend>
+            <div className="grid gap-7 md:grid-cols-2">
+              <div className="md:col-span-2">
+                <Field k="address" label={LABELS.address} value={values.address} error={shown("address")} onChange={set} onBlur={blur} autoComplete="street-address" />
+              </div>
+              <Field k="city" label={LABELS.city} value={values.city} error={shown("city")} onChange={set} onBlur={blur} autoComplete="address-level2" />
+              <Field k="postal" label={LABELS.postal} value={values.postal} error={shown("postal")} onChange={set} onBlur={blur} autoComplete="postal-code" inputMode="numeric" placeholder="71000" />
+              <div className="md:col-span-2">
+                <Field k="note" label={`${LABELS.note} (neobavezno)`} value={values.note ?? ""} error={shown("note")} onChange={set} onBlur={blur} textarea />
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset className="mt-14 min-w-0">
+            <legend className="label mb-6">Način plaćanja</legend>
+            <div className="flex gap-4 border border-ink p-5">
+              <IconCash className="mt-0.5 shrink-0" size={20} />
+              <div>
+                <p className="text-[0.9375rem]">Plaćanje pouzećem</p>
+                <p className="mt-1 text-[0.8125rem] text-ink-2">Iznos od {formatKM(total)} plaćate gotovinom kuriru prilikom preuzimanja paketa.</p>
+              </div>
+            </div>
+            <label id="f-consent" className="mt-5 flex cursor-pointer items-start gap-3 text-[0.875rem]">
+              <input
+                type="checkbox"
+                checked={Boolean(values.consent)}
+                onChange={(e) => set("consent", e.target.checked)}
+                onBlur={() => blur("consent")}
+                aria-invalid={Boolean(shown("consent"))}
+                aria-describedby="e-consent"
+                className="mt-0.5 size-4 shrink-0 accent-[var(--color-ink)]"
+              />
+              <span>Potvrđujem da narudžbu plaćam pouzećem prilikom preuzimanja.</span>
+            </label>
+            <p id="e-consent" className="mt-2 text-[0.8125rem] text-red empty:hidden">
+              {shown("consent")}
+            </p>
+          </fieldset>
+        </div>
+
+        <aside className="lg:col-span-5" aria-labelledby="nar-sazetak">
+          <div className="bg-stone p-6 lg:sticky lg:top-28 md:p-8">
+            <h2 id="nar-sazetak" className="label">
+              Pregled narudžbe
+            </h2>
+            <ul className="mt-6 grid gap-4">
+              {rows.map(({ l, p }) =>
+                p ? (
+                  <li key={l.id} className="num flex items-baseline justify-between gap-4 text-[0.875rem]">
+                    <span className="min-w-0">
+                      <span>
+                        {brands.find((b) => b.id === p.brandId)?.name} {p.name}
+                      </span>
+                      <span className="block text-[0.75rem] text-ink-3">
+                        {sizeLabel(l.size, l.length, p.sizeSystem)} · {p.colors.find((c) => c.id === l.colorId)?.name} · {l.qty} kom.
+                      </span>
+                    </span>
+                    <span className="shrink-0">{formatKM(l.unitPrice * l.qty)}</span>
+                  </li>
+                ) : null,
+              )}
+            </ul>
+            <dl className="num mt-6 grid gap-3 border-t border-ink/15 pt-5 text-[0.875rem]">
+              <div className="flex justify-between">
+                <dt className="text-ink-2">Međuzbir</dt>
+                <dd>{formatKM(subtotal)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-ink-2">Dostava kurirom</dt>
+                <dd>{formatKM(shipping)}</dd>
+              </div>
+              <div className="mt-2 flex items-baseline justify-between border-t border-ink/15 pt-4">
+                <dt>Ukupno za plaćanje</dt>
+                <dd className="text-[1.25rem]">{formatKM(total)}</dd>
+              </div>
+            </dl>
+            <button type="submit" disabled={sending} className="btn btn-red mt-6 w-full disabled:bg-ink/70">
+              {sending ? "Narudžba se šalje…" : "Potvrdi narudžbu"}
+            </button>
+            <p className="mt-4 text-[0.75rem] leading-relaxed text-ink-3">
+              Potvrdom narudžbe prihvatate{" "}
+              <Link href="/uslovi-kupovine" className="underline underline-offset-[0.3em] hover:text-ink">
+                Uslove kupovine
+              </Link>{" "}
+              i{" "}
+              <Link href="/privatnost" className="underline underline-offset-[0.3em] hover:text-ink">
+                Privatnost
+              </Link>
+              . Demo: narudžba se ne šalje i ništa se ne naplaćuje.
+            </p>
+          </div>
+        </aside>
+      </form>
+    </div>
+  );
+}
+
+function Field({
+  k,
+  label,
+  value,
+  error,
+  onChange,
+  onBlur,
+  help,
+  textarea = false,
+  ...rest
+}: {
+  k: CheckoutField;
+  label: string;
+  value: string;
+  error?: string;
+  onChange: (k: CheckoutField, v: string) => void;
+  onBlur: (k: CheckoutField) => void;
+  help?: string;
+  textarea?: boolean;
+  autoComplete?: string;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
+  placeholder?: string;
+}) {
+  const id = useId();
+  const describedBy = [help && `${id}-h`, error && `${id}-e`].filter(Boolean).join(" ") || undefined;
+  const common = {
+    id: `f-${k}`,
+    name: k,
+    value,
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(k, e.target.value),
+    onBlur: () => onBlur(k),
+    "aria-invalid": Boolean(error),
+    "aria-describedby": describedBy,
+    className: "field-input",
+    ...rest,
+  };
+  return (
+    <div className="field content-start">
+      <label htmlFor={`f-${k}`} className="text-[0.8125rem] text-ink-3">
+        {label}
+      </label>
+      {textarea ? <textarea rows={2} {...(common as React.TextareaHTMLAttributes<HTMLTextAreaElement>)} /> : <input type="text" {...common} />}
+      {help && !error && (
+        <p id={`${id}-h`} className="text-[0.75rem] text-ink-3">
+          {help}
+        </p>
+      )}
+      {error && (
+        <p id={`${id}-e`} className="text-[0.8125rem] text-red">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

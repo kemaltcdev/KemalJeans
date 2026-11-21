@@ -1,0 +1,21 @@
+node_modules
+.next
+out
+*.tsbuildinfo
+next-env.d.ts
+test-results
+playwright-report
+.impeccable/questions
+.impeccable/mocks
+.impeccable/review
+.impeccable/config.local.json
+
+# local env and secrets
+.env
+.env*.local
+.env.production
+
+# runtime data
+storage/
+.next-e2e/
+.superpowers/

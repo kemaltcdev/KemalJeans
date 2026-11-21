@@ -1,0 +1,495 @@
+@import "tailwindcss";
+
+/* @font-face rules live in src/app/layout.tsx (unprocessed URLs, so the preloads match). */
+
+@theme {
+  --font-sans: "Host Grotesk", "Host Grotesk Fallback", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  /* The logo keeps its extended, heavy letters; the page speaks in one calmer face. */
+  --font-display: var(--font-sans);
+
+  /* Loomstate grounds: the warm off-white of undyed cotton, never a clinical white. */
+  --color-paper: #ffffff;
+  --color-stone: #f3f3f2;
+  --color-plate: #dcdcdb;
+  /* Black ink: crisp against the warm loomstate ground. */
+  --color-ink: #0d0d0d;
+  --color-ink-2: #2a2a29;
+  --color-ink-3: #5c5c5a;
+  --color-rule: #d9d9d7;
+  /* interactive outlines: a real edge, still quiet */
+  --color-line: #a6a6a3;
+  --color-ghost: #bdbdba;
+  /* The wash ladder: state changes fade black cloth one wash, black → washed black. */
+  --color-rinse: #2e2e31;
+  --color-fade: #48484c;
+  --color-red: #d00a0e;
+  /* the same red lifted for ink grounds and photographs */
+  --color-red-bright: #ff4a47;
+  /* the red button's hover: one shade deeper, still red */
+  --color-red-deep: #a8080b;
+  --color-ok: #1f5f3a;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  --breakpoint-xs: 25rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scrollbar-color: #9b9a95 transparent;
+    background: var(--color-paper);
+    scrollbar-width: thin;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  ::selection {
+    background: var(--color-red);
+    color: var(--color-paper);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--color-paper);
+  }
+  input,
+  select,
+  textarea {
+    caret-color: var(--color-ink);
+    border-radius: 0;
+  }
+  a {
+    text-underline-offset: 0.3em;
+    text-decoration-thickness: 1px;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    font-weight: 400;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  dialog {
+    border-radius: 0;
+  }
+}
+
+@layer components {
+  /* ---- type voices ---- */
+  /* Display: a firm medium cut in sentence case, set large and tight. Confidence comes from
+     scale and tight tracking, not from shouting; the heavy extended voice belongs to the logo alone. */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.028em;
+    line-height: 1;
+    overflow-wrap: break-word;
+    hyphens: manual;
+  }
+  .t-hero {
+    font-size: clamp(2.625rem, 1rem + 5.2vw, 5.5rem);
+    letter-spacing: -0.035em;
+    line-height: 0.98;
+  }
+  .t-page {
+    font-size: clamp(2rem, 1.1rem + 2.9vw, 3.75rem);
+    letter-spacing: -0.032em;
+  }
+  .t-section {
+    font-size: clamp(1.75rem, 1rem + 2.2vw, 3rem);
+  }
+  .heading {
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+  /* The label voice: small, firm, spaced capitals that name things without raising their voice. */
+  .label {
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    line-height: 1.3;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .num {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .link {
+    text-decoration: underline;
+    text-decoration-color: currentColor;
+    text-underline-offset: 0.35em;
+    transition: text-decoration-color 200ms ease, opacity 200ms ease;
+  }
+  /* the red thread: underlines turn red on hover */
+  .link:hover {
+    text-decoration-color: var(--color-red);
+  }
+  .on-dark .link:hover {
+    text-decoration-color: var(--color-red-bright);
+  }
+
+  /* ---- frosted glass ---- */
+  .glass {
+    background: rgb(255 255 255 / 0.66);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgb(255 255 255 / 0.55);
+    box-shadow:
+      0 1px 0 0 rgb(255 255 255 / 0.6) inset,
+      0 24px 60px -24px rgb(13 13 13 / 0.28),
+      0 2px 8px -2px rgb(13 13 13 / 0.08);
+  }
+  .glass-strong {
+    background: rgb(250 250 249 / 0.8);
+    -webkit-backdrop-filter: blur(30px) saturate(170%);
+    backdrop-filter: blur(30px) saturate(170%);
+    border: 1px solid rgb(255 255 255 / 0.6);
+    box-shadow:
+      0 1px 0 0 rgb(255 255 255 / 0.7) inset,
+      0 30px 80px -30px rgb(13 13 13 / 0.35);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass,
+    .glass-strong {
+      background: rgb(255 255 255 / 0.97);
+    }
+  }
+  dialog::backdrop {
+    background: rgb(13 13 13 / 0.24);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+
+  /* ---- buttons ---- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    min-height: 3.25rem;
+    padding: 0 1.75rem;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    transition:
+      background-color 220ms var(--ease-soft),
+      color 220ms var(--ease-soft),
+      border-color 220ms var(--ease-soft);
+  }
+  /* Hovers stay in their own colour family: a button deepens one shade, it never flashes red. */
+  .btn-red {
+    background: var(--color-red);
+    color: #fff;
+  }
+  .btn-red:hover:not(:disabled) {
+    background: var(--color-red-deep);
+  }
+  .btn-ink {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .btn-ink:hover:not(:disabled) {
+    background: var(--color-rinse);
+  }
+  .btn-ink:disabled,
+  .btn-red:disabled {
+    background: var(--color-ghost);
+  }
+  .btn-line {
+    border: 1px solid var(--color-ink);
+  }
+  .btn-line:hover:not(:disabled) {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .btn-light {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+  .btn-light:hover:not(:disabled) {
+    background: var(--color-stone);
+  }
+
+  /* ---- size cells: fixed slots; sold out stays as a ghost ---- */
+  /* Cells are white tiles so they lift off a stone panel. */
+  .cell {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 3.25rem;
+    min-height: 3.25rem;
+    padding: 0 0.7rem;
+    border: 1px solid var(--color-line);
+    background-color: var(--color-paper);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    transition:
+      border-color 160ms ease,
+      background-color 160ms ease,
+      color 160ms ease,
+      box-shadow 160ms ease;
+  }
+  .cell:hover:not([aria-checked="true"]):not([aria-pressed="true"]) {
+    border-color: var(--color-ink);
+    box-shadow: inset 0 0 0 1px var(--color-ink);
+  }
+  /* recommended: a red frame, so "your size" reads at a glance before anything is picked */
+  .cell[data-rec="true"]:not([aria-checked="true"]) {
+    border-color: var(--color-red);
+    box-shadow: inset 0 0 0 1px var(--color-red);
+  }
+  .cell[aria-checked="true"],
+  .cell[aria-pressed="true"] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  /* sold out: struck at the twill angle (3/1 right-hand twill runs ~63°) */
+  .cell[data-ghost="true"] {
+    color: var(--color-ghost);
+    background-image: linear-gradient(
+      117deg,
+      transparent calc(50% - 0.5px),
+      var(--color-rule) calc(50% - 0.5px),
+      var(--color-rule) calc(50% + 0.5px),
+      transparent calc(50% + 0.5px)
+    );
+  }
+  .cell[data-ghost="true"][aria-checked="true"] {
+    background-color: var(--color-ink-3);
+    border-color: var(--color-ink-3);
+    color: var(--color-paper);
+  }
+  .cell[data-rec="true"]::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 6px;
+    height: 6px;
+    background: var(--color-red);
+  }
+
+  /* ---- fields ---- */
+  .field {
+    display: grid;
+    gap: 0.4rem;
+  }
+  .field-input {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.5rem 0;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--color-ink-3);
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 160ms ease;
+  }
+  .field-input:focus {
+    border-bottom-color: var(--color-ink);
+    box-shadow: 0 1px 0 0 var(--color-ink);
+  }
+  .field-input[aria-invalid="true"] {
+    border-bottom-color: var(--color-red);
+    box-shadow: 0 1px 0 0 var(--color-red);
+  }
+  .field-input::placeholder {
+    color: var(--color-ink-3);
+  }
+}
+
+@layer utilities {
+  .draw-path {
+    stroke-dasharray: var(--len, 1000);
+    stroke-dashoffset: var(--len, 1000);
+    animation: draw-path 1100ms var(--ease-out-expo) forwards;
+  }
+  .rise-in {
+    animation: rise-in 900ms var(--ease-out-expo) both;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes draw-path {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes panel-left {
+  from {
+    transform: translateX(-28px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes panel-right {
+  from {
+    transform: translateX(28px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes badge-pop {
+  0% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* View transitions: product image morph; page cross-fade. */
+::view-transition-group(.morph) {
+  animation-duration: 480ms;
+  animation-timing-function: var(--ease-out-expo);
+}
+::view-transition-image-pair(.morph) {
+  animation-name: via-blur;
+}
+@keyframes via-blur {
+  30% {
+    filter: blur(2px);
+  }
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Technical flats: construction hairlines stay finer than the 1px outline at every size. */
+.flat-hair * {
+  vector-effect: non-scaling-stroke;
+}
+
+/* Drawings reveal top-down like a pattern being traced; outlines stay whole. */
+.reveal-down {
+  animation: reveal-down 1000ms var(--ease-out-expo) both;
+}
+@keyframes reveal-down {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+/* The house signature: the selvedge edge (white edge, red thread). Hairline only. */
+.selvedge-edge {
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.9),
+    inset 0 2px 0 0 var(--color-red);
+}
+
+/*
+ * The seam: a section head's ink rule finishes the way a bolt of selvedge
+ * denim finishes, with a red thread running at the edge. The thread is
+ * stitched in (drawn from the right) as the head scrolls into view.
+ */
+.seam {
+  position: relative;
+}
+.seam::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -4px;
+  width: clamp(40px, 6vw, 96px);
+  height: 1px;
+  background: var(--color-red);
+  transform-origin: right center;
+}
+@supports (animation-timeline: view()) {
+  .seam::after {
+    animation: thread-in linear both;
+    animation-timeline: view();
+    animation-range: entry 30% cover 40%;
+  }
+}
+@keyframes thread-in {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seam::after {
+    animation: none;
+  }
+}

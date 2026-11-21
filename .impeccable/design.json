@@ -1,0 +1,416 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-20T00:00:00Z",
+  "title": "Design System: KEMAL JEANS",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#262626",
+          "#4a4a4a",
+          "#737373",
+          "#9c9c9c",
+          "#c4c4c4",
+          "#e3e3e3",
+          "#f5f5f5",
+          "#ffffff"
+        ]
+      },
+      "stone": {
+        "role": "neutral",
+        "displayName": "Stone",
+        "canonical": "#f3f3f1",
+        "tonalRamp": [
+          "#252524",
+          "#494947",
+          "#71716e",
+          "#9a9a96",
+          "#c3c3bf",
+          "#d0d0cc",
+          "#f3f3f1",
+          "#fafaf9"
+        ]
+      },
+      "plate": {
+        "role": "neutral",
+        "displayName": "Plate",
+        "canonical": "#dadada",
+        "tonalRamp": [
+          "#242423",
+          "#474745",
+          "#6f6f6c",
+          "#989894",
+          "#c0c0bc",
+          "#dadada",
+          "#f1f1ef",
+          "#fafaf9"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "#0d0d0d",
+        "tonalRamp": [
+          "#0d0d0d",
+          "#2a2a29",
+          "#2a2a29",
+          "#5c5c5a",
+          "#9a9a96",
+          "#c4c4c0",
+          "#e3e3e0",
+          "#f5f5f4"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink Two",
+        "canonical": "#2a2a29",
+        "tonalRamp": [
+          "#121212",
+          "#262625",
+          "#2a2a29",
+          "#5a5a58",
+          "#80807d",
+          "#a8a8a5",
+          "#d0d0cd",
+          "#efefed"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Ink Three",
+        "canonical": "#5c5c5a",
+        "tonalRamp": [
+          "#1a1a19",
+          "#353534",
+          "#505050",
+          "#5c5c5a",
+          "#8a8a87",
+          "#aeaeab",
+          "#d2d2cf",
+          "#f0f0ee"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Hairline Rule",
+        "canonical": "#d0d0cc",
+        "tonalRamp": [
+          "#232322",
+          "#454543",
+          "#6c6c69",
+          "#949490",
+          "#b8b8b4",
+          "#d0d0cc",
+          "#ececea",
+          "#f9f9f8"
+        ]
+      },
+      "ghost": {
+        "role": "neutral",
+        "displayName": "Ghost",
+        "canonical": "#b8b8b4",
+        "tonalRamp": [
+          "#20201f",
+          "#40403e",
+          "#646462",
+          "#8a8a87",
+          "#b8b8b4",
+          "#d2d2cf",
+          "#e8e8e6",
+          "#f7f7f6"
+        ]
+      },
+      "red": {
+        "role": "secondary",
+        "displayName": "Signal Red",
+        "canonical": "#b3151b",
+        "tonalRamp": [
+          "#3a0709",
+          "#5e0b0e",
+          "#860f14",
+          "#b3151b",
+          "#d2484c",
+          "#e58a8c",
+          "#f2c4c5",
+          "#fbecec"
+        ]
+      },
+      "ok": {
+        "role": "tertiary",
+        "displayName": "Stock Green",
+        "canonical": "#1f5f3a",
+        "tonalRamp": [
+          "#0a2013",
+          "#123a23",
+          "#1f5f3a",
+          "#33804f",
+          "#5fa277",
+          "#97c4a6",
+          "#cbe2d2",
+          "#eef6f0"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The hero line only; light uppercase with open tracking."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section heads, product name, empty states, menu links; light uppercase."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Dialog titles, names in rows, subtotals."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prose capped at 38-46ch; small body 0.8125-0.875rem for metadata."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Navigation, field labels, legends, table heads, button text; tracked uppercase 500."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "The recommended size in the verdict; all prices, sizes and centimetres use tabular lining figures."
+      }
+    },
+    "shadows": [
+      {
+        "name": "glass",
+        "value": "background: rgb(255 255 255 / 0.66); backdrop-filter: blur(24px) saturate(160%); border: 1px solid rgb(255 255 255 / 0.55); box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.6) inset, 0 24px 60px -24px rgb(13 13 13 / 0.28), 0 2px 8px -2px rgb(13 13 13 / 0.08)",
+        "purpose": "Small floating controls over imagery (product gallery back button)."
+      },
+      {
+        "name": "glass-strong",
+        "value": "background: rgb(250 250 249 / 0.8); backdrop-filter: blur(30px) saturate(170%); border: 1px solid rgb(255 255 255 / 0.6); box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.7) inset, 0 30px 80px -30px rgb(13 13 13 / 0.35)",
+        "purpose": "Dialogs and drawers: menu, filter drawer, mini cart, size sheet."
+      },
+      {
+        "name": "header-glass",
+        "value": "background: rgb(255 255 255 / 0.7); backdrop-filter: blur(22px) saturate(1.6); border-bottom: 1px solid rgb(13 13 13 / 0.1)",
+        "purpose": "Sticky bars: scrolled header, catalog W/L bar, mobile buy bar (0.75 alpha)."
+      },
+      {
+        "name": "dialog-backdrop",
+        "value": "background: rgb(13 13 13 / 0.22); backdrop-filter: blur(6px)",
+        "purpose": "Page dimming behind modal dialogs."
+      },
+      {
+        "name": "glass-fallback",
+        "value": "background: rgb(255 255 255 / 0.97)",
+        "purpose": "Glass without backdrop-filter support."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Entrances, panel slides, draws, image morph, image hover zoom."
+      },
+      {
+        "name": "ease-soft",
+        "value": "cubic-bezier(0.22, 0.61, 0.36, 1)",
+        "purpose": "Colour and state transitions: buttons (220ms), header glass (500ms)."
+      },
+      {
+        "name": "panel-left",
+        "value": "translateX(-28px) + fade, 420ms ease-out-expo",
+        "purpose": "Menu drawer entrance."
+      },
+      {
+        "name": "panel-right",
+        "value": "translateX(28px) + fade, 460ms ease-out-expo",
+        "purpose": "Mini cart and filter drawer entrance."
+      },
+      {
+        "name": "sheet-up",
+        "value": "translateY(24px) + fade, 480ms ease-out-expo",
+        "purpose": "Size sheet entrance."
+      },
+      {
+        "name": "draw-path",
+        "value": "stroke-dashoffset to 0, 1100ms ease-out-expo",
+        "purpose": "Dimension lines (rise, inseam) on a technical flat draw in; never on non-scaling strokes."
+      },
+      {
+        "name": "rise-in",
+        "value": "translateY(14px) + fade, 900ms ease-out-expo",
+        "purpose": "Hero copy; a newly computed size figure."
+      },
+      {
+        "name": "badge-pop",
+        "value": "scale(1.5) to scale(1) + fade, 360ms ease-out-expo",
+        "purpose": "Cart badge on every count change."
+      },
+      {
+        "name": "view-transition-morph",
+        "value": "480ms ease-out-expo, 2px blur at 30%",
+        "purpose": "Product image morphs from grid card to product page."
+      },
+      {
+        "name": "view-transition-root",
+        "value": "220ms cross-fade",
+        "purpose": "All other page changes."
+      },
+      {
+        "name": "image-hover",
+        "value": "scale(1.03), 1200ms ease-out-expo",
+        "purpose": "Product and category photography on hover."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "durations 1ms; view transitions off",
+        "purpose": "prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "xs",
+        "value": "25rem"
+      },
+      {
+        "name": "sm",
+        "value": "40rem"
+      },
+      {
+        "name": "md",
+        "value": "48rem"
+      },
+      {
+        "name": "lg",
+        "value": "64rem"
+      },
+      {
+        "name": "xl",
+        "value": "80rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Ink Button",
+      "kind": "button",
+      "refersTo": "button-ink",
+      "description": "Primary action: solid ink block, tracked uppercase label.",
+      "html": "<button class=\"ds-btn ds-btn-ink\">Dodaj u korpu</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; min-height: 3rem; padding: 0 1.5rem; font-family: 'Host Grotesk', Helvetica, Arial, sans-serif; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; border: 0; border-radius: 0; cursor: pointer; transition: background-color 220ms cubic-bezier(0.22,0.61,0.36,1), color 220ms cubic-bezier(0.22,0.61,0.36,1), border-color 220ms cubic-bezier(0.22,0.61,0.36,1); } .ds-btn-ink { background: #0d0d0d; color: #ffffff; } .ds-btn-ink:hover { background: #2a2a29; } .ds-btn-ink:disabled { background: #b8b8b4; cursor: not-allowed; } .ds-btn:focus-visible { outline: 1.5px solid #0d0d0d; outline-offset: 3px; }"
+    },
+    {
+      "name": "Line Button",
+      "kind": "button",
+      "refersTo": "button-line",
+      "description": "Secondary action: 1px ink outline that fills with ink on hover.",
+      "html": "<button class=\"ds-btn-line\">Pregled korpe</button>",
+      "css": ".ds-btn-line { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0 1.5rem; background: transparent; color: #0d0d0d; border: 1px solid #0d0d0d; border-radius: 0; font-family: 'Host Grotesk', Helvetica, Arial, sans-serif; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: background-color 220ms cubic-bezier(0.22,0.61,0.36,1), color 220ms cubic-bezier(0.22,0.61,0.36,1); } .ds-btn-line:hover { background: #0d0d0d; color: #ffffff; } .ds-btn-line:focus-visible { outline: 1.5px solid #0d0d0d; outline-offset: 3px; }"
+    },
+    {
+      "name": "Size Cells",
+      "kind": "chip",
+      "refersTo": "size-cell",
+      "description": "Fixed size slots: default, selected, recommended (red corner square), sold out (ghost with diagonal).",
+      "html": "<div class=\"ds-cells\"><button class=\"ds-cell\">30</button><button class=\"ds-cell ds-rec\">31</button><button class=\"ds-cell ds-rec ds-sel\" aria-pressed=\"true\">32</button><button class=\"ds-cell\">33</button><button class=\"ds-cell ds-ghost\" disabled>35</button></div>",
+      "css": ".ds-cells { display: flex; gap: 6px; flex-wrap: wrap; } .ds-cell { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 3rem; min-height: 3rem; padding: 0 0.6rem; background: transparent; color: #0d0d0d; border: 1px solid #d0d0cc; border-radius: 0; font-family: 'Host Grotesk', Helvetica, Arial, sans-serif; font-size: 0.875rem; font-variant-numeric: tabular-nums; cursor: pointer; transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease; } .ds-cell:hover:not(.ds-sel) { border-color: #0d0d0d; } .ds-cell:focus-visible { outline: 1.5px solid #0d0d0d; outline-offset: 3px; } .ds-sel { background: #0d0d0d; border-color: #0d0d0d; color: #ffffff; } .ds-rec::after { content: ''; position: absolute; top: 5px; right: 5px; width: 5px; height: 5px; background: #b3151b; } .ds-ghost { color: #b8b8b4; cursor: not-allowed; background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), #d0d0cc calc(50% - 0.5px), #d0d0cc calc(50% + 0.5px), transparent calc(50% + 0.5px)); }"
+    },
+    {
+      "name": "Underline Field",
+      "kind": "input",
+      "refersTo": "field-input",
+      "description": "Measurement field: label voice above, underline input with unit, hint below; focus and error thicken the underline.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-label\">Struk</span><span class=\"ds-wrap\"><input class=\"ds-input\" inputmode=\"decimal\" value=\"85\"><span class=\"ds-unit\">cm</span></span><span class=\"ds-hint\">Obim na mjestu gdje nosite farmerke.</span></label>",
+      "css": ".ds-field { display: grid; gap: 0.4rem; max-width: 240px; font-family: 'Host Grotesk', Helvetica, Arial, sans-serif; } .ds-label { font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: #2a2a29; } .ds-wrap { position: relative; } .ds-input { width: 100%; min-height: 3rem; padding: 0.5rem 0; background: transparent; border: 0; border-bottom: 1px solid #5c5c5a; border-radius: 0; font: inherit; font-size: 1rem; color: #0d0d0d; outline: none; transition: border-color 160ms ease; } .ds-input:focus { border-bottom-color: #0d0d0d; box-shadow: 0 1px 0 0 #0d0d0d; } .ds-input[aria-invalid='true'] { border-bottom-color: #b3151b; box-shadow: 0 1px 0 0 #b3151b; } .ds-unit { position: absolute; right: 0; bottom: 0.9rem; font-size: 0.8125rem; color: #5c5c5a; } .ds-hint { font-size: 0.8125rem; color: #5c5c5a; }"
+    },
+    {
+      "name": "Glass Header",
+      "kind": "nav",
+      "refersTo": "header",
+      "description": "Sticky header in its scrolled glass state: labels left, letter-spaced wordmark centre, icons right with a red square cart badge.",
+      "html": "<header class=\"ds-header\"><nav class=\"ds-nav\"><a>Farmerke</a><a>Pantalone</a><a>Kaiševi</a></nav><span class=\"ds-mark\">Kemal Jeans</span><span class=\"ds-bag\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.35\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M5 8h14l-1 13H6L5 8z\"/><path d=\"M9 8V6a3 3 0 0 1 6 0v2\"/></svg><span class=\"ds-badge\">2</span></span></header>",
+      "css": ".ds-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 4.5rem; padding: 0 2rem; background: rgb(255 255 255 / 0.7); backdrop-filter: blur(22px) saturate(1.6); -webkit-backdrop-filter: blur(22px) saturate(1.6); border-bottom: 1px solid rgb(13 13 13 / 0.1); color: #0d0d0d; font-family: 'Host Grotesk', Helvetica, Arial, sans-serif; } .ds-nav { display: flex; gap: 1.75rem; } .ds-nav a { font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: opacity 200ms; } .ds-nav a:hover { opacity: 0.6; } .ds-mark { font-size: 1.05rem; font-weight: 500; letter-spacing: 0.34em; text-transform: uppercase; white-space: nowrap; } .ds-bag { justify-self: end; position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; } .ds-badge { position: absolute; top: 6px; right: 2px; display: grid; place-items: center; height: 16px; min-width: 16px; padding: 0 4px; background: #b3151b; color: #ffffff; font-size: 0.625rem; font-weight: 500; font-variant-numeric: tabular-nums; animation: ds-pop 360ms cubic-bezier(0.16,1,0.3,1) both; } @keyframes ds-pop { from { transform: scale(1.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }"
+    },
+    {
+      "name": "Product Card",
+      "kind": "card",
+      "refersTo": "product-card",
+      "description": "4:5 plate well with slow hover zoom; brand label, name, cut and weight, tabular price (sale in red), optional status dot.",
+      "html": "<article class=\"ds-card\"><div class=\"ds-well\"><div class=\"ds-img\"></div><span class=\"ds-tag\">Sniženo</span></div><p class=\"ds-brand\">Moro Denim</p><h3 class=\"ds-name\">Lino</h3><p class=\"ds-meta\">Tapered · 12 oz</p><p class=\"ds-price\"><span class=\"ds-sale\">149,00 KM</span><s>179,00 KM</s></p><p class=\"ds-status\"><span class=\"ds-dot\"></span>Vaša veličina W32 L32</p></article>",
+      "css": ".ds-card { width: 220px; font-family: 'Host Grotesk', Helvetica, Arial, sans-serif; color: #0d0d0d; } .ds-well { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: #dadada; } .ds-img { width: 100%; height: 100%; background: linear-gradient(160deg, #2b3245, #4a5672); transition: transform 1200ms cubic-bezier(0.16,1,0.3,1); } .ds-card:hover .ds-img { transform: scale(1.03); } .ds-tag { position: absolute; top: 12px; left: 12px; background: #ffffff; padding: 4px 8px; font-size: 0.5625rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; } .ds-brand { margin: 12px 0 0; font-size: 0.625rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: #5c5c5a; } .ds-name { margin: 6px 0 0; font-size: 0.875rem; font-weight: 400; } .ds-meta { margin: 2px 0 0; font-size: 0.8125rem; color: #5c5c5a; } .ds-price { margin: 8px 0 0; font-size: 0.875rem; font-variant-numeric: tabular-nums; } .ds-sale { color: #b3151b; } .ds-price s { margin-left: 8px; color: #5c5c5a; } .ds-status { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 0.75rem; font-variant-numeric: tabular-nums; } .ds-dot { display: block; width: 5px; height: 5px; background: #b3151b; }"
+    },
+    {
+      "name": "Glass Size Sheet",
+      "kind": "custom",
+      "refersTo": "size-sheet",
+      "description": "Signature overlay: glass-strong panel with the live verdict (red square, light tabular figure, confidence ticks) beside a drawn flat.",
+      "html": "<div class=\"ds-stage\"><section class=\"ds-sheet\"><header class=\"ds-sh\">Veličina · Moro Denim Lino</header><div class=\"ds-body\"><svg viewBox=\"0 0 80 120\" class=\"ds-flat\"><path pathLength=\"1\" d=\"M22 6 L58 6 L62 40 L66 114 L46 114 L41 46 L39 46 L34 114 L14 114 L18 40 Z\" fill=\"rgb(255 255 255 / 0.55)\" stroke=\"#0d0d0d\" stroke-width=\"1\" vector-effect=\"non-scaling-stroke\" stroke-linejoin=\"miter\"/></svg><div class=\"ds-verdict\"><span class=\"ds-vl\">Preporučena veličina</span><span class=\"ds-fig\"><i></i>W32 L32</span><span class=\"ds-ticks\"><b></b><b></b><b></b> Visoka pouzdanost</span></div></div></section></div>",
+      "css": ".ds-stage { padding: 24px; background: linear-gradient(135deg, #dadada, #9a9a96); } .ds-sheet { max-width: 520px; background: rgb(250 250 249 / 0.8); backdrop-filter: blur(30px) saturate(170%); -webkit-backdrop-filter: blur(30px) saturate(170%); border: 1px solid rgb(255 255 255 / 0.6); box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.7) inset, 0 30px 80px -30px rgb(13 13 13 / 0.35); border-radius: 0; font-family: 'Host Grotesk', Helvetica, Arial, sans-serif; color: #0d0d0d; animation: ds-up 480ms cubic-bezier(0.16,1,0.3,1) both; } .ds-sh { padding: 20px 24px; border-bottom: 1px solid rgb(13 13 13 / 0.1); font-size: 1.0625rem; } .ds-body { display: grid; grid-template-columns: 120px 1fr; gap: 24px; padding: 24px; align-items: center; } .ds-verdict { display: grid; gap: 8px; } .ds-vl { font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: #5c5c5a; } .ds-fig { display: flex; align-items: center; gap: 12px; font-size: 2.5rem; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums lining-nums; } .ds-fig i { display: block; width: 8px; height: 8px; background: #b3151b; } .ds-ticks { display: flex; align-items: center; gap: 4px; font-size: 0.8125rem; color: #2a2a29; } .ds-ticks b { display: block; width: 14px; height: 2px; background: #0d0d0d; } .ds-ticks b:last-of-type { margin-right: 8px; } @keyframes ds-draw { to { stroke-dashoffset: 0; } } @keyframes ds-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Measured Atelier",
+    "overview": "A quiet denim house. Studio photography and centimetres carry every page while the interface recedes into white ground, cool stone plates, ink type and hairline rules. Quiet confidence is the signal of price: one grotesque face, light uppercase display set with open tracking, square corners everywhere, and nothing that shouts. The only colour with a voice is a deep red, and it speaks in dots and figures, never in fields. Indigo lives only in the photographs.\n\nDepth is optical rather than structural. The page itself is flat; everything that floats above it (header over imagery, menu, filter drawer, size sheet, mini cart, mobile buy bar) is frosted glass, so the content underneath stays present while the overlay is read. The signature artefact is the technical flat: a pair of trousers drawn in one 1px ink line from the model's real measurements, redrawn per size inside the glass size sheet.\n\nThis world replaced a rejected first direction (a loud red \"tailor's ticket\"). Its refusals are recorded: no red fields, no rounded corners, no promo-grid loudness, no hero that opens on a size picker.",
+    "keyCharacteristics": [
+      "White paper ground, stone and plate bands, ink text, hairline rules; red only as a small accent.",
+      "One family, Host Grotesk variable, in four voices: light uppercase display, regular prose, medium tracked label, tabular figures.",
+      "Zero radius on every element, including dialogs, inputs and badges.",
+      "Frosted glass on every overlay; flat surfaces everywhere else.",
+      "Technical flats in a 1px ink line, drawn from measurements.",
+      "Motion on an exponential ease: panels slide, lines draw, the product image morphs from grid to page."
+    ],
+    "rules": [
+      {
+        "name": "The Dot, Not the Field Rule",
+        "body": "Red never fills an area larger than the 16px cart badge. It marks with a square dot, a figure, a hairline or a dashed line. If a red surface is wider than a word, it is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Indigo Lives in Photographs Rule",
+        "body": "No blue UI colour exists. Denim colour appears only in product photography, wash swatches, and the faint wash tint of the drawn flats.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Face Rule",
+        "body": "Host Grotesk is the only family. Hierarchy comes from weight (300 figures / 400 prose / 430 display / 600 labels and prices), case, scale and tracking, never from a second typeface.",
+        "section": "typography"
+      },
+      {
+        "name": "The Firm Display Rule",
+        "body": "Display and headlines are weight 430 uppercase, tracked tight (-0.035em, -0.04em at hero and page tier), line-height 0.86-0.9: never light and airy, never bold or black. Strength comes from scale. Three tiers: hero 3.5-7.5rem, page 2.5-4.75rem, section 2.125-4rem.",
+        "section": "typography"
+      },
+      {
+        "name": "The Glass Is for Floating Rule",
+        "body": "Every surface that floats above content is frosted; nothing resting on the page is. Cards, cells and bands are flat with hairline borders and no shadow.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Zero Radius Rule",
+        "body": "No element carries a border-radius. Not buttons, badges, dialogs, image wells or focus rings.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do keep every corner square (0px), including dialogs, badges, inputs and image wells.",
+      "Do use red only as a 5–8px square dot, a figure, a 1px rule, a dashed comparison line or the 16px cart badge.",
+      "Do put frosted glass on every overlay and sticky bar: glass-strong for dialogs and drawers, header glass for sticky bars, glass for small controls over imagery.",
+      "Do set display and headlines in Host Grotesk 300 uppercase with +0.02em tracking; set every price, size and centimetre in tabular lining figures.",
+      "Do draw garments as 1px ink technical flats from real measurements; construction hairlines stay finer than the outline.",
+      "Do keep sold-out sizes in their slot as ghost cells with a diagonal, never remove them.",
+      "Do enter panels with a short slide on the exponential ease and honour reduced motion."
+    ],
+    "donts": [
+      "Don't fill any area with red: no red buttons, bands, banners or backgrounds.",
+      "Don't introduce a border-radius or a circular marker anywhere.",
+      "Don't add a second typeface or a heavy display weight.",
+      "Don't put glass or shadows on resting surfaces (cards, cells, bands); they stay flat with hairlines.",
+      "Don't introduce a blue or indigo UI colour; denim colour stays in the photographs.",
+      "Don't open the home page with a size picker or any form; the first viewport is photography and one quiet line.",
+      "Don't set a small uppercase label above a headline as decoration; labels name fields, data and table columns only."
+    ]
+  }
+}
