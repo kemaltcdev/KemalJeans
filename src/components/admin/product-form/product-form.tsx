@@ -10,7 +10,7 @@ import { STRETCH_LABEL } from "@/lib/fit/engine";
 import { removeProductAction, saveProductAction } from "@/app/admin/(panel)/proizvodi/actions";
 import type { SaveResult } from "@/server/admin/products";
 import { IconClose, IconMinus } from "@/components/icons";
-import { ImagesEditor } from "./images";
+import { ImagesEditor, UploadButton } from "./images";
 
 type Brand = { id: string; name: string };
 type Removal = Extract<SaveResult, { reason: "needs_confirm" }>["removals"][number];
@@ -514,7 +514,19 @@ export function ProductForm({ initial, brands, isNew }: { initial: ProductInput;
       </Section>
 
       {/* ---------- images ---------- */}
-      <ImagesEditor productId={p.id} images={p.images} colors={p.colors} onChange={(images) => set("images", images)} />
+      <ImagesEditor
+        productId={p.id}
+        images={p.images}
+        colors={p.colors}
+        onChange={(images) => set("images", images)}
+        upload={
+          p.id ? (
+            <UploadButton productId={p.id} onUploaded={(image) => setP((s) => ({ ...s, images: [...s.images, image] }))} />
+          ) : (
+            <p className="text-[0.875rem] text-ink-3">Fotografije dodajete nakon što prvi put sačuvate proizvod.</p>
+          )
+        }
+      />
 
       {/* ---------- delete ---------- */}
       {!isNew && (

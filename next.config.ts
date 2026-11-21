@@ -19,7 +19,14 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  experimental: {
+    // Product photos from a phone are often 5–15 MB; admin uploads go through a Server Action and the proxy.
+    serverActions: { bodySizeLimit: "16mb" },
+    proxyClientMaxBodySize: "16mb",
+  },
   images: {
+    // Photos uploaded to S3-compatible storage (when S3_PUBLIC_URL is set) are served from that host.
+    remotePatterns: process.env.S3_PUBLIC_URL ? [new URL(`${process.env.S3_PUBLIC_URL.replace(/\/$/, "")}/**`)] : [],
     formats: ["image/avif", "image/webp"],
     qualities: [60, 75, 85],
     deviceSizes: [390, 640, 828, 1080, 1280, 1600, 1920],

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
 
 const LOGIN = process.env.E2E_ADMIN_PATH!;
 const EMAIL = process.env.E2E_ADMIN_EMAIL!;
@@ -120,5 +121,29 @@ test.describe("products in admin", () => {
     await page.getByRole("button", { name: "Napravi proizvod" }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/proizvodi/${slug}$`));
     await expectProductGone(page, slug);
+  });
+});
+
+test.describe("photos in admin", () => {
+  test("an uploaded photo is resized to WebP, listed in the editor and served", async ({ page }, info) => {
+    const slug = info.project.name === "mobile" ? "lenz-classic-regular" : "ostra-model-47-straight";
+    const jpeg = await sharp({ create: { width: 3200, height: 4000, channels: 3, background: "#1f2a44" } }).jpeg({ quality: 70 }).toBuffer();
+    await adminLogin(page);
+    await page.goto(`/admin/proizvodi/${slug}`);
+    await page.waitForLoadState("networkidle"); // the file input only reacts once the form is hydrated
+    const thumbs = page.locator('ul img[src*="media"], ul img[src*="%2Fmedia%2F"]');
+    const before = await thumbs.count();
+    await page.locator('input[type="file"]').setInputFiles({ name: "farmerke.jpg", mimeType: "image/jpeg", buffer: jpeg });
+    await expect(thumbs).toHaveCount(before + 1);
+    await page.locator('input[type="file"]').setInputFiles({ name: "slika.heic", mimeType: "image/heic", buffer: Buffer.from("ftypheic") });
+    await expect(page.getByText("slika.heic: Format nije podržan. Pošaljite JPG, PNG, WebP ili AVIF.")).toBeVisible();
+
+    const src = await thumbs.last().getAttribute("src");
+    const media = decodeURIComponent(src!).match(/\/media\/products\/[^&]+\.webp/)![0];
+    const res = await page.request.get(media);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toBe("image/webp");
+    const meta = await sharp(await res.body()).metadata();
+    expect(Math.max(meta.width!, meta.height!)).toBe(2400);
   });
 });

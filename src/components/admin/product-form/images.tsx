@@ -1,7 +1,9 @@
 "use client";
 
 import Image from "next/image";
+import { useRef, useState } from "react";
 import type { ProductInput } from "@/lib/admin/product-input";
+import { uploadImageAction } from "@/app/admin/(panel)/proizvodi/actions";
 import { IconBack, IconMinus } from "@/components/icons";
 
 type Img = ProductInput["images"][number];
@@ -87,5 +89,72 @@ export function ImagesEditor({
         </ul>
       )}
     </section>
+  );
+}
+
+const MAX_MB = 15;
+const ACCEPT = "image/jpeg,image/png,image/webp,image/avif";
+
+/** Adds photos to a saved product, one after another, reporting each failure by file name. */
+export function UploadButton({ productId, onUploaded }: { productId: string; onUploaded: (image: Img) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [errors, setErrors] = useState<string[]>([]);
+
+  async function upload(files: FileList) {
+    setErrors([]);
+    const problems: string[] = [];
+    const list = Array.from(files);
+    for (const [i, f] of list.entries()) {
+      setBusy(`Šaljem ${i + 1} od ${list.length}…`);
+      if (f.size > MAX_MB * 1024 * 1024) {
+        problems.push(`${f.name}: fotografija je veća od ${MAX_MB} MB.`);
+        continue;
+      }
+      const form = new FormData();
+      form.set("file", f);
+      try {
+        const r = await uploadImageAction(productId, form);
+        if (r.ok) onUploaded(r.image);
+        else problems.push(`${f.name}: ${r.error}`);
+      } catch {
+        problems.push(`${f.name}: slanje nije uspjelo. Provjerite vezu i pokušajte ponovo.`);
+      }
+    }
+    setBusy(null);
+    setErrors(problems);
+    if (input.current) input.current.value = "";
+  }
+
+  return (
+    <div className="grid gap-2">
+      <div className="flex flex-wrap items-center gap-4">
+        <label className={`btn btn-line cursor-pointer ${busy ? "pointer-events-none opacity-60" : ""}`}>
+          Dodaj fotografije
+          <input
+            ref={input}
+            type="file"
+            accept={ACCEPT}
+            multiple
+            className="sr-only"
+            disabled={!!busy}
+            onChange={(e) => e.target.files?.length && upload(e.target.files)}
+          />
+        </label>
+        <p className="text-[0.8125rem] text-ink-3" aria-live="polite">
+          {busy ?? "JPG, PNG, WebP ili AVIF, do 15 MB. Fotografija se smanji i pretvori u WebP."}
+        </p>
+      </div>
+      {errors.length > 0 && (
+        <ul role="alert" className="grid gap-1 text-[0.8125rem] text-red">
+          {errors.map((e) => (
+            <li key={e} className="flex items-center gap-2">
+              <span aria-hidden="true" className="block size-1.5 shrink-0 bg-red" />
+              {e}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

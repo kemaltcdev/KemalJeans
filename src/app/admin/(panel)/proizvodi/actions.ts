@@ -8,6 +8,12 @@ import { db } from "@/server/db/client";
 import { requireAdmin } from "@/server/auth/current";
 import { CATALOG_TAG } from "@/server/cache-tags";
 import { removeProduct, saveProduct, type SaveResult } from "@/server/admin/products";
+import { randomUUID } from "node:crypto";
+import { eq, sql } from "drizzle-orm";
+import { brands, productImages, products } from "@/server/db/schema";
+import { processUpload, UploadError } from "@/server/media/process";
+import { getStorage } from "@/server/media/storage";
+import type { ProductInput } from "@/lib/admin/product-input";
 
 /** Saves the product form; the shop shows the change on its next request. */
 export async function saveProductAction(input: ProductInputRaw, confirmRemovals: boolean): Promise<SaveResult> {
@@ -26,4 +32,40 @@ export async function removeProductAction(id: string): Promise<void> {
   await removeProduct(db, pid);
   updateTag(CATALOG_TAG);
   redirect("/admin/proizvodi");
+}
+
+export type UploadResult = { ok: true; image: ProductInput["images"][number] } | { ok: false; error: string };
+
+/** Stores one photo for an existing product: processed to WebP, saved, and added after the current photos. */
+export async function uploadImageAction(productId: string, form: FormData): Promise<UploadResult> {
+  await requireAdmin();
+  const pid = z.string().min(1).max(120).regex(/^[a-z0-9-]+$/).safeParse(productId);
+  if (!pid.success) return { ok: false, error: "Proizvod ne postoji." };
+  const [product] = await db
+    .select({ name: products.name, brand: brands.name })
+    .from(products)
+    .innerJoin(brands, eq(brands.id, products.brandId))
+    .where(eq(products.id, pid.data))
+    .limit(1);
+  if (!product) return { ok: false, error: "Proizvod ne postoji. Sačuvajte ga prije dodavanja fotografija." };
+  const file = form.get("file");
+  if (!(file instanceof File)) return { ok: false, error: "Izaberite fotografiju." };
+
+  let processed;
+  try {
+    processed = await processUpload({ bytes: new Uint8Array(await file.arrayBuffer()), type: file.type, size: file.size });
+  } catch (e) {
+    return { ok: false, error: e instanceof UploadError ? e.message : "Fotografija se ne može obraditi." };
+  }
+  const { src } = await getStorage().put(`products/${pid.data}/${randomUUID()}.webp`, processed.data, "image/webp");
+  const [{ next }] = await db
+    .select({ next: sql<number>`coalesce(max(${productImages.sort}) + 1, 0)`.mapWith(Number) })
+    .from(productImages)
+    .where(eq(productImages.productId, pid.data));
+  const [row] = await db
+    .insert(productImages)
+    .values({ productId: pid.data, kind: "packshot", src, alt: `${product.brand} ${product.name}`, width: processed.width, height: processed.height, demo: false, sort: next })
+    .returning();
+  updateTag(CATALOG_TAG);
+  return { ok: true, image: { id: row.id, src: row.src, alt: row.alt, width: row.width, height: row.height, kind: row.kind, demo: row.demo } };
 }
