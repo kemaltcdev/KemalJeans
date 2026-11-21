@@ -1,0 +1,25 @@
+# Development database (default) and a production stack (profile "prod").
+#   npm run db:up            -> only the database, on localhost:5434
+#   docker compose --profile prod up -d --build   -> app + database
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kemal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kemal_dev}
+      POSTGRES_DB: kemal_jeans
+      TZ: Europe/Sarajevo
+    ports:
+      - "5434:5432"
+    volumes:
+      - kj_pgdata:/var/lib/postgresql/data
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kemal -d kemal_jeans"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  kj_pgdata:
