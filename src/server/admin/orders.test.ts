@@ -19,7 +19,6 @@ const customer = CheckoutSchema.parse({
   city: "Sarajevo",
   postal: "71000",
   note: "",
-  consent: true,
 });
 
 const AKSEL = { productId: "halden-aksel-slim", colorId: "tamni-rinse" };

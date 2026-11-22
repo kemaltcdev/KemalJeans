@@ -44,7 +44,7 @@ test("removing a size that has stock asks first; confirmed, it deletes unsold va
   const input = (await getProductForEdit(db, LINO))!;
   const color = input.colors[0].id;
   await db.update(variants).set({ stock: 2 }).where(eq(variants.productId, LINO));
-  const customer = CheckoutSchema.parse({ name: "Ana Anić", phone: "061 234 567", email: "", address: "Ulica 1", city: "Tuzla", postal: "75000", note: "", consent: true });
+  const customer = CheckoutSchema.parse({ name: "Ana Anić", phone: "061 234 567", email: "", address: "Ulica 1", city: "Tuzla", postal: "75000", note: "" });
   const sold = await createOrder(db, {
     idempotencyKey: randomUUID(),
     customer,
@@ -96,7 +96,7 @@ test("a new product gets its slug as id and starts as a draft that the shop does
 
 test("a product with orders is archived, one without is deleted", async () => {
   const input = (await getProductForEdit(db, LINO))!;
-  const customer = CheckoutSchema.parse({ name: "Ana Anić", phone: "061 234 567", email: "", address: "Ulica 1", city: "Tuzla", postal: "75000", note: "", consent: true });
+  const customer = CheckoutSchema.parse({ name: "Ana Anić", phone: "061 234 567", email: "", address: "Ulica 1", city: "Tuzla", postal: "75000", note: "" });
   await db.update(variants).set({ stock: 1 }).where(eq(variants.productId, LINO));
   await createOrder(db, {
     idempotencyKey: randomUUID(),
@@ -127,7 +127,7 @@ test("saving a product does not put back stock that was sold while the form was 
   const sku = `${LINO}-${color}-32-${length}`;
   await db.update(variants).set({ stock: 1 }).where(eq(variants.sku, sku));
   const opened = (await getProductForEdit(db, LINO))!;
-  const customer = CheckoutSchema.parse({ name: "Ana Anić", phone: "061 234 567", email: "", address: "Ulica 1", city: "Tuzla", postal: "75000", note: "", consent: true });
+  const customer = CheckoutSchema.parse({ name: "Ana Anić", phone: "061 234 567", email: "", address: "Ulica 1", city: "Tuzla", postal: "75000", note: "" });
   const sold = await createOrder(db, { idempotencyKey: randomUUID(), customer, lines: [{ lineId: "x", productId: LINO, colorId: color, size: "32", length, qty: 1, unitPrice: opened.price }] });
   expect(sold.ok).toBe(true); // stock 1 → 0 while the form is open
   opened.price = opened.price + 10; // the owner only changes the price

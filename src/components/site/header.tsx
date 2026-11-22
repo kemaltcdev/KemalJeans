@@ -67,12 +67,15 @@ export function Header() {
   return (
     <>
       <div className={`relative z-50 bg-ink text-paper ${overHero ? "" : "hidden md:block"}`}>
-        <p className="label mx-auto flex h-8 max-w-[1600px] items-center justify-center gap-3 px-4 text-[0.5625rem] tracking-[0.1em] whitespace-nowrap text-paper/90 sm:text-[0.625rem] sm:tracking-[0.16em]">
+        <p className="label mx-auto flex h-8 max-w-[1600px] items-center justify-center gap-3 px-4 text-[0.6875rem] tracking-[0.06em] whitespace-nowrap text-paper/90 sm:tracking-[0.12em]">
           <span>Plaćanje pouzećem</span>
-          <span aria-hidden="true" className="size-1 bg-paper/35" />
-          <span>Dostava širom BiH</span>
           <span aria-hidden="true" className="hidden size-1 bg-paper/35 sm:block" />
-          <span className="hidden sm:inline">Svaki model izmjeren u centimetrima</span>
+          <span className="hidden sm:inline">Dostava širom BiH</span>
+          <span aria-hidden="true" className="size-1 bg-paper/35" />
+          <span>
+            <span className="sm:hidden">Svaki model izmjeren u cm</span>
+            <span className="hidden sm:inline">Svaki model izmjeren u centimetrima</span>
+          </span>
         </p>
       </div>
       <header

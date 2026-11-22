@@ -32,7 +32,6 @@ export const CheckoutSchema = z.object({
     .min(1, "Unesite poštanski broj.")
     .regex(/^[78]\d{4}$/, "Poštanski broj u BiH ima 5 cifara i počinje sa 7 ili 8, npr. 71000."),
   note: z.string().trim().max(300, "Napomena može imati najviše 300 znakova.").optional(),
-  consent: z.literal(true, { error: "Potvrdite plaćanje pouzećem." }),
 });
 
 export type CheckoutInput = z.input<typeof CheckoutSchema>;

@@ -98,7 +98,7 @@ export default async function HomePage() {
           </div>
         </div>
         {/* scrims only where type sits: the photographs keep their daylight */}
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-ink/40 to-transparent" />
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-ink/60 via-ink/25 to-transparent" />
         <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-ink/60 via-ink/15 to-transparent" />
         <div className="relative mx-auto flex h-full max-w-[1600px] flex-col justify-end px-4 pb-10 md:px-8 md:pb-14">
           <div className="rise-in max-w-[820px]">
@@ -117,6 +117,12 @@ export default async function HomePage() {
                 Pantalone
               </Link>
             </div>
+            {/* on phones the measured caption sits here: the proof, not only the promise */}
+            {hero && (
+              <p className="num mt-6 text-[0.8125rem] text-paper/85 md:hidden">
+                {brandOf(hero.p.brandId).name} {hero.p.name}, W{hero.m.size}: struk {dec(hero.m.waist)} cm · bedro {dec(hero.m.thigh ?? 0)} cm · nogavica {dec(hero.m.legOpening ?? 0)} cm
+              </p>
+            )}
           </div>
           {/* the caption states a measured fact, like a museum label */}
           {hero && (
@@ -194,7 +200,7 @@ export default async function HomePage() {
                   <p className="mt-4 flex items-baseline justify-between gap-2 text-[1rem] font-medium">
                     {CUT_LABEL[cut]}
                     <span className="num text-[0.8125rem] font-normal text-ink-3">
-                      {fmt(m.thigh!)} / {fmt(m.legOpening!)}
+                      {fmt(m.thigh!)} / {fmt(m.legOpening!)} cm
                     </span>
                   </p>
                   <p className="mt-1 text-[0.8125rem] text-ink-3">{CUT_HINT[cut]}</p>

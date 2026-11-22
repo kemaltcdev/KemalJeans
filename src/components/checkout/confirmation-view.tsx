@@ -7,9 +7,11 @@ import { useCart } from "@/lib/store/cart";
 import { useHydrated } from "@/components/site/hydrate";
 import { GarmentDrawing } from "@/components/product/garment-drawing";
 import { cm } from "@/lib/fit/engine";
+import { useSettings } from "@/components/site/settings-context";
 
 export function ConfirmationView({ products, brands }: { products: Product[]; brands: Brand[] }) {
   const hydrated = useHydrated();
+  const settings = useSettings();
   const order = useCart((s) => s.lastOrder);
   if (!hydrated) return <div className="min-h-[70vh]" aria-busy="true" />;
   if (!order) {
@@ -50,6 +52,11 @@ export function ConfirmationView({ products, brands }: { products: Product[]; br
       <p className="mt-6 max-w-[56ch] text-ink-2">
         Kurir će Vas kontaktirati na broj {order.customer.phone} prije dostave na adresu {order.customer.address}, {order.customer.postal} {order.customer.city}. Iznos plaćate prilikom preuzimanja.
       </p>
+      {settings.exchange && (
+        <p className="mt-3 max-w-[56ch] text-ink-2">
+          Ako veličina ne odgovara: {settings.exchange.short.charAt(0).toLowerCase() + settings.exchange.short.slice(1)}. {settings.exchange.condition}
+        </p>
+      )}
       {pair && (
         <figure className="mt-10 flex items-center gap-8 border-y border-rule py-6">
           <GarmentDrawing

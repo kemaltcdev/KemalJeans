@@ -21,9 +21,8 @@ const LABELS: Record<CheckoutField, string> = {
   city: "Grad",
   postal: "Poštanski broj",
   note: "Napomena za kurira",
-  consent: "Plaćanje pouzećem",
 };
-const ORDER: CheckoutField[] = ["name", "phone", "email", "address", "city", "postal", "note", "consent"];
+const ORDER: CheckoutField[] = ["name", "phone", "email", "address", "city", "postal", "note"];
 
 export function CheckoutView({ products, brands }: { products: Product[]; brands: Brand[] }) {
   const hydrated = useHydrated();
@@ -38,7 +37,6 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
     city: "",
     postal: "",
     note: "",
-    consent: false as unknown as true,
   });
   const [touched, setTouched] = useState<Partial<Record<CheckoutField, boolean>>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -179,8 +177,8 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
             <legend className="label mb-6">Kontakt</legend>
             <div className="grid gap-7 md:grid-cols-2">
               <Field k="name" label={LABELS.name} value={values.name} error={shown("name")} onChange={set} onBlur={blur} autoComplete="name" />
-              <Field k="phone" label={LABELS.phone} value={values.phone} error={shown("phone")} onChange={set} onBlur={blur} autoComplete="tel" inputMode="tel" placeholder="061 234 567" help="Kurir Vas kontaktira prije dostave." />
-              <Field k="email" label={`${LABELS.email} (neobavezno)`} value={values.email ?? ""} error={shown("email")} onChange={set} onBlur={blur} autoComplete="email" inputMode="email" help="Za potvrdu narudžbe." />
+              <Field k="phone" label={LABELS.phone} value={values.phone} error={shown("phone")} onChange={set} onBlur={blur} autoComplete="tel" inputMode="tel" help="Npr. 061 234 567. Kurir Vas zove prije dostave." />
+              <Field k="email" label={LABELS.email} optional value={values.email ?? ""} error={shown("email")} onChange={set} onBlur={blur} autoComplete="email" inputMode="email" help="Za potvrdu narudžbe." />
             </div>
           </fieldset>
 
@@ -191,9 +189,9 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
                 <Field k="address" label={LABELS.address} value={values.address} error={shown("address")} onChange={set} onBlur={blur} autoComplete="street-address" />
               </div>
               <Field k="city" label={LABELS.city} value={values.city} error={shown("city")} onChange={set} onBlur={blur} autoComplete="address-level2" />
-              <Field k="postal" label={LABELS.postal} value={values.postal} error={shown("postal")} onChange={set} onBlur={blur} autoComplete="postal-code" inputMode="numeric" placeholder="71000" />
+              <Field k="postal" label={LABELS.postal} value={values.postal} error={shown("postal")} onChange={set} onBlur={blur} autoComplete="postal-code" inputMode="numeric" help="Npr. 71000." />
               <div className="md:col-span-2">
-                <Field k="note" label={`${LABELS.note} (neobavezno)`} value={values.note ?? ""} error={shown("note")} onChange={set} onBlur={blur} textarea />
+                <Field k="note" label={LABELS.note} optional value={values.note ?? ""} error={shown("note")} onChange={set} onBlur={blur} textarea />
               </div>
             </div>
           </fieldset>
@@ -207,21 +205,6 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
                 <p className="mt-1 text-[0.8125rem] text-ink-2">Iznos od {formatKM(total)} plaćate gotovinom kuriru prilikom preuzimanja paketa.</p>
               </div>
             </div>
-            <label id="f-consent" className="mt-5 flex cursor-pointer items-start gap-3 text-[0.875rem]">
-              <input
-                type="checkbox"
-                checked={Boolean(values.consent)}
-                onChange={(e) => set("consent", e.target.checked)}
-                onBlur={() => blur("consent")}
-                aria-invalid={Boolean(shown("consent"))}
-                aria-describedby="e-consent"
-                className="mt-0.5 size-4 shrink-0 accent-[var(--color-ink)]"
-              />
-              <span>Potvrđujem da narudžbu plaćam pouzećem prilikom preuzimanja.</span>
-            </label>
-            <p id="e-consent" className="mt-2 text-[0.8125rem] text-red empty:hidden">
-              {shown("consent")}
-            </p>
           </fieldset>
         </div>
 
@@ -261,6 +244,11 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
                 <dd className="text-[1.25rem]">{formatKM(total)}</dd>
               </div>
             </dl>
+            {settings.exchange && (
+              <p className="mt-5 text-[0.8125rem] leading-relaxed text-ink-2">
+                {settings.exchange.short}. {settings.exchange.condition}
+              </p>
+            )}
             <button type="submit" disabled={sending} className="btn btn-red mt-6 w-full disabled:bg-ink/70">
               {sending ? "Narudžba se šalje…" : "Potvrdi narudžbu"}
             </button>
@@ -291,6 +279,7 @@ function Field({
   onBlur,
   help,
   textarea = false,
+  optional = false,
   ...rest
 }: {
   k: CheckoutField;
@@ -303,7 +292,7 @@ function Field({
   textarea?: boolean;
   autoComplete?: string;
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
-  placeholder?: string;
+  optional?: boolean;
 }) {
   const id = useId();
   const describedBy = [help && `${id}-h`, error && `${id}-e`].filter(Boolean).join(" ") || undefined;
@@ -320,8 +309,9 @@ function Field({
   };
   return (
     <div className="field content-start">
-      <label htmlFor={`f-${k}`} className="text-[0.8125rem] text-ink-3">
+      <label htmlFor={`f-${k}`} className="label text-ink-2">
         {label}
+        {optional && <span className="ml-1.5 text-ink-3 normal-case tracking-normal">(neobavezno)</span>}
       </label>
       {textarea ? <textarea rows={2} {...(common as React.TextareaHTMLAttributes<HTMLTextAreaElement>)} /> : <input type="text" {...common} />}
       {help && !error && (

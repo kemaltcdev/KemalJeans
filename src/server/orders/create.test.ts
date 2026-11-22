@@ -18,7 +18,6 @@ const customer = CheckoutSchema.parse({
   city: "Sarajevo",
   postal: "71000",
   note: "",
-  consent: true,
 });
 
 const line = (productId: string, colorId: string, size: string, length: string | undefined, qty: number, unitPrice: number): OrderLineInput => ({

@@ -167,6 +167,9 @@ test.describe("states that can break a purchase", () => {
     await page.goto("/proizvod/remenar-35-konjak?w=90");
     await page.getByRole("button", { name: "Dodaj u korpu" }).first().click();
     await page.goto("/narudzba");
+    // The exchange promise stays visible where the decision is made.
+    await expect(page.getByRole("complementary", { name: "Pregled narudžbe" }).getByText(/Zamjena veličine u roku od 14 dana/)).toBeVisible();
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
 
     await page.getByRole("button", { name: "Potvrdi narudžbu" }).click();
     const summary = page.getByRole("alert").filter({ hasText: "ispraviti" });
@@ -188,12 +191,12 @@ test.describe("states that can break a purchase", () => {
     await page.getByLabel("Broj telefona").fill("061 234 567");
     await page.getByLabel("Poštanski broj").fill("71000");
     await page.getByLabel("Ulica i broj").fill("Ferhadija 12");
-    await page.getByRole("checkbox").check();
     await page.getByRole("button", { name: "Potvrdi narudžbu" }).click();
 
     await expect(page).toHaveURL(/narudzba\/potvrda/);
     await expect(page.getByRole("heading", { name: "Hvala na narudžbi" })).toBeVisible();
     await expect(page.getByText(/Broj narudžbe: KJ-\d+/)).toBeVisible();
+    await expect(page.getByText(/Ako veličina ne odgovara: zamjena veličine u roku od 14 dana/)).toBeVisible();
   });
 });
 

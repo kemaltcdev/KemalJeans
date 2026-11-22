@@ -76,7 +76,6 @@ test.describe("orders in admin", () => {
     await page.getByLabel("Ulica i broj").fill("Titova 5");
     await page.getByLabel("Grad").fill("Mostar");
     await page.getByLabel("Poštanski broj").fill("88000");
-    await page.getByRole("checkbox").check();
     await page.getByRole("button", { name: "Potvrdi narudžbu" }).click();
     await expect(page).toHaveURL(/narudzba\/potvrda/);
     const number = (await page.getByText(/Broj narudžbe: KJ-\d+/).textContent())!.match(/KJ-\d+/)![0];
