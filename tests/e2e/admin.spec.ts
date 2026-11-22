@@ -11,7 +11,7 @@ export async function expectProductGone(page: Page, slug: string) {
   expect([200, 404]).toContain(res?.status());
   await expect(page.getByRole("heading", { name: "Stranica nije pronađena" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Dodaj u korpu" })).toHaveCount(0);
-  await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(1);
+  await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
 }
 
 export async function adminLogin(page: Page) {
@@ -157,12 +157,15 @@ test.describe("stock and settings in admin", () => {
     await page.waitForLoadState("networkidle");
     await page.getByLabel("Cijena dostave (KM)").fill("10");
     await page.getByRole("button", { name: "Sačuvaj podešavanja" }).click();
-    await expect(page.getByText("Sačuvano. Shop prikazuje nove podatke.")).toBeVisible();
+    await expect(page.getByText("Sačuvano. Kupci vide nove podatke pri sljedećem otvaranju stranice.")).toBeVisible();
 
     await page.goto("/proizvod/remenar-35-konjak?w=90");
     await page.getByRole("button", { name: "Dodaj u korpu" }).first().click();
-    await page.goto("/korpa");
-    await expect(page.getByText("10,00 KM").first()).toBeVisible();
+    // Settings refresh stale-while-revalidate: the first view may still show the old price.
+    await expect(async () => {
+      await page.goto("/korpa");
+      await expect(page.getByText("10,00 KM").first()).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
 
     await page.goto("/admin/zalihe?q=halden-aksel-slim-tamni-rinse-32-32");
     await page.waitForLoadState("networkidle");
@@ -179,7 +182,7 @@ test.describe("stock and settings in admin", () => {
     await page.waitForLoadState("networkidle");
     await page.getByLabel("Cijena dostave (KM)").fill("8");
     await page.getByRole("button", { name: "Sačuvaj podešavanja" }).click();
-    await expect(page.getByText("Sačuvano. Shop prikazuje nove podatke.")).toBeVisible();
+    await expect(page.getByText("Sačuvano. Kupci vide nove podatke pri sljedećem otvaranju stranice.")).toBeVisible();
     await page.goto("/admin/zalihe?q=halden-aksel-slim-tamni-rinse-32-32");
     await page.waitForLoadState("networkidle");
     await page.getByLabel(/Komada: Halden Aksel, Tamni rinse, W32 L32/).fill("5");

@@ -121,3 +121,13 @@ test("unknown or unpublished variant is reported as unavailable", async () => {
 test("an empty cart is refused", async () => {
   expect(await createOrder(db, { idempotencyKey: randomUUID(), customer, lines: [] })).toEqual({ ok: false, reason: "empty" });
 });
+
+test("a shipping price that changed since the page was loaded is reported, nothing is written", async () => {
+  const { saveSettings } = await import("../settings");
+  await saveSettings(db, { ...DEFAULT_SETTINGS, shippingKM: 10 });
+  const r = await createOrder(db, { idempotencyKey: randomUUID(), customer, lines: [line(...AKSEL, 1, 139)], shippingKM: 8 });
+  expect(r).toEqual({ ok: false, reason: "shipping", shippingKM: 10 });
+  expect(await db.$count(orders)).toBe(0);
+  const ok = await createOrder(db, { idempotencyKey: randomUUID(), customer, lines: [line(...AKSEL, 1, 139)], shippingKM: 10 });
+  expect(ok.ok && ok.order.shipping).toBe(10);
+});

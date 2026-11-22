@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // End-to-end runs build into their own folder so they never disturb the dev server.
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
+  // Small self-contained server, only for the Docker image (the Dockerfile sets NEXT_OUTPUT);
+  // `next start` (npm start, e2e) does not work with standalone output.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   cacheComponents: true,
   partialPrefetching: true,
   typedRoutes: true,

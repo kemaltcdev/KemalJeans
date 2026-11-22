@@ -27,14 +27,15 @@ const Lines = z
 export type PlaceOrderResult = CreateOrderResult | { ok: false; reason: "invalid"; errors: Partial<Record<CheckoutField, string>> };
 
 /** Checkout submit. Everything the browser sends is re-validated; prices and stock come from the database. */
-export async function placeOrderAction(input: { idempotencyKey: string; customer: CheckoutInput; lines: OrderLineInput[] }): Promise<PlaceOrderResult> {
+export async function placeOrderAction(input: { idempotencyKey: string; customer: CheckoutInput; lines: OrderLineInput[]; shippingKM: number }): Promise<PlaceOrderResult> {
   const customer = CheckoutSchema.safeParse(input.customer);
   if (!customer.success) return { ok: false, reason: "invalid", errors: fieldErrors(input.customer) };
   const key = z.uuid().safeParse(input.idempotencyKey);
   const lines = Lines.safeParse(input.lines);
   if (!key.success || !lines.success) return { ok: false, reason: "empty" };
 
-  const result = await createOrder(db, { idempotencyKey: key.data, customer: customer.data, lines: lines.data });
+  const shipping = z.number().min(0).max(1000).safeParse(input.shippingKM);
+  const result = await createOrder(db, { idempotencyKey: key.data, customer: customer.data, lines: lines.data, shippingKM: shipping.success ? shipping.data : undefined });
   if (result.ok) {
     updateTag(CATALOG_TAG); // stock changed
     const order = result.order;

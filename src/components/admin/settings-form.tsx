@@ -149,7 +149,7 @@ export function SettingsForm({ initial }: { initial: Settings }) {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/10 bg-paper/85 px-4 py-3 backdrop-blur-[18px] lg:left-60 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-[0.875rem]" aria-live="polite">
-            {pending ? "Čuvanje…" : Object.keys(errors).length ? <span className="text-red">Provjerite označena polja.</span> : saved ? <span className="text-ok">Sačuvano. Shop prikazuje nove podatke.</span> : <span className="text-ink-3">Izmjene se primjenjuju kad sačuvate.</span>}
+            {pending ? "Čuvanje…" : Object.keys(errors).length ? <span className="text-red">Provjerite označena polja.</span> : saved ? <span className="text-ok">Sačuvano. Kupci vide nove podatke pri sljedećem otvaranju stranice.</span> : <span className="text-ink-3">Izmjene se primjenjuju kad sačuvate.</span>}
           </p>
           <button type="submit" disabled={pending} className="btn btn-ink">
             Sačuvaj podešavanja

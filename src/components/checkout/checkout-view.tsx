@@ -44,6 +44,8 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
   const [submitted, setSubmitted] = useState(false);
   const [sending, setSending] = useState(false);
   const [serverMsg, setServerMsg] = useState<{ text: string; toCart: boolean } | null>(null);
+  // The server reported a delivery price newer than this page (the owner changed it meanwhile).
+  const [shippingOverride, setShippingOverride] = useState<number | null>(null);
   // One key per checkout visit: a double submit or a retry after a network error never creates a second order.
   // Created on the first submit (not during render) and reused for retries.
   const idempotencyKey = useRef<string | null>(null);
@@ -55,7 +57,7 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
 
   const rows = lines.map((l) => ({ l, p: products.find((p) => p.id === l.productId) }));
   const subtotal = rows.reduce((n, { l }) => n + l.unitPrice * l.qty, 0);
-  const shipping = settings.shippingKM;
+  const shipping = shippingOverride ?? settings.shippingKM;
   const total = subtotal + shipping;
   const cartBlocked = rows.some(({ l, p }) => lineIssue(l, p));
 
@@ -98,6 +100,7 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
         idempotencyKey: (idempotencyKey.current ??= crypto.randomUUID()),
         customer: values,
         lines: lines.map((l) => ({ lineId: l.id, productId: l.productId, colorId: l.colorId, size: l.size, length: l.length, qty: l.qty, unitPrice: l.unitPrice })),
+        shippingKM: shipping,
       });
     } catch {
       show("Narudžba nije poslana zbog greške u vezi. Provjerite internet i pokušajte ponovo; narudžba neće biti poslana dvaput.");
@@ -108,7 +111,10 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
       router.push("/narudzba/potvrda");
       return;
     }
-    if (result.reason === "price") {
+    if (result.reason === "shipping") {
+      setShippingOverride(result.shippingKM);
+      show(`Cijena dostave se u međuvremenu promijenila na ${formatKM(result.shippingKM)}. Provjerite iznos i potvrdite ponovo.`);
+    } else if (result.reason === "price") {
       applyPrices(result.changes.map((c) => ({ id: c.lineId, unitPrice: c.unitPrice })));
       show("Cijena se u međuvremenu promijenila. Provjerite iznos i potvrdite ponovo.");
     } else if (result.reason === "stock") {

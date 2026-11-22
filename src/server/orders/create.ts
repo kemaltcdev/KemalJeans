@@ -24,6 +24,7 @@ export type CreateOrderResult =
   | { ok: true; order: PlacedOrder }
   | { ok: false; reason: "stock"; issues: { lineId: string; available: number }[] }
   | { ok: false; reason: "price"; changes: { lineId: string; unitPrice: number }[] }
+  | { ok: false; reason: "shipping"; shippingKM: number }
   | { ok: false; reason: "empty" };
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -40,7 +41,7 @@ class DuplicateKey extends Error {}
  */
 export async function createOrder(
   db: DB,
-  input: { idempotencyKey: string; customer: CheckoutData; lines: OrderLineInput[] },
+  input: { idempotencyKey: string; customer: CheckoutData; lines: OrderLineInput[]; /** Delivery price the shopper saw; checked like item prices. */ shippingKM?: number },
 ): Promise<CreateOrderResult> {
   const lines = input.lines.filter((l) => l.qty > 0);
   if (lines.length === 0) return { ok: false, reason: "empty" };
@@ -93,6 +94,9 @@ export async function createOrder(
       if (changes.length) return { ok: false as const, reason: "price" as const, changes };
 
       const settings = await readSettings(tx);
+      if (input.shippingKM !== undefined && round2(input.shippingKM) !== round2(settings.shippingKM)) {
+        return { ok: false as const, reason: "shipping" as const, shippingKM: round2(settings.shippingKM) };
+      }
       const subtotal = round2(matched.reduce((n, { line, v }) => n + v!.price * line.qty, 0));
       const shipping = round2(settings.shippingKM);
       const c = input.customer;

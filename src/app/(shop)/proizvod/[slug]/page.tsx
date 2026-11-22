@@ -38,23 +38,18 @@ export async function generateMetadata({ params }: PageProps<"/proizvod/[slug]">
   };
 }
 
-// The existence check below reads params before any Suspense boundary (so a missing product is a real 404);
-// that blocks on the URL, so this segment opts out of static-shell / instant-navigation validation.
-export const instant = false;
-
-export default async function ProductPage({ params }: PageProps<"/proizvod/[slug]">) {
-  // Existence is checked before any Suspense boundary, so a missing, draft or archived
-  // product answers with a real 404 status (after streaming starts it could only be 200).
-  const { slug } = await params;
-  if (!(await getProduct(slug))) notFound();
+export default function ProductPage({ params }: PageProps<"/proizvod/[slug]">) {
+  // A missing, draft or archived product renders the shop's not-found page (with noindex).
+  // The production shell commits status 200 before params resolve, so this is not a 404 status there.
   return (
     <Suspense fallback={<div className="min-h-[80vh]" aria-busy="true" />}>
-      <ProductContent slug={slug} />
+      <ProductContent params={params} />
     </Suspense>
   );
 }
 
-async function ProductContent({ slug }: { slug: string }) {
+async function ProductContent({ params }: { params: PageProps<"/proizvod/[slug]">["params"] }) {
+  const { slug } = await params;
   const { products, brands } = await getCatalog();
   const product = products.find((p) => p.slug === slug);
   if (!product) notFound();

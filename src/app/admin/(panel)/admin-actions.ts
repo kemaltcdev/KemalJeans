@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { refresh, updateTag } from "next/cache";
+import { refresh, revalidateTag, updateTag } from "next/cache";
 import { Settings } from "@/lib/settings/schema";
 import { productErrors } from "@/lib/admin/product-input";
 import { db } from "@/server/db/client";
@@ -50,7 +50,10 @@ export async function saveSettingsAction(input: unknown): Promise<{ ok: true } |
   const parsed = Settings.safeParse(input);
   if (!parsed.success) return { ok: false, errors: productErrors(parsed.error) };
   await saveSettings(db, parsed.data);
-  updateTag(SETTINGS_TAG);
+  // Stale-while-revalidate: immediate expiry (updateTag) of this layout-wide cache made the next
+  // product prefetch come back truncated in Next 16.4.6, and client navigation crashed.
+  // Shipping shown in checkout is re-checked by the server when the order is placed.
+  revalidateTag(SETTINGS_TAG, "max");
   refresh();
   return { ok: true };
 }
