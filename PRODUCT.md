@@ -37,8 +37,8 @@ A denim specialist that resolves size across brands. KEMAL JEANS carries several
 
 - Language: all UI in Bosnian. Currency: KM (BAM).
 - Assortment: men's jeans (primary), trousers, belts, from multiple brands.
-- Current phase: complete frontend shopping experience on local demo data, from first visit to a confirmed test order. Cart, variant selection, size recommendation and checkout validation respond to real choices.
-- Out of scope this phase: database, server API routes, authentication, admin, payment processing, sending real orders.
+- Current phase (from 2026-11-21): real shop backend. PostgreSQL (Docker) holds catalog, stock, settings and orders; checkout writes orders server-side (prices and stock from the database); a hidden, owner-only admin panel controls everything the shop shows. Customers buy without accounts.
+- Out of scope this phase: online payment, customer accounts, multiple admin roles, editing help/legal page texts from admin.
 - Product, variant, measurement and stock data must be structured so a real catalog can replace the demo data without rewriting the UI.
 - Size exchange policy: shown as a demo value (14 days, unworn, tags on) in `src/lib/checkout/config.ts`; the owner must confirm the real terms before launch.
 - Size recommendation runs locally in this phase; it must explain why a recommendation changed or stayed the same, and handle: between two sizes, best size out of stock, insufficient data for a reliable answer. Shoppers who already know their size can pick directly.

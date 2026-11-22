@@ -388,6 +388,16 @@ A stone band after the selected pairs that leads into the size advisor: headline
 - **Image morph:** the product photograph morphs from its grid card to the product page as a shared view transition (480ms, with a brief 2px blur mid-flight); other page changes cross-fade in 220ms.
 - **Reduced motion:** all animation and transition durations collapse to 1ms and view transitions are disabled.
 
+## Admin (Operate)
+
+The owner's panel uses the same tokens, face and zero radius as the shop, tuned for work rather than persuasion.
+- **Frame:** a 240px stone rail on desktop (logo, nav, account and Odjava at the foot); on phones a 56px paper bar with the logo and a menu that opens the same links in a glass-strong sheet from the right. Active item: paper ground on the rail, medium weight. The new-orders count is a 20px red square badge on "Narudžbe", the one red field in the panel.
+- **Type:** fixed rem sizes, no fluid display: page titles 1.75–2rem medium, section heads 1.125rem medium, body 0.9375rem, field labels in the label voice. Figures (KM, pieces, cm) are tabular; stat strips use light 1.75–2.25rem figures.
+- **Lists:** hairline rows, never cards; a row is one link. Filters are 40px outline chips (ink fill when active) with counts; search is an underline field. On phones rows collapse to two lines (number + amount, customer + status).
+- **Status:** a 6px square plus the word: red Nova (needs attention), ink Potvrđena, ink-3 Poslana, green Isporučena, ghost Otkazana / Vraćena.
+- **Forms:** 44px bordered inputs, labels above, errors in red under the field and counted in a sticky glass save bar at the bottom ("Sačuvaj" in ink). Destructive or stock-changing steps (cancel, return, removing sizes, deleting) confirm inline, never in a browser dialog, and say what will happen to stock.
+- **Grids** that hold horizontally scrolling chip rows use `grid-cols-[minmax(0,1fr)]`, so a long row never widens the page on phones.
+
 ## Do's and Don'ts
 
 ### Do:

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Wordmark } from "./header";
-import { checkoutConfig } from "@/lib/checkout/config";
+import { getSettings } from "@/server/settings";
 
 const COLS = [
   {
@@ -26,7 +26,8 @@ const COLS = [
   },
 ] as const;
 
-export function Footer() {
+export async function Footer() {
+  const settings = await getSettings();
   return (
     <footer className="on-dark selvedge-edge mt-32 bg-ink text-paper">
       <div className="mx-auto grid max-w-[1600px] gap-12 px-4 pt-16 pb-12 md:grid-cols-12 md:px-8">
@@ -55,9 +56,9 @@ export function Footer() {
           <ul className="mt-5 grid gap-3 text-[0.875rem] text-paper/80">
             <li>Plaćanje pouzećem, gotovinom kuriru</li>
             <li>Dostava kurirskom službom širom Bosne i Hercegovine</li>
-            {checkoutConfig.exchange && (
+            {settings.exchange && (
               <li>
-                {checkoutConfig.exchange.short}. {checkoutConfig.exchange.condition}
+                {settings.exchange.short}. {settings.exchange.condition}
               </li>
             )}
           </ul>
@@ -65,7 +66,7 @@ export function Footer() {
       </div>
       <div className="border-t border-paper/15">
         <div className="mx-auto flex max-w-[1600px] flex-col gap-3 px-4 py-6 text-[0.75rem] text-paper/55 md:flex-row md:items-center md:justify-between md:px-8">
-          <p>Demo prodavnica. Brendovi, cijene i zalihe su izmišljeni; fotografije su sa Unsplasha. Narudžbe se ne šalju.</p>
+          <p>Demo katalog: brendovi i proizvodi su izmišljeni, fotografije su sa Unsplasha.</p>
           <ul className="flex gap-6">
             <li>
               <Link href="/uslovi-kupovine" className="inline-block py-1.5 transition-opacity hover:opacity-60">

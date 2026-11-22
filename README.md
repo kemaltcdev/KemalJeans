@@ -1,34 +1,82 @@
-# KEMAL JEANS: frontend (demo)
+# KEMAL JEANS: web shop s admin panelom
 
-Multibrend web prodavnica muških farmerki, pantalona i kaiševa za BiH. Interfejs je na bosanskom, cijene su u KM, a plaćanje je pouzećem. Ova faza obuhvata samo frontend: sve radi lokalno na demo podacima, a narudžbe se nigdje ne šalju.
+Multibrend web prodavnica muških farmerki, pantalona i kaiševa za BiH. Interfejs je na bosanskom, cijene su u KM, a plaćanje je pouzećem. Katalog, zalihe, podešavanja i narudžbe su u PostgreSQL bazi; vlasnik sve uređuje u skrivenom admin panelu. Kupci kupuju bez računa.
 
-## Pokretanje
+## Pokretanje (razvoj)
+
+Potrebno: Node.js 22+, Docker Desktop (pokrenut).
 
 ```bash
 npm install
-npm run dev          # http://localhost:3000
+cp .env.example .env.local     # pa u .env.local promijenite ADMIN_LOGIN_PATH
+npm run setup                  # baza u Dockeru (port 5434) + migracije + demo katalog
+npm run admin:create           # vaš admin račun (e-mail i lozinka od najmanje 12 znakova)
+npm run dev                    # http://localhost:3000
 ```
 
-Na telefonu u istoj Wi-Fi mreži otvorite `http://<IP-računara>:3000` (Next ispisuje adresu kao „Network“).
+Admin se otvara **samo** na tajnoj adresi iz `ADMIN_LOGIN_PATH` (npr. `http://localhost:3000/ulaz-xxxxxxxx`). Adresa `/admin` bez prijave izgleda kao nepostojeća stranica, a nijedan link u shopu ne vodi na admin. Nakon 5 pogrešnih prijava u 15 minuta prijava je blokirana 15 minuta.
+
+Na telefonu u istoj Wi-Fi mreži otvorite `http://<IP-računara>:3000`.
 
 Ostale komande:
 
 ```bash
-npm run build && npm start   # produkcijski build
-npm run typecheck            # TypeScript
-npm test                     # Vitest: logika preporuke veličine (18 testova)
-npm run test:e2e             # Playwright: kupovina, sačuvano i pomoć, na mobilnom i desktop prikazu
+npm run db:up / db:down        # pokreni / zaustavi bazu
+npm run db:generate            # nova migracija nakon izmjene src/server/db/schema.ts
+npm run db:migrate             # primijeni migracije
+npm run db:studio              # pregled baze u pregledniku (Drizzle Studio)
+npm run typecheck              # TypeScript
+npm test                       # Vitest: logika veličina, narudžbe, prijava, admin (test baza kemal_jeans_test)
+npm run test:e2e               # Playwright: produkcijski build na test bazi, shop i admin, mobilni i desktop
 ```
+
+## Admin panel
+
+| Dio | Šta radi |
+|---|---|
+| Pregled | nove narudžbe, narudžbe danas, promet 7 dana, varijante pri kraju |
+| Narudžbe | lista sa statusima i pretragom (broj, ime, telefon, grad); detalj s kupcem, artiklima, istorijom, internom napomenom; statusi Nova → Potvrđena → Poslana → Isporučena (ili Otkazana / Vraćena, uz vraćanje komada na zalihe); zamjena veličine s razlogom („premalo“ / „preveliko“) |
+| Proizvodi | novi proizvod, sva polja koja shop prikazuje: tkanina, boje, veličine i mjere u cm, dužine, zalihe po varijanti, fotografije (upload, redoslijed, boja), status (objavljen / nacrt / arhiviran) |
+| Zalihe | sve varijante u jednoj tabeli, filter „nema na stanju“ i „malo“ |
+| Brendovi | opis, napomena o veličini, odstupanje etikete za vodič za veličine |
+| Podešavanja | dostava, zamjena veličine, podaci o firmi i kontakt, e-mail za obavijesti |
+| Račun | promjena lozinke, prijavljeni uređaji, odjava svuda |
+
+Narudžba iz shopa ide kroz server: cijena i zalihe se uvijek čitaju iz baze, zadnji komad se ne može prodati dvaput, a dupli klik ne pravi duplu narudžbu. Ako su postavljeni `RESEND_API_KEY` i e-mail u Podešavanjima, za svaku novu narudžbu stiže e-mail.
+
+## Produkcija (Docker)
+
+Na serveru s Dockerom:
+
+1. Kopirajte projekat i napravite `.env.production` (nije u gitu):
+   ```
+   POSTGRES_PASSWORD=jaka-lozinka-baze        # obavezno; s razvojnom lozinkom shop odbija start
+   DB_BIND=172.17.0.1                          # na Linux serveru: baza dostupna samo Docker mostu (za build), ne internetu
+   ADMIN_LOGIN_PATH=/ulaz-nasumicni-niz
+   NEXT_PUBLIC_SITE_URL=https://vasa-domena.ba
+   # RESEND_API_KEY=...   RESEND_FROM=Kemal Jeans <narudzbe@vasa-domena.ba>
+   # S3_BUCKET=... (opcionalno, za fotografije na Cloudflare R2 ili sličnom)
+   ```
+2. `docker compose --env-file .env.production up -d db` (baza)
+3. `docker compose --env-file .env.production --profile prod-tools run --rm tools npm run db:migrate` i po želji `... npm run db:seed` (demo katalog)
+4. `docker compose --env-file .env.production --profile prod up -d --build` (shop sluša samo na `127.0.0.1:3000`; ispred stavite HTTPS reverse proxy na istom serveru, npr. Caddy: `vasa-domena.ba { reverse_proxy 127.0.0.1:3000 }`)
+5. `docker compose --env-file .env.production --profile prod-tools run --rm tools npm run admin:create`
+
+Build čita katalog iz baze, zato baza mora raditi prije koraka 4. Migracije se primjenjuju i pri svakom startu shopa. Fotografije su u Docker volumenu `kj_uploads` (ili na S3 ako je podešen).
 
 ## Tech stack i zašto
 
 | Odluka | Korist za ovaj shop |
 |---|---|
-| **Next.js 16.4 (App Router, Cache Components, Turbopack)** | Katalog i stranice proizvoda se generišu unaprijed, pa se proizvod pojavljuje odmah. Prefetch linkova daje gotovo trenutan prelaz iz kataloga na proizvod. Kasnije se backend priključuje na istom mjestu (Server Components, Route Handlers). |
+| **Next.js 16.4 (App Router, Cache Components, Server Actions, Turbopack)** | Katalog se kešira i osvježava čim admin nešto promijeni (`updateTag`), pa je shop brz, a izmjene vidljive odmah. Admin i narudžbe rade kroz Server Actions, bez posebnog API-ja. |
 | **React 19.3 `<ViewTransition>`** | Fotografija iz kataloga se „pretopi“ u veliku fotografiju proizvoda, bez dodatne biblioteke za animacije. |
 | **`next/image` (AVIF/WebP, responsive `sizes`, `preload` za LCP)** | Telefon preuzima sliku tačno one veličine koja mu treba, a hero i prva fotografija proizvoda učitavaju se prioritetno. |
 | **Tailwind CSS 4.3** (tokeni u `@theme`) | Jedan dizajn sistem: boje, staklo (frosted glass), kvadratni oblici. Mali CSS, bez runtime troška. |
-| **Zustand 5 + localStorage** | Korpa i „Moja mjera“ preživljavaju osvježavanje stranice. Nijedan dio stanja ne ovisi o serveru, pa se kasnije lako sinhronizuje s API-jem. |
+| **Zustand 5 + localStorage** | Korpa, „Moja mjera“ i sačuvani modeli preživljavaju osvježavanje stranice, bez računa kupca. |
+| **PostgreSQL 17 + Drizzle ORM** | Katalog, zalihe, narudžbe i podešavanja u bazi; tabele i migracije opisane u TypeScriptu (`src/server/db/schema.ts`, `drizzle/`). Narudžba je jedna transakcija sa zaključavanjem varijanti. |
+| **Docker Compose** | Ista baza za razvoj i produkciju; produkcijska slika (Next standalone) i baza jednom komandom. |
+| **argon2id + sesije u bazi** | Lozinka admina nikad nije u bazi u čitljivom obliku; sesija se može opozvati, a ističe nakon 12 h neaktivnosti (najviše 7 dana). |
+| **sharp** | Upload fotografija: ispravna orijentacija, najviše 2400 px, WebP. |
 | **Zod 4** | Ista shema provjerava i katalog (svaki proizvod, varijantu i mjeru) i checkout formu, sa porukama na bosanskom. |
 | **Vitest + Playwright** | Logika veličina je pokrivena unit testovima; stvarne kupovine na Pixel 7 i desktop Chrome pokrivene su e2e testovima. |
 | **Host Grotesk (self-hosted)** | Jedan miran grotesk sa svim našim slovima za cijelu stranicu; prošireni teški font ostaje samo u logu. Bez poziva Google Fonts u produkciji. |
@@ -67,20 +115,19 @@ Situacije koje vrijedi probati:
 
 Kako engine radi (`src/lib/fit/engine.ts`): sve što kupac zna (mjere tijela, mjere njegovih farmerki, uobičajeni broj kod brenda, visina i težina) pretvara u procjenu tijela u centimetrima, sa nivoom pouzdanosti za svaku mjeru. Zatim tu procjenu poredi sa izmjerenim komadom svake veličine tog modela. Ciljani „luft“ (razlika između obima komada i obima tijela) zavisi od rastezljivosti tkanine (rigid, blagi stretch, stretch, power stretch) i od željenog kroja. Dužina se bira iz unutrašnje dužine noge i kroja; ako je nogavica duža, engine predlaže skraćivanje.
 
-## Gdje se demo podaci mijenjaju stvarnim
+## Gdje se mijenjaju podaci
 
-| Šta | Fajl |
+| Šta | Gdje |
 |---|---|
-| Katalog (brendovi, proizvodi, varijante, mjere, zalihe, slike) | `src/lib/catalog/demo-data.ts`, učitava ga **samo** `src/lib/catalog/repository.ts`. Zamijenite `load()` pozivom vašeg API-ja/ERP izvoza; oblik podataka provjerava `src/lib/catalog/schema.ts`. |
-| Cijena dostave (demo 8 KM) | `src/lib/checkout/config.ts` |
-| Pravila zamjene veličine (demo: 14 dana, nenošeno, s etiketama) | `src/lib/checkout/config.ts`, polje `exchange`. Jedna izmjena mijenja tekst na proizvodu, u korpi, mini korpi i footeru; `null` ga sakriva svuda. |
-| Slanje narudžbe | `src/components/checkout/checkout-view.tsx`, funkcija `submit` (označeno komentarom) |
-| Podaci o firmi, kontakt, rok dostave (sada placeholderi „unijeti“) | `src/lib/shop/config.ts`, objekat `shopInfo`. Dok je `demo: true`, stranice Kontakt, Dostava i Uslovi prikazuju napomenu da su podaci privremeni. |
-| Adresa sajta (canonical, sitemap, pregled linka na društvenim mrežama) | varijabla okruženja `NEXT_PUBLIC_SITE_URL`, npr. `https://kemaljeans.ba` |
-| Kratak opis brenda (lista „Brendovi“ na početnoj) | polje `about` u `src/lib/catalog/demo-data.ts` |
-| Tekstovi Uslova kupovine i Privatnosti | `src/app/uslovi-kupovine/page.tsx`, `src/app/privatnost/page.tsx` (nacrt; pregleda ga pravnik) |
-| Fotografije | `public/demo/photos/` (Unsplash, izvori u `public/demo/CREDITS.md`) |
-| Povrati i zamjene po veličini (za kalibraciju) | polje `fitFeedback` u `Product` shemi, popunjava se nakon lansiranja |
+| Proizvodi, boje, mjere, dužine, zalihe, fotografije | Admin → Proizvodi i Zalihe |
+| Brendovi (opis, napomena o veličini, odstupanje etikete) | Admin → Brendovi |
+| Cijena i rok dostave, zamjena veličine, podaci o firmi i kontakt, e-mail za obavijesti | Admin → Podešavanja (dok neko polje sadrži „(unijeti)“, stranice Kontakt, Dostava i Uslovi pokazuju napomenu da su podaci privremeni) |
+| Narudžbe, statusi, zamjene veličina | Admin → Narudžbe |
+| Početni demo katalog i podešavanja (samo za `npm run db:seed` na praznoj bazi) | `src/lib/catalog/demo-data.ts`, `src/lib/settings/schema.ts` (`DEFAULT_SETTINGS`) |
+| Adresa sajta (canonical, sitemap, pregled linka) | varijabla `NEXT_PUBLIC_SITE_URL` |
+| Tekstovi Uslova kupovine i Privatnosti | `src/app/(shop)/uslovi-kupovine/page.tsx`, `src/app/(shop)/privatnost/page.tsx` (nacrt; pregleda ga pravnik) |
+| Demo fotografije | `public/demo/photos/` (Unsplash, izvori u `public/demo/CREDITS.md`) |
+| Povrati i zamjene po veličini (za kalibraciju preporuka) | računaju se automatski iz zamjena zabilježenih u narudžbama (`fitFeedback`) |
 
 ## Koje podatke o robi treba prikupiti
 

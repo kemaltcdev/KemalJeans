@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import type { Brand, Product } from "@/lib/catalog/schema";
 import { CheckoutSchema, fieldErrors, type CheckoutField, type CheckoutInput } from "@/lib/checkout/schema";
-import { checkoutConfig } from "@/lib/checkout/config";
+import { useSettings } from "@/components/site/settings-context";
 import { formatKM, sizeLabel } from "@/lib/format";
 import { useCart } from "@/lib/store/cart";
 import { useHydrated } from "@/components/site/hydrate";
 import { lineIssue } from "@/components/cart/cart-view";
 import { IconBack, IconCash } from "@/components/icons";
+import { placeOrderAction, type PlaceOrderResult } from "@/app/(shop)/narudzba/actions";
 
 const LABELS: Record<CheckoutField, string> = {
   name: "Ime i prezime",
@@ -26,6 +27,7 @@ const ORDER: CheckoutField[] = ["name", "phone", "email", "address", "city", "po
 
 export function CheckoutView({ products, brands }: { products: Product[]; brands: Brand[] }) {
   const hydrated = useHydrated();
+  const settings = useSettings();
   const router = useRouter();
   const { lines, placeOrder } = useCart();
   const [values, setValues] = useState<CheckoutInput>({
@@ -41,13 +43,21 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
   const [touched, setTouched] = useState<Partial<Record<CheckoutField, boolean>>>({});
   const [submitted, setSubmitted] = useState(false);
   const [sending, setSending] = useState(false);
+  const [serverMsg, setServerMsg] = useState<{ text: string; toCart: boolean } | null>(null);
+  // The server reported a delivery price newer than this page (the owner changed it meanwhile).
+  const [shippingOverride, setShippingOverride] = useState<number | null>(null);
+  // One key per checkout visit: a double submit or a retry after a network error never creates a second order.
+  // Created on the first submit (not during render) and reused for retries.
+  const idempotencyKey = useRef<string | null>(null);
+  const applyPrices = useCart((s) => s.applyPrices);
   const summaryRef = useRef<HTMLDivElement>(null);
+  const serverRef = useRef<HTMLDivElement>(null);
 
   if (!hydrated) return <div className="mx-auto min-h-[70vh] max-w-[1600px]" aria-busy="true" />;
 
   const rows = lines.map((l) => ({ l, p: products.find((p) => p.id === l.productId) }));
   const subtotal = rows.reduce((n, { l }) => n + l.unitPrice * l.qty, 0);
-  const shipping = checkoutConfig.shippingKM;
+  const shipping = shippingOverride ?? settings.shippingKM;
   const total = subtotal + shipping;
   const cartBlocked = rows.some(({ l, p }) => lineIssue(l, p));
 
@@ -78,27 +88,44 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
       return;
     }
     setSending(true);
-    // Demo: no request leaves the browser. The real order API call goes here.
-    await new Promise((r) => setTimeout(r, 900));
-    const number = `KJ-${new Date().getFullYear().toString().slice(2)}${String(Math.floor(Math.random() * 90000) + 10000)}`;
-    placeOrder({
-      number,
-      placedAt: new Date().toISOString(),
-      lines,
-      subtotal,
-      shipping,
-      total,
-      customer: {
-        name: parsed.data.name,
-        phone: parsed.data.phone,
-        city: parsed.data.city,
-        address: parsed.data.address,
-        postal: parsed.data.postal,
-        email: parsed.data.email || undefined,
-        note: parsed.data.note || undefined,
-      },
-    });
-    router.push("/narudzba/potvrda");
+    setServerMsg(null);
+    const show = (text: string, toCart = false) => {
+      setServerMsg({ text, toCart });
+      setSending(false);
+      requestAnimationFrame(() => serverRef.current?.focus());
+    };
+    let result: PlaceOrderResult;
+    try {
+      result = await placeOrderAction({
+        idempotencyKey: (idempotencyKey.current ??= crypto.randomUUID()),
+        customer: values,
+        lines: lines.map((l) => ({ lineId: l.id, productId: l.productId, colorId: l.colorId, size: l.size, length: l.length, qty: l.qty, unitPrice: l.unitPrice })),
+        shippingKM: shipping,
+      });
+    } catch {
+      show("Narudžba nije poslana zbog greške u vezi. Provjerite internet i pokušajte ponovo; narudžba neće biti poslana dvaput.");
+      return;
+    }
+    if (result.ok) {
+      placeOrder(result.order);
+      router.push("/narudzba/potvrda");
+      return;
+    }
+    if (result.reason === "shipping") {
+      setShippingOverride(result.shippingKM);
+      show(`Cijena dostave se u međuvremenu promijenila na ${formatKM(result.shippingKM)}. Provjerite iznos i potvrdite ponovo.`);
+    } else if (result.reason === "price") {
+      applyPrices(result.changes.map((c) => ({ id: c.lineId, unitPrice: c.unitPrice })));
+      show("Cijena se u međuvremenu promijenila. Provjerite iznos i potvrdite ponovo.");
+    } else if (result.reason === "stock") {
+      router.refresh();
+      show("Neki artikli više nisu dostupni u traženoj količini.", true);
+    } else if (result.reason === "invalid") {
+      setSending(false);
+      requestAnimationFrame(() => summaryRef.current?.focus());
+    } else {
+      show("Korpa je prazna ili neispravna. Otvorite korpu i pokušajte ponovo.", true);
+    }
   }
 
   return (
@@ -110,6 +137,19 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
 
       <form noValidate onSubmit={submit} className="mt-10 grid gap-12 lg:grid-cols-12 lg:gap-16">
         <div className="lg:col-span-7">
+          {serverMsg && (
+            <div ref={serverRef} tabIndex={-1} role="alert" className="mb-10 border border-red/40 bg-stone p-5 text-[0.9375rem] outline-none">
+              <p className="flex items-center gap-2">
+                <span aria-hidden="true" className="block size-1.5 shrink-0 bg-red" />
+                {serverMsg.text}
+              </p>
+              {serverMsg.toCart && (
+                <Link href="/korpa" className="link mt-3 inline-block text-[0.8125rem]">
+                  Otvorite korpu i izmijenite artikle
+                </Link>
+              )}
+            </div>
+          )}
           {submitted && (errorList.length > 0 || cartBlocked) && (
             <div ref={summaryRef} tabIndex={-1} role="alert" className="mb-10 border border-red/40 bg-stone p-5 outline-none">
               <p className="flex items-center gap-2 text-[0.9375rem]">
@@ -233,7 +273,7 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
               <Link href="/privatnost" className="underline underline-offset-[0.3em] hover:text-ink">
                 Privatnost
               </Link>
-              . Demo: narudžba se ne šalje i ništa se ne naplaćuje.
+              . Plaćate kuriru pri preuzimanju.
             </p>
           </div>
         </aside>

@@ -93,7 +93,7 @@ export function ConfirmationView({ products, brands }: { products: Product[]; br
           <span className="text-[1.25rem]">{formatKM(order.total)}</span>
         </div>
       </div>
-      <p className="mt-6 text-[0.75rem] text-ink-3">Demo: narudžba nije poslana i ništa nije naplaćeno.</p>
+      <p className="mt-6 text-[0.75rem] text-ink-3">Plaćate kuriru pri preuzimanju paketa.</p>
       <div className="mt-10 flex flex-wrap gap-3">
         <Link href="/katalog?kategorija=farmerke" className="btn btn-ink">
           Nastavi kupovinu

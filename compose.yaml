@@ -1,0 +1,76 @@
+# Development database (default) and a production stack (profile "prod").
+#
+#   npm run db:up                                   -> only the database, on localhost:5434
+#   docker compose --profile prod up -d --build     -> database + shop (see README, "Produkcija")
+#   docker compose --profile prod-tools run --rm tools npm run admin:create
+#
+# Production values (passwords, login path, site URL, e-mail key) go in .env.production (not in git).
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kemal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kemal_dev}
+      POSTGRES_DB: kemal_jeans
+      TZ: Europe/Sarajevo
+    # Only reachable from this machine (and the Docker bridge on Linux via DB_BIND, see README).
+    ports:
+      - "${DB_BIND:-127.0.0.1}:5434:5432"
+    volumes:
+      - kj_pgdata:/var/lib/postgresql/data
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kemal -d kemal_jeans"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    profiles: ["prod"]
+    build:
+      context: .
+      target: runner
+      # The build prerenders pages from the catalog, so it reaches the database on the host port.
+      extra_hosts: ["host.docker.internal:host-gateway"]
+      args:
+        DATABASE_URL: postgres://kemal:${POSTGRES_PASSWORD:-kemal_dev}@host.docker.internal:5434/kemal_jeans
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env.production
+        required: false
+    environment:
+      DATABASE_URL: postgres://kemal:${POSTGRES_PASSWORD:-kemal_dev}@db:5432/kemal_jeans
+      TZ: Europe/Sarajevo
+    # Bound to localhost: put an HTTPS reverse proxy (e.g. Caddy) in front of it.
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    volumes:
+      - kj_uploads:/app/storage/uploads
+
+  tools:
+    profiles: ["prod-tools"]
+    build:
+      context: .
+      target: tools
+      extra_hosts: ["host.docker.internal:host-gateway"]
+      args:
+        DATABASE_URL: postgres://kemal:${POSTGRES_PASSWORD:-kemal_dev}@host.docker.internal:5434/kemal_jeans
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env.production
+        required: false
+    environment:
+      DATABASE_URL: postgres://kemal:${POSTGRES_PASSWORD:-kemal_dev}@db:5432/kemal_jeans
+    volumes:
+      - kj_uploads:/app/storage/uploads
+
+volumes:
+  kj_pgdata:
+  kj_uploads:

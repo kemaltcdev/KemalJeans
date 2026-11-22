@@ -7,7 +7,7 @@ import type { Brand, Product } from "@/lib/catalog/schema";
 import { formatKM, sizeLabel } from "@/lib/format";
 import { useCart } from "@/lib/store/cart";
 import { useUI } from "@/lib/store/ui";
-import { checkoutConfig } from "@/lib/checkout/config";
+import { useSettings } from "@/components/site/settings-context";
 import { activeProfile, useFit } from "@/lib/store/fit-profile";
 import { adviseSize, cm } from "@/lib/fit/engine";
 import { useHydrated } from "@/components/site/hydrate";
@@ -19,6 +19,7 @@ export function MiniCart({ products, brands }: { products: Product[]; brands: Br
   const ref = useRef<HTMLDialogElement>(null);
   const { cartOpen, justAdded, closeCart } = useUI();
   const hydrated = useHydrated();
+  const settings = useSettings();
   const lines = useCart((s) => s.lines);
   const remove = useCart((s) => s.remove);
   const pathname = usePathname();
@@ -131,7 +132,7 @@ export function MiniCart({ products, brands }: { products: Product[]; brands: Br
               </div>
               <p className="mt-1 text-[0.8125rem] text-ink-3">
                 Dostava se obračunava u sljedećem koraku. Plaćanje pouzećem.
-                {checkoutConfig.exchange ? ` ${checkoutConfig.exchange.short}.` : ""}
+                {settings.exchange ? ` ${settings.exchange.short}.` : ""}
               </p>
               <div className="mt-4 grid gap-2">
                 <Link href="/narudzba" onClick={closeCart} className="btn btn-red w-full">

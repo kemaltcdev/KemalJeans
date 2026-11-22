@@ -1,6 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = Number(process.env.PORT ?? 3000);
+const PORT = Number(process.env.E2E_PORT ?? 3100);
+
+// Shared with scripts/e2e-server.mjs and the specs.
+process.env.E2E_ADMIN_PATH ??= "/ulaz-e2e-test";
+process.env.E2E_ADMIN_EMAIL ??= "e2e@kemal.test";
+process.env.E2E_ADMIN_PASSWORD ??= "e2e-lozinka-1234";
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -18,10 +23,13 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"] } },
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
   ],
+  // Isolated production build on the test database (see scripts/e2e-server.mjs).
   webServer: {
-    command: `npx next dev -p ${PORT}`,
+    command: "node scripts/e2e-server.mjs",
     url: `http://localhost:${PORT}`,
-    reuseExistingServer: true,
-    timeout: 180_000,
+    reuseExistingServer: false,
+    timeout: 600_000,
+    stdout: "ignore",
+    stderr: "pipe",
   },
 });
