@@ -326,10 +326,10 @@ export function CatalogView({ products, brands }: { products: Product[]; brands:
 
       {/* quick size bar, frosted: the decided buyer's two taps */}
       <div className="sticky top-16 z-30 -mx-4 border-b border-ink/15 bg-paper/80 px-4 py-3 backdrop-blur-[22px] backdrop-saturate-[1.6] md:top-[4.5rem] md:mx-0 md:px-0">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <SlotRow label={isBelt ? "Dužina" : "W"} slots={sizeSlots} value={w} onPick={(v) => setParams({ w: v === w ? null : v })} />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 md:gap-x-6 md:gap-y-3">
+          <SlotRow label={isBelt ? "Dužina kaiša" : "Struk W"} slots={sizeSlots} value={w} onPick={(v) => setParams({ w: v === w ? null : v })} />
           {!isBelt && lengthSlots.length > 0 && (
-            <SlotRow label="L" slots={lengthSlots} value={l} onPick={(v) => setParams({ l: v === l ? null : v })} />
+            <SlotRow label="Dužina L" slots={lengthSlots} value={l} onPick={(v) => setParams({ l: v === l ? null : v })} />
           )}
           <div className="ml-auto flex items-center gap-2">
             {profileOn && (
@@ -374,7 +374,7 @@ export function CatalogView({ products, brands }: { products: Product[]; brands:
         </aside>
 
         <div className="min-w-0">
-          <label className="relative mb-5 block lg:hidden">
+          <label className={`relative mb-5 ${sp.get("trazi") === "1" || q ? "block" : "hidden"} lg:hidden`}>
             <span className="sr-only">Pretraga</span>
             <IconSearch size={16} className="absolute top-1/2 left-0 -translate-y-1/2 text-ink-3" />
             <input
@@ -507,10 +507,11 @@ export function CatalogView({ products, brands }: { products: Product[]; brands:
 }
 
 function SlotRow({ label, slots, value, onPick }: { label: string; slots: string[]; value: string | null; onPick: (v: string) => void }) {
+  // The fade at the right edge says "there is more": the row scrolls sideways on phones.
   return (
-    <div role="group" aria-label={label} className="flex min-w-0 items-center gap-3">
-      <span className="label shrink-0 text-ink-3">{label}</span>
-      <div className="no-scrollbar flex gap-1 overflow-x-auto">
+    <div role="group" aria-label={label} className="flex w-full min-w-0 items-center gap-3 md:w-auto">
+      <span className="label w-[4.5rem] shrink-0 text-ink-3 md:w-auto">{label}</span>
+      <div className="no-scrollbar flex min-w-0 gap-1 overflow-x-auto pr-8 [mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] md:pr-0 md:[mask-image:none]">
         {slots.map((s) => (
           <button
             key={s}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { demoCatalog } from "@/lib/catalog/demo-data";
 import { Catalog } from "@/lib/catalog/schema";
-import { adviseSize, estimateBody, explainChange, stockOutcome, type FitProfile } from "./engine";
+import { adviseSize, easeWords, estimateBody, explainChange, stockOutcome, type FitProfile } from "./engine";
 
 const catalog = Catalog.parse(demoCatalog);
 const { brands } = catalog;
@@ -134,11 +134,28 @@ describe("adviseSize", () => {
   });
 
   it("confidence follows the input quality", () => {
-    const hi = adviseSize(p("lenz-classic-regular"), body(88), brands);
+    const hi = adviseSize(p("lenz-classic-regular"), body(88, { hip: 102, inseam: 81 }), brands);
     const lo = adviseSize(p("lenz-classic-regular"), { preference: "true", body: { height: 182, weight: 84 } }, brands);
     if (hi.status !== "ok" || lo.status !== "ok") throw new Error("expected ok");
     expect(hi.confidence).toBe("visoka");
     expect(lo.confidence).toBe("niska");
+  });
+
+  it("caps confidence at medium when only the waist is known", () => {
+    const waistOnly = adviseSize(p("lenz-classic-regular"), body(88), brands);
+    const full = adviseSize(p("lenz-classic-regular"), body(88, { hip: 102, inseam: 81 }), brands);
+    if (waistOnly.status !== "ok" || full.status !== "ok") throw new Error("expected ok");
+    expect(waistOnly.confidence).toBe("srednja");
+    expect(waistOnly.missing).toEqual(["inseam", "hip"]);
+    expect(full.confidence).toBe("visoka");
+    expect(full.missing).toEqual([]);
+  });
+
+  it("describes ease in words instead of a negative number", () => {
+    expect(easeWords(-1.5)).toBe("pri tijelu, stretch popušta");
+    expect(easeWords(0.5)).toBe("pri tijelu");
+    expect(easeWords(2.5)).toBe("udobno");
+    expect(easeWords(5)).toBe("prostrano");
   });
 
   it("recommends a belt from the waist", () => {

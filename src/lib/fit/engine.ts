@@ -151,6 +151,8 @@ export type Advice =
       alternate?: SizePick & { why: string };
       between: boolean;
       confidence: Confidence;
+      /** Measurements that would make the advice more certain (jeans only). */
+      missing: ("inseam" | "hip")[];
       reasons: Reason[];
       waistEase: number;
       garment: SizeMeasurements;
@@ -206,9 +208,26 @@ function scoreSizes(product: Product, body: BodyEstimate, pref: FitPreference): 
   });
 }
 
-function confidenceOf(body: BodyEstimate): Confidence {
+function confidenceOf(body: BodyEstimate, missing: string[] = []): Confidence {
   const l = body.waist?.level ?? 1;
-  return l === 3 ? "visoka" : l === 2 ? "srednja" : "niska";
+  const c: Confidence = l === 3 ? "visoka" : l === 2 ? "srednja" : "niska";
+  // A waist alone cannot make jeans advice "high": length and hips decide the fit too.
+  return c === "visoka" && missing.length > 0 ? "srednja" : c;
+}
+
+function missingMeasures(profile: FitProfile): ("inseam" | "hip")[] {
+  const out: ("inseam" | "hip")[] = [];
+  if (!(profile.body?.inseam || profile.ownJeans?.inseam || profile.label?.length)) out.push("inseam");
+  if (!profile.body?.hip) out.push("hip");
+  return out;
+}
+
+/** Ease in plain words: a small or negative number reads as "too tight", but is how stretch denim is cut. */
+export function easeWords(ease: number): string {
+  if (ease < 0) return "pri tijelu, stretch popušta";
+  if (ease < 1.5) return "pri tijelu";
+  if (ease < 4) return "udobno";
+  return "prostrano";
 }
 
 const SOURCE_TEXT: Record<Source, string> = {
@@ -284,6 +303,7 @@ export function adviseSize(product: Product, profile: FitProfile, brands: Brand[
       s.score - best.score <= 1.2,
   );
   let alt: Scored | undefined = neighbours[0];
+  const missing = missingMeasures(profile);
   let between = Boolean(alt);
 
   if (alt) {
@@ -317,7 +337,7 @@ export function adviseSize(product: Product, profile: FitProfile, brands: Brand[
   reasons.push({
     key: "waist",
     tone: best.flags.includes("loose-waist") ? "warn" : "ok",
-    text: `Struk u veličini ${best.m.size} je ${cm(best.m.waist)}, a Vaš ${cm(body.waist.value)}: ${cm(best.waistEase, true)} slobode. Za ${STRETCH_LABEL[stretch]} ciljamo ${cm(ideal, true)}.`,
+    text: `Struk u veličini ${best.m.size} je ${cm(best.m.waist)}, a Vaš ${cm(body.waist.value)}: ${easeWords(best.waistEase)} (${cm(best.waistEase, true)}). Za ${STRETCH_LABEL[stretch]} ciljamo ${easeWords(ideal)}.`,
   });
 
   if (best.flags.includes("tight-hip") && body.hip) {
@@ -415,8 +435,8 @@ export function adviseSize(product: Product, profile: FitProfile, brands: Brand[
       size: alt.m.size,
       length,
       why: altIsLarger
-        ? `${alt.m.size} ako želite više prostora: struk ${cm(alt.m.waist)} (${cm(alt.waistEase, true)}), uz kaiš.`
-        : `${alt.m.size} ako želite uži kroj: struk ${cm(alt.m.waist)} (${cm(alt.waistEase, true)}), ${product.fabric.stretch === "rigid" ? "rigid denim će popustiti" : "stretch će popustiti"}.`,
+        ? `${alt.m.size} ako želite više prostora: struk ${cm(alt.m.waist)} (${easeWords(alt.waistEase)}), uz kaiš.`
+        : `${alt.m.size} ako želite uži kroj: struk ${cm(alt.m.waist)} (${easeWords(alt.waistEase)}), ${product.fabric.stretch === "rigid" ? "rigid denim će popustiti" : "stretch će popustiti"}.`,
     };
   }
 
@@ -425,7 +445,8 @@ export function adviseSize(product: Product, profile: FitProfile, brands: Brand[
     pick: { size: best.m.size, length },
     alternate,
     between,
-    confidence: confidenceOf(body),
+    confidence: confidenceOf(body, missing),
+    missing,
     reasons,
     waistEase: best.waistEase,
     garment: best.m,
@@ -456,6 +477,7 @@ function adviseBelt(product: Product, body: BodyEstimate): Advice {
     pick: { size: pick.size },
     between: false,
     confidence: confidenceOf(body),
+    missing: [],
     reasons: [
       {
         key: "belt",

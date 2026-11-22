@@ -18,8 +18,8 @@ test.describe("decided buyer: straight to an available pair", () => {
     await page.getByRole("link", { name: "Pogledajte farmerke" }).click();
     await expect(page).toHaveURL(/kategorija=farmerke/);
 
-    await page.getByRole("group", { name: "W" }).getByRole("button", { name: "32", exact: true }).click();
-    await page.getByRole("group", { name: "L" }).getByRole("button", { name: "32", exact: true }).click();
+    await page.getByRole("group", { name: "Struk W", exact: true }).getByRole("button", { name: "32", exact: true }).click();
+    await page.getByRole("group", { name: "Dužina L", exact: true }).getByRole("button", { name: "32", exact: true }).click();
     await expect(page).toHaveURL(/w=32/);
     await expect(page).toHaveURL(/l=32/);
     await expect(page.getByText("W32 L32 dostupno").first()).toBeVisible();

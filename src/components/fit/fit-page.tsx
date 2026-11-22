@@ -3,16 +3,16 @@
 import Link from "next/link";
 import { useEffect, useMemo } from "react";
 import type { Brand, Product } from "@/lib/catalog/schema";
-import { adviseSize, cm, hasAnyInput } from "@/lib/fit/engine";
-import { CUT_LABEL, sizeLabel } from "@/lib/format";
+import { adviseSize, cm, easeWords, hasAnyInput } from "@/lib/fit/engine";
+import { CUT_LABEL, formatKM, sizeLabel } from "@/lib/format";
 import { activeProfile, useFit, type FitMethod } from "@/lib/store/fit-profile";
 
 const FIT_METHODS = ["mjere", "farmerke", "broj", "visina"] as const satisfies readonly FitMethod[];
 import { useHydrated } from "@/components/site/hydrate";
 import { FitForm } from "./fit-form";
 import { ConfidenceTicks } from "./verdict";
-import { IconArrow } from "@/components/icons";
 import { MeasureGuide } from "@/components/product/garment-drawing";
+import { ProductVisual } from "@/components/product/product-visual";
 
 export function FitPage({ products, brands }: { products: Product[]; brands: Brand[] }) {
   const hydrated = useHydrated();
@@ -48,6 +48,28 @@ export function FitPage({ products, brands }: { products: Product[]; brands: Bra
 
   const firstOk = rows.find((r) => r.a.status === "ok");
   const confidence = firstOk && firstOk.a.status === "ok" ? firstOk.a.confidence : null;
+  const missing = firstOk && firstOk.a.status === "ok" ? firstOk.a.missing : [];
+
+  // Group jeans by the waist size the shopper gets, so the main finding (the number differs by brand) is visible at once.
+  const { groups, other } = useMemo(() => {
+    const map = new Map<string, typeof rows>();
+    const rest: typeof rows = [];
+    for (const r of rows) {
+      if (r.a.status === "ok" && r.p.sizeSystem === "WL") {
+        const list = map.get(r.a.pick.size) ?? [];
+        list.push(r);
+        map.set(r.a.pick.size, list);
+      } else rest.push(r);
+    }
+    const sorted = [...map.entries()].sort((x, y) => Number(x[0]) - Number(y[0]));
+    return {
+      groups: sorted.map(([size, list]) => ({ size, list, brands: [...new Set(list.map((r) => r.brand.name))] })),
+      other: rest,
+    };
+  }, [rows]);
+  const summary = groups.map((g) => `W${g.size} kod ${g.brands.join(", ")}`).join(" · ");
+  const range = groups.length === 0 ? "" : groups.length === 1 ? `W${groups[0].size}` : `W${groups[0].size}–W${groups[groups.length - 1].size}`;
+  const shortSummary = groups.length > 1 ? `Vaša veličina: ${range}, zavisi od modela` : `Vaša veličina: ${range}`;
 
   return (
     <div className="mx-auto max-w-[1600px] px-4 pt-10 md:px-8 md:pt-14">
@@ -68,6 +90,16 @@ export function FitPage({ products, brands }: { products: Product[]; brands: Bra
               </button>
             )}
           </div>
+          {hydrated && on && summary && (
+            <a
+              href="#po-modelu"
+              aria-label={`${shortSummary}. Pogledaj po modelu`}
+              className="sticky bottom-0 z-10 mt-0 flex items-center justify-between gap-4 bg-ink px-4 py-3.5 text-paper lg:hidden"
+            >
+              <span className="num text-[0.9375rem] leading-snug">{shortSummary}</span>
+              <span className="label shrink-0">Po modelu ↓</span>
+            </a>
+          )}
         </section>
 
         <section aria-labelledby="po-modelu" className="lg:col-span-7">
@@ -77,6 +109,19 @@ export function FitPage({ products, brands }: { products: Product[]; brands: Bra
             </h2>
             {confidence && <ConfidenceTicks level={confidence} />}
           </div>
+          {on && groups.length > 0 && (
+            <div className="border-b border-rule py-5">
+              <p className="heading text-[1.125rem]">
+                {groups.length > 1 ? "Vaš broj nije isti kod svih brendova." : `Kod svih brendova Vam odgovara W${groups[0].size}.`}
+              </p>
+              <p className="num mt-1.5 hidden text-[0.9375rem] text-ink-2 lg:block">{summary}</p>
+              {missing.length > 0 && (
+                <p className="mt-3 max-w-[56ch] text-[0.8125rem] text-ink-3">
+                  Procjena je okvirna jer nedostaje {missing.map((m) => (m === "inseam" ? "dužina nogavice" : "bokovi")).join(" i ")}. Dopunite mjere lijevo za precizniji savjet.
+                </p>
+              )}
+            </div>
+          )}
 
           {!hydrated ? (
             <div className="mt-6 h-80 bg-stone" />
@@ -96,47 +141,68 @@ export function FitPage({ products, brands }: { products: Product[]; brands: Bra
               </div>
             </div>
           ) : (
-            <ul aria-live="polite">
-              {rows.map(({ p, a, brand, stock }) => (
-                <li key={p.id} className="border-b border-rule">
-                  <Link
-                    href={
-                      (a.status === "ok"
-                        ? `/proizvod/${p.slug}?w=${a.pick.size}${a.pick.length ? `&l=${a.pick.length}` : ""}`
-                        : `/proizvod/${p.slug}`) as never
-                    }
-                    className="group grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 py-5 transition-colors hover:bg-stone md:grid-cols-[1.1fr_auto_1.6fr_auto] md:px-3"
-                  >
-                    <span>
-                      <span className="block text-[0.9375rem]">
-                        {brand.name} {p.name}
-                      </span>
-                      <span className="text-[0.75rem] text-ink-3">{p.cut ? CUT_LABEL[p.cut] : "Kaiš"}</span>
-                    </span>
-                    <span className="num text-right text-[1.125rem] font-light whitespace-nowrap md:text-left">
-                      {a.status === "ok" ? (
-                        <span className={stock > 0 ? "" : "text-ink-3 line-through"}>{sizeLabel(a.pick.size, a.pick.length, p.sizeSystem)}</span>
-                      ) : (
-                        <span className="text-ink-3">—</span>
-                      )}
-                    </span>
-                    <span className="num col-span-2 text-[0.8125rem] text-ink-3 md:col-span-1">
-                      {a.status === "ok"
-                        ? `${p.sizeSystem === "WL" ? `struk ${cm(a.garment.waist)}, ${cm(a.waistEase, true)} slobode` : "srednja rupa"}${a.between ? " · između dvije veličine" : ""}${stock > 0 ? "" : " · nije dostupno"}`
-                        : a.status === "no-product-data"
-                          ? "Mjere modela su u pripremi"
-                          : a.status === "out-of-range"
-                            ? "Nije dostupno u Vašoj veličini"
-                            : ""}
-                    </span>
-                    <IconArrow size={16} className="hidden text-ink-3 transition-transform group-hover:translate-x-1 md:block" />
-                  </Link>
-                </li>
+            <div aria-live="polite">
+              {groups.map((g) => (
+                <section key={g.size} aria-label={`W${g.size}`}>
+                  <h3 className="label flex items-baseline justify-between gap-4 border-b border-ink bg-stone px-3 py-2.5">
+                    <span>W{g.size}</span>
+                    <span className="text-ink-3 normal-case">{g.brands.join(", ")}</span>
+                  </h3>
+                  <ul>{g.list.map((r) => <ResultRow key={r.p.id} {...r} />)}</ul>
+                </section>
               ))}
-            </ul>
+              {other.length > 0 && (
+                <section aria-label="Ostalo">
+                  <h3 className="label border-b border-ink bg-stone px-3 py-2.5">Ostalo</h3>
+                  <ul>{other.map((r) => <ResultRow key={r.p.id} {...r} />)}</ul>
+                </section>
+              )}
+            </div>
           )}
         </section>
       </div>
     </div>
+  );
+}
+
+type Row = { p: Product; a: ReturnType<typeof adviseSize>; brand: Brand; stock: number };
+
+function ResultRow({ p, a, brand, stock }: Row) {
+  const ok = a.status === "ok";
+  const href = (ok ? `/proizvod/${p.slug}?w=${a.pick.size}${a.pick.length ? `&l=${a.pick.length}` : ""}` : `/proizvod/${p.slug}`) as never;
+  const detail = ok
+    ? `${p.sizeSystem === "WL" ? `struk ${cm(a.garment.waist)}, ${easeWords(a.waistEase)}` : "srednja rupa"}${a.between ? " · između dvije veličine" : ""}`
+    : a.status === "no-product-data"
+      ? "Mjere modela su u pripremi"
+      : a.status === "out-of-range"
+        ? "Nije dostupno u Vašoj veličini"
+        : "";
+  return (
+    <li className="border-b border-rule">
+      <Link href={href} className="group grid grid-cols-[3.5rem_1fr_auto] items-center gap-x-4 py-3.5 transition-colors hover:bg-stone md:px-3">
+        <span className="relative block aspect-[4/5] overflow-hidden bg-plate">
+          <ProductVisual product={p} sizes="56px" thumb />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-[0.9375rem] leading-snug">
+            {brand.name} {p.name}
+          </span>
+          <span className="num block text-[0.8125rem] text-ink-3">
+            {p.cut ? CUT_LABEL[p.cut] : "Kaiš"} · {formatKM(p.price)}
+          </span>
+          {detail && <span className="num mt-0.5 block text-[0.8125rem] text-ink-3">{detail}</span>}
+        </span>
+        <span className="num text-right">
+          {ok ? (
+            <>
+              <span className={`block text-[1.125rem] font-light whitespace-nowrap ${stock > 0 ? "" : "text-ink-3 line-through"}`}>{sizeLabel(a.pick.size, a.pick.length, p.sizeSystem)}</span>
+              <span className={`block text-[0.75rem] ${stock > 0 ? "text-ok" : "text-ink-3"}`}>{stock > 0 ? (stock <= 3 ? `još ${stock}` : "na stanju") : "nije dostupno"}</span>
+            </>
+          ) : (
+            <span className="text-ink-3">—</span>
+          )}
+        </span>
+      </Link>
+    </li>
   );
 }
