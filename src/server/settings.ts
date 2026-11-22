@@ -23,7 +23,7 @@ export async function saveSettings(db: DbOrTx, input: Settings): Promise<void> {
     .onConflictDoUpdate({ target: settings.id, set: { data, updatedAt: new Date() } });
 }
 
-/** Cached for storefront rendering; admin saves call updateTag(SETTINGS_TAG). */
+/** Cached for storefront rendering; admin saves call revalidateTag(SETTINGS_TAG, "max"). */
 export async function getSettings(): Promise<Settings> {
   "use cache";
   cacheTag(SETTINGS_TAG);

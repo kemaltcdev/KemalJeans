@@ -6,10 +6,10 @@ const EMAIL = process.env.E2E_ADMIN_EMAIL!;
 const PASSWORD = process.env.E2E_ADMIN_PASSWORD!;
 
 /** A missing, draft or archived product shows the shop's not-found page (never the product) and is not indexed. */
-export async function expectProductGone(page: Page, slug: string) {
+export async function expectProductGone(page: Page, slug: string, timeout?: number) {
   const res = await page.goto(`/proizvod/${slug}`);
   expect([200, 404]).toContain(res?.status());
-  await expect(page.getByRole("heading", { name: "Stranica nije pronađena" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Stranica nije pronađena" })).toBeVisible({ timeout });
   await expect(page.getByRole("button", { name: "Dodaj u korpu" })).toHaveCount(0);
   await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
 }
@@ -30,6 +30,15 @@ test.describe("hidden admin", () => {
       await expect(page.getByRole("heading", { name: "Stranica nije pronađena" })).toBeVisible();
       await expect(page.getByLabel("Lozinka")).toHaveCount(0);
     }
+  });
+
+  test("a made-up admin cookie still gets the shop's 404, not the admin frame", async ({ page }) => {
+    // Sent as a header: both the development and the production cookie name, with a forged token.
+    await page.setExtraHTTPHeaders({ cookie: "kj_admin=izmisljen-token; __Host-kj_admin=izmisljen-token" });
+    const res = await page.goto("/admin/brendovi");
+    expect(res?.status()).toBe(404);
+    await expect(page.getByRole("heading", { name: "Stranica nije pronađena" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Brendovi" })).toHaveCount(0);
   });
 
   test("robots.txt and sitemap.xml never mention the admin", async ({ request }) => {
@@ -96,16 +105,19 @@ test.describe("products in admin", () => {
     await page.goto(`/admin/proizvodi/${slug}`);
     await page.getByLabel("Cijena (KM)").fill(newPrice);
     await page.getByRole("button", { name: "Sačuvaj" }).click();
-    await expect(page.getByText("Sačuvano. Shop prikazuje izmjene.")).toBeVisible();
-    await page.goto(`/proizvod/${slug}`);
-    await expect(page.getByText(`${newPrice},00 KM`).first()).toBeVisible();
+    await expect(page.getByText("Sačuvano. Kupci vide izmjene pri sljedećem otvaranju stranice.")).toBeVisible();
+    // The shop refreshes stale-while-revalidate: the first visit may still show the old price.
+    await expect(async () => {
+      await page.goto(`/proizvod/${slug}`);
+      await expect(page.getByText(`${newPrice},00 KM`).first()).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
 
     const archive = info.project.name === "mobile" ? "halden-tor-skinny" : "ostra-model-52-regular";
     await page.goto(`/admin/proizvodi/${archive}`);
     await page.getByLabel("Status").selectOption("archived");
     await page.getByRole("button", { name: "Sačuvaj" }).click();
-    await expect(page.getByText("Sačuvano. Shop prikazuje izmjene.")).toBeVisible();
-    await expectProductGone(page, archive);
+    await expect(page.getByText("Sačuvano. Kupci vide izmjene pri sljedećem otvaranju stranice.")).toBeVisible();
+    await expect(async () => expectProductGone(page, archive, 2_000)).toPass({ timeout: 30_000 });
     // The home page keeps working when a model it features is archived.
     expect((await page.goto("/"))?.status()).toBe(200);
     await expect(page.getByRole("heading", { name: "Denim, izmjeren." })).toBeVisible();
@@ -174,8 +186,10 @@ test.describe("stock and settings in admin", () => {
     await page.getByRole("button", { name: "Sačuvaj izmjene" }).click();
     await expect(page.getByText("Sačuvano: 1 varijanta.")).toBeVisible();
     // W32 stays available in L30/L34; only the L32 cell of W32 becomes unavailable.
-    await page.goto("/proizvod/halden-aksel-slim?boja=tamni-rinse&w=32");
-    await expect(page.getByRole("radiogroup", { name: "Dužina", exact: true }).getByRole("radio", { name: /^L32\b/ })).toHaveAccessibleName(/nije dostupno/);
+    await expect(async () => {
+      await page.goto("/proizvod/halden-aksel-slim?boja=tamni-rinse&w=32");
+      await expect(page.getByRole("radiogroup", { name: "Dužina", exact: true }).getByRole("radio", { name: /^L32\b/ })).toHaveAccessibleName(/nije dostupno/, { timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
 
     // put things back for the other suites
     await page.goto("/admin/podesavanja");
@@ -188,6 +202,13 @@ test.describe("stock and settings in admin", () => {
     await page.getByLabel(/Komada: Halden Aksel, Tamni rinse, W32 L32/).fill("5");
     await page.getByRole("button", { name: "Sačuvaj izmjene" }).click();
     await expect(page.getByText("Sačuvano: 1 varijanta.")).toBeVisible();
+    // Wait until the shop shows the restored values, so the next suites start from a fresh cache.
+    await expect(async () => {
+      await page.goto("/proizvod/halden-aksel-slim?boja=tamni-rinse&w=32");
+      await expect(page.getByRole("radiogroup", { name: "Dužina", exact: true }).getByRole("radio", { name: /^L32\b/ })).not.toHaveAccessibleName(/nije dostupno/, { timeout: 2_000 });
+      await page.goto("/korpa");
+      await expect(page.getByText("8,00 KM").first()).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
   });
 
   test("the account page lists this device and refuses a wrong current password", async ({ page }) => {

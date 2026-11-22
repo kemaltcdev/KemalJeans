@@ -119,3 +119,37 @@ test("an image left out of the form is removed, the rest keep their new order", 
   expect(after.images.map((i) => i.id)).toEqual(input.images.map((i) => i.id));
   expect(after.images.some((i) => i.id === first.id)).toBe(false);
 });
+
+test("saving a product does not put back stock that was sold while the form was open", async () => {
+  const input = (await getProductForEdit(db, LINO))!; // the owner opens the form
+  const color = input.colors[0].id;
+  const length = input.lengths[0].length;
+  const sku = `${LINO}-${color}-32-${length}`;
+  await db.update(variants).set({ stock: 1 }).where(eq(variants.sku, sku));
+  const opened = (await getProductForEdit(db, LINO))!;
+  const customer = CheckoutSchema.parse({ name: "Ana Anić", phone: "061 234 567", email: "", address: "Ulica 1", city: "Tuzla", postal: "75000", note: "", consent: true });
+  const sold = await createOrder(db, { idempotencyKey: randomUUID(), customer, lines: [{ lineId: "x", productId: LINO, colorId: color, size: "32", length, qty: 1, unitPrice: opened.price }] });
+  expect(sold.ok).toBe(true); // stock 1 → 0 while the form is open
+  opened.price = opened.price + 10; // the owner only changes the price
+  expect((await saveProduct(db, opened, { confirmRemovals: false })).ok).toBe(true);
+  expect((await db.select({ s: variants.stock }).from(variants).where(eq(variants.sku, sku)))[0].s).toBe(0);
+});
+
+test("a stock cell edited from a stale value is refused instead of overwriting a sale", async () => {
+  const input = (await getProductForEdit(db, LINO))!;
+  const color = input.colors[0].id;
+  const length = input.lengths[0].length;
+  const sku = `${LINO}-${color}-32-${length}`;
+  await db.update(variants).set({ stock: 3 }).where(eq(variants.sku, sku));
+  const opened = (await getProductForEdit(db, LINO))!;
+  await db.update(variants).set({ stock: 2 }).where(eq(variants.sku, sku)); // a sale meanwhile
+  opened.stockChanges = [{ colorId: color, size: "32", length, expected: 3, next: 10 }];
+  const r = await saveProduct(db, opened, { confirmRemovals: false });
+  expect(r.ok).toBe(false);
+  if (r.ok || r.reason !== "invalid") throw new Error("expected invalid");
+  expect(r.errors.stock).toMatch(/u međuvremenu promijenile/);
+  expect((await db.select({ s: variants.stock }).from(variants).where(eq(variants.sku, sku)))[0].s).toBe(2);
+  opened.stockChanges = [{ colorId: color, size: "32", length, expected: 2, next: 10 }];
+  expect((await saveProduct(db, opened, { confirmRemovals: false })).ok).toBe(true);
+  expect((await db.select({ s: variants.stock }).from(variants).where(eq(variants.sku, sku)))[0].s).toBe(10);
+});

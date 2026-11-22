@@ -11,6 +11,8 @@ import { revokeSession } from "@/server/auth/session";
 export async function logoutAction() {
   const admin = await getAdmin();
   if (admin) await revokeSession(db, admin.sessionId);
-  (await cookies()).delete(adminCookie().name);
+  // Clear with the same attributes it was set with: browsers ignore a __Host- cookie without Secure.
+  const { name, options } = adminCookie();
+  (await cookies()).set(name, "", { ...options, maxAge: 0 });
   redirect("/");
 }

@@ -50,7 +50,8 @@ Na serveru s Dockerom:
 
 1. Kopirajte projekat i napravite `.env.production` (nije u gitu):
    ```
-   POSTGRES_PASSWORD=jaka-lozinka-baze
+   POSTGRES_PASSWORD=jaka-lozinka-baze        # obavezno; s razvojnom lozinkom shop odbija start
+   DB_BIND=172.17.0.1                          # na Linux serveru: baza dostupna samo Docker mostu (za build), ne internetu
    ADMIN_LOGIN_PATH=/ulaz-nasumicni-niz
    NEXT_PUBLIC_SITE_URL=https://vasa-domena.ba
    # RESEND_API_KEY=...   RESEND_FROM=Kemal Jeans <narudzbe@vasa-domena.ba>
@@ -58,7 +59,7 @@ Na serveru s Dockerom:
    ```
 2. `docker compose --env-file .env.production up -d db` (baza)
 3. `docker compose --env-file .env.production --profile prod-tools run --rm tools npm run db:migrate` i po želji `... npm run db:seed` (demo katalog)
-4. `docker compose --env-file .env.production --profile prod up -d --build` (shop na portu 3000; ispred stavite HTTPS proxy, npr. Caddy)
+4. `docker compose --env-file .env.production --profile prod up -d --build` (shop sluša samo na `127.0.0.1:3000`; ispred stavite HTTPS reverse proxy na istom serveru, npr. Caddy: `vasa-domena.ba { reverse_proxy 127.0.0.1:3000 }`)
 5. `docker compose --env-file .env.production --profile prod-tools run --rm tools npm run admin:create`
 
 Build čita katalog iz baze, zato baza mora raditi prije koraka 4. Migracije se primjenjuju i pri svakom startu shopa. Fotografije su u Docker volumenu `kj_uploads` (ili na S3 ako je podešen).

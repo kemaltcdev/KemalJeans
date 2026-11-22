@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { refresh, revalidateTag, updateTag } from "next/cache";
+import { refresh, revalidateTag } from "next/cache";
 import { Settings } from "@/lib/settings/schema";
 import { productErrors } from "@/lib/admin/product-input";
 import { db } from "@/server/db/client";
@@ -19,7 +19,7 @@ export async function setStockAction(updates: { sku: string; stock: number }[]) 
   await requireAdmin();
   const r = await setStock(db, updates);
   if (r.ok) {
-    updateTag(CATALOG_TAG);
+    revalidateTag(CATALOG_TAG, "max");
     refresh();
   }
   return r;
@@ -29,7 +29,7 @@ export async function saveBrandAction(input: unknown) {
   await requireAdmin();
   const r = await saveBrand(db, input);
   if (r.ok) {
-    updateTag(CATALOG_TAG);
+    revalidateTag(CATALOG_TAG, "max");
     refresh();
   }
   return r;
@@ -39,7 +39,7 @@ export async function deleteBrandAction(id: string) {
   await requireAdmin();
   const r = await deleteBrand(db, String(id).slice(0, 120));
   if (r.ok) {
-    updateTag(CATALOG_TAG);
+    revalidateTag(CATALOG_TAG, "max");
     refresh();
   }
   return r;
@@ -75,6 +75,8 @@ export async function signOutOthersAction() {
 export async function signOutEverywhereAction() {
   const admin = await requireAdmin();
   await revokeAllSessions(db, admin.id);
-  (await cookies()).delete(adminCookie().name);
+  // Clear with the same attributes it was set with: browsers ignore a __Host- cookie without Secure.
+  const { name, options } = adminCookie();
+  (await cookies()).set(name, "", { ...options, maxAge: 0 });
   redirect("/");
 }

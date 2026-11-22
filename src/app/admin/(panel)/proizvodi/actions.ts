@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh, updateTag } from "next/cache";
+import { refresh, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ProductInputRaw } from "@/lib/admin/product-input";
@@ -20,7 +20,7 @@ export async function saveProductAction(input: ProductInputRaw, confirmRemovals:
   await requireAdmin();
   const result = await saveProduct(db, input, { confirmRemovals: confirmRemovals === true });
   if (result.ok) {
-    updateTag(CATALOG_TAG);
+    revalidateTag(CATALOG_TAG, "max");
     refresh();
   }
   return result;
@@ -30,7 +30,7 @@ export async function removeProductAction(id: string): Promise<void> {
   await requireAdmin();
   const pid = z.string().min(1).max(120).parse(id);
   await removeProduct(db, pid);
-  updateTag(CATALOG_TAG);
+  revalidateTag(CATALOG_TAG, "max");
   redirect("/admin/proizvodi");
 }
 
@@ -66,6 +66,6 @@ export async function uploadImageAction(productId: string, form: FormData): Prom
     .insert(productImages)
     .values({ productId: pid.data, kind: "packshot", src, alt: `${product.brand} ${product.name}`, width: processed.width, height: processed.height, demo: false, sort: next })
     .returning();
-  updateTag(CATALOG_TAG);
+  revalidateTag(CATALOG_TAG, "max");
   return { ok: true, image: { id: row.id, src: row.src, alt: row.alt, width: row.width, height: row.height, kind: row.kind, demo: row.demo } };
 }

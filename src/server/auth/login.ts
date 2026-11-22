@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import type { DbOrTx } from "../db/client";
 import { adminUsers } from "../db/schema";
 import { hashPassword, verifyPassword } from "./password";
-import { loginAllowed, recordAttempt } from "./rate-limit";
+import { markSuccess, registerAttempt } from "./rate-limit";
 import { createSession } from "./session";
 
 export const INVALID_LOGIN = "Pogrešan e-mail ili lozinka.";
@@ -20,15 +20,16 @@ export async function attemptLogin(
   now = new Date(),
 ): Promise<{ ok: true; token: string; expiresAt: Date } | { ok: false; error: string }> {
   const email = normalizeEmail(input.email).slice(0, 200);
-  if (!(await loginAllowed(db, { ip: input.ip, email }, now))) return { ok: false, error: LOCKED_LOGIN };
+  const attempt = await registerAttempt(db, { ip: input.ip, email }, now);
+  if (!attempt.allowed) return { ok: false, error: LOCKED_LOGIN };
 
   const [user] = await db.select().from(adminUsers).where(eq(adminUsers.email, email)).limit(1);
   const valid = user
     ? await verifyPassword(user.passwordHash, input.password)
     : (await verifyPassword(await (dummyHash ??= hashPassword("nepostojeci-korisnik")), input.password), false);
 
-  await recordAttempt(db, { ip: input.ip, email, ok: valid }, now);
   if (!user || !valid) return { ok: false, error: INVALID_LOGIN };
+  await markSuccess(db, attempt.id, now);
 
   await db.update(adminUsers).set({ lastLoginAt: now }).where(eq(adminUsers.id, user.id));
   const { token, expiresAt } = await createSession(db, user.id, { ip: input.ip, userAgent: input.userAgent }, now);

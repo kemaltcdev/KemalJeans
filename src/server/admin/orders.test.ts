@@ -114,3 +114,31 @@ test("exchanges feed the per-model fit feedback", async () => {
   const tor = (await loadCatalog(db)).products.find((p) => p.id === "halden-tor-skinny")!;
   expect(tor.fitFeedback).toBeUndefined();
 });
+
+test("after an exchange, a second exchange and a return work from the size the customer now has", async () => {
+  // fresh order of one piece in W32 L32
+  await setStock(sku("32", "32"), 5);
+  await setStock(sku("33", "32"), 3);
+  await setStock(sku("34", "32"), 3);
+  const r = await createOrder(db, { idempotencyKey: randomUUID(), customer, lines: [{ lineId: "b", ...AKSEL, size: "32", length: "32", qty: 1, unitPrice: 139 }] });
+  if (!r.ok) throw new Error("order");
+  const order = (await listOrders(db, { page: 1 })).rows.find((o) => o.number === r.order.number)!;
+  const [line] = await db.select().from(orderLines).where(eq(orderLines.orderId, order.id));
+  expect(await stock(sku("32", "32"))).toBe(4);
+
+  expect(await recordExchange(db, { orderLineId: line.id, toSize: "33", toLength: "32", reason: "premalo", adjustStock: true })).toEqual({ ok: true });
+  expect([await stock(sku("32", "32")), await stock(sku("33", "32"))]).toEqual([5, 2]);
+
+  expect(await recordExchange(db, { orderLineId: line.id, toSize: "34", toLength: "32", reason: "premalo", adjustStock: true })).toEqual({ ok: true });
+  expect([await stock(sku("32", "32")), await stock(sku("33", "32")), await stock(sku("34", "32"))]).toEqual([5, 3, 2]);
+  const detail = await getOrderDetail(db, order.id);
+  expect(detail!.exchanges.map((e) => [e.fromSize, e.toSize])).toEqual([
+    ["32", "33"],
+    ["33", "34"],
+  ]);
+
+  await changeStatus(db, { orderId: order.id, to: "potvrdjena", restock: false });
+  await changeStatus(db, { orderId: order.id, to: "poslana", restock: false });
+  await changeStatus(db, { orderId: order.id, to: "vracena", restock: true });
+  expect([await stock(sku("32", "32")), await stock(sku("33", "32")), await stock(sku("34", "32"))]).toEqual([5, 3, 3]);
+});

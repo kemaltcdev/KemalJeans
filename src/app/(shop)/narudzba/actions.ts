@@ -1,6 +1,6 @@
 "use server";
 
-import { updateTag } from "next/cache";
+import { revalidateTag } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
 import { CheckoutSchema, fieldErrors, type CheckoutField, type CheckoutInput } from "@/lib/checkout/schema";
@@ -37,7 +37,7 @@ export async function placeOrderAction(input: { idempotencyKey: string; customer
   const shipping = z.number().min(0).max(1000).safeParse(input.shippingKM);
   const result = await createOrder(db, { idempotencyKey: key.data, customer: customer.data, lines: lines.data, shippingKM: shipping.success ? shipping.data : undefined });
   if (result.ok) {
-    updateTag(CATALOG_TAG); // stock changed
+    revalidateTag(CATALOG_TAG, "max"); // stock changed
     const order = result.order;
     after(async () => notifyNewOrder(order, await readSettings(db)));
   }

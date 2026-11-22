@@ -34,7 +34,20 @@ export const ProductInput = z
     sizes: z.array(z.string().regex(SIZE, "Veličina je broj, npr. 32 ili 95.")).min(1, "Dodajte bar jednu veličinu."),
     measurements: z.array(SizeMeasurements),
     lengths: z.array(LengthOption),
+    /** Stock as loaded (display baseline); saving never writes it back. */
     stock: z.array(z.object({ colorId: z.string(), size: z.string(), length: z.string().optional(), stock: z.number().int("Količina mora biti cijeli broj.").min(0, "Količina ne može biti negativna.") })),
+    /** Only the cells the owner changed: `expected` is what the form showed (null for a new variant). */
+    stockChanges: z
+      .array(
+        z.object({
+          colorId: z.string(),
+          size: z.string(),
+          length: z.string().optional(),
+          expected: z.number().int().min(0).nullable(),
+          next: z.number().int("Količina mora biti cijeli broj.").min(0, "Količina ne može biti negativna."),
+        }),
+      )
+      .default([]),
     images: z.array(ImageInput),
   })
   .superRefine((p, ctx) => {

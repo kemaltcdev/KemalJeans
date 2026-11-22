@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh, updateTag } from "next/cache";
+import { refresh, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { ORDER_STATUSES } from "@/lib/admin/order-status";
 import { db } from "@/server/db/client";
@@ -22,7 +22,7 @@ export async function changeStatusAction(_prev: FormState, form: FormData): Prom
   if (!input.success) return { ok: false, error: "Neispravan zahtjev. Osvježite stranicu i pokušajte ponovo." };
   const r = await changeStatus(db, input.data);
   if (!r.ok) return { ok: false, error: r.error };
-  if (input.data.restock) updateTag(CATALOG_TAG);
+  if (input.data.restock) revalidateTag(CATALOG_TAG, "max");
   refresh();
   return { ok: true, error: null };
 }
@@ -64,7 +64,7 @@ export async function recordExchangeAction(_prev: FormState, form: FormData): Pr
     adjustStock: input.data.adjustStock,
   });
   if (!r.ok) return { ok: false, error: r.error };
-  updateTag(CATALOG_TAG); // fit feedback and possibly stock changed
+  revalidateTag(CATALOG_TAG, "max"); // fit feedback and possibly stock changed
   refresh();
   return { ok: true, error: null };
 }

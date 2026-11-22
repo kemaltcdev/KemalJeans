@@ -86,11 +86,17 @@ export function ProductForm({ initial, brands, isNew }: { initial: ProductInput;
   const isWL = p.sizeSystem === "WL";
   const err = (k: string) => errors[k];
 
-  const stockMap = useMemo(() => new Map(p.stock.map((s) => [`${s.colorId}|${s.size}|${s.length ?? ""}`, s.stock])), [p.stock]);
-  const setStock = (colorId: string, size: string, length: string | undefined, stock: number) => {
-    const key = `${colorId}|${size}|${length ?? ""}`;
-    const rest = p.stock.filter((s) => `${s.colorId}|${s.size}|${s.length ?? ""}` !== key);
-    set("stock", [...rest, { colorId, size, ...(length ? { length } : {}), stock }]);
+  // Stock as the form last saw it (baseline) plus only the cells the owner changed. Saving sends
+  // just the changes with the value they were based on, so a sale meanwhile is never overwritten.
+  const keyOf = (colorId: string, size: string, length?: string | null) => `${colorId}|${size}|${length ?? ""}`;
+  const baseline = useMemo(() => new Map(p.stock.map((s) => [keyOf(s.colorId, s.size, s.length), s.stock])), [p.stock]);
+  const changed = useMemo(() => new Map(p.stockChanges.map((c) => [keyOf(c.colorId, c.size, c.length), c.next])), [p.stockChanges]);
+  const stockMap = useMemo(() => new Map([...baseline, ...changed]), [baseline, changed]);
+  const setStock = (colorId: string, size: string, length: string | undefined, next: number) => {
+    const key = keyOf(colorId, size, length);
+    const expected = baseline.has(key) ? baseline.get(key)! : null;
+    const rest = p.stockChanges.filter((c) => keyOf(c.colorId, c.size, c.length) !== key);
+    set("stockChanges", expected === next ? rest : [...rest, { colorId, size, ...(length ? { length } : {}), expected, next }]);
   };
 
   function submit(confirm: boolean) {
@@ -100,6 +106,12 @@ export function ProductForm({ initial, brands, isNew }: { initial: ProductInput;
         setErrors({});
         setRemovals(null);
         setSaved(true);
+        // The saved cells are the new baseline for the next edit.
+        setP((s) => {
+          const applied = new Map(s.stockChanges.map((c) => [keyOf(c.colorId, c.size, c.length), c]));
+          const kept = s.stock.filter((x) => !applied.has(keyOf(x.colorId, x.size, x.length)));
+          return { ...s, stock: [...kept, ...s.stockChanges.map(({ expected: _e, next, ...c }) => ({ ...c, stock: next }))], stockChanges: [] };
+        });
         if (isNew) router.replace(`/admin/proizvodi/${r.id}` as never);
       } else if (r.reason === "needs_confirm") {
         setRemovals(r.removals);
@@ -451,7 +463,7 @@ export function ProductForm({ initial, brands, isNew }: { initial: ProductInput;
       )}
 
       {/* ---------- stock ---------- */}
-      <Section title="Zalihe po varijanti">
+      <Section title="Zalihe po varijanti" aside={err("stock") && <p role="alert" className="max-w-[60ch] text-[0.8125rem] text-red">{err("stock")}</p>}>
         {p.colors.length === 0 || p.sizes.length === 0 ? (
           <p className="text-[0.875rem] text-ink-3">Dodajte boju i veličinu da biste unijeli zalihe.</p>
         ) : (
@@ -585,7 +597,7 @@ export function ProductForm({ initial, brands, isNew }: { initial: ProductInput;
                 {errorCount === 1 ? "Jedno polje treba ispraviti." : `Polja koja treba ispraviti: ${errorCount}.`}
               </span>
             ) : saved ? (
-              <span className="text-ok">Sačuvano. Shop prikazuje izmjene.</span>
+              <span className="text-ok">Sačuvano. Kupci vide izmjene pri sljedećem otvaranju stranice.</span>
             ) : (
               <span className="text-ink-3">{isNew ? "Novi proizvod" : "Izmjene se primjenjuju tek kad sačuvate."}</span>
             )}

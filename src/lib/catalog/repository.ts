@@ -3,7 +3,8 @@
  *
  * Reads published products from PostgreSQL (src/server/catalog/load.ts) and
  * caches the result under the "catalog" tag. Admin Server Actions and order
- * placement call updateTag("catalog"), so changes show on the next request.
+ * placement call revalidateTag("catalog", "max"): the next visit refreshes it (stale-while-revalidate;
+ * immediate expiry made the next product prefetch come back truncated in Next 16.4.6).
  */
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";

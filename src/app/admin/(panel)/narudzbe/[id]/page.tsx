@@ -28,7 +28,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
   );
 }
 
-async function sizeOptions(line: OrderDetail["lines"][number]): Promise<SizeOption[]> {
+async function sizeOptions(line: OrderDetail["lines"][number], current: { size: string; length: string | null }): Promise<SizeOption[]> {
   if (!line.productId) return [];
   const rows = await db
     .select({ size: variants.size, length: variants.length, stock: variants.stock })
@@ -36,7 +36,7 @@ async function sizeOptions(line: OrderDetail["lines"][number]): Promise<SizeOpti
     .where(and(eq(variants.productId, line.productId), eq(variants.colorId, line.colorId), eq(variants.active, true)))
     .orderBy(variants.sort);
   return rows
-    .filter((r) => !(r.size === line.size && (r.length ?? null) === (line.length ?? null)))
+    .filter((r) => !(r.size === current.size && (r.length ?? null) === (current.length ?? null)))
     .map((r) => ({ size: r.size, ...(r.length ? { length: r.length } : {}), stock: r.stock, label: sizeLabel(r.size, r.length ?? undefined, line.sizeSystem) }));
 }
 
@@ -45,7 +45,12 @@ async function Order({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const o = await getOrderDetail(db, id);
   if (!o) notFound();
-  const options = await Promise.all(o.lines.map(sizeOptions));
+  // Exchanges are listed oldest first; the last one for a line is the size the customer has now.
+  const currentOf = (l: OrderDetail["lines"][number]) => {
+    const last = o.exchanges.filter((e) => e.orderLineId === l.id).at(-1);
+    return last ? { size: last.toSize, length: last.toLength } : { size: l.size, length: l.length };
+  };
+  const options = await Promise.all(o.lines.map((l) => sizeOptions(l, currentOf(l))));
   const now = new Date();
   const address = `${o.customerName}\n${o.address}\n${o.postal} ${o.city}\n${o.phone}`;
 

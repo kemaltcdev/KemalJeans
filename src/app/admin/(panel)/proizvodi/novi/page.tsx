@@ -53,6 +53,7 @@ async function NewForm() {
       { length: "34", inseam: 86.4 },
     ],
     stock: [],
+    stockChanges: [],
     images: [],
   };
   return <ProductForm initial={blank} brands={brandRows} isNew />;

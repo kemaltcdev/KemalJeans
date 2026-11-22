@@ -31,6 +31,10 @@ export async function requireAdmin(): Promise<CurrentAdmin> {
 
 export async function clientMeta() {
   const h = await headers();
-  const ip = (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "nepoznato").trim();
+  // The rightmost X-Forwarded-For entry is the one added by the nearest proxy (Caddy / Next);
+  // entries to its left come from the client and can be forged. The app port is bound to
+  // localhost in production (compose.yaml), so only the local reverse proxy reaches it.
+  const xff = h.get("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean);
+  const ip = (xff?.at(-1) ?? h.get("x-real-ip") ?? "nepoznato").slice(0, 64);
   return { ip, userAgent: h.get("user-agent") ?? "" };
 }

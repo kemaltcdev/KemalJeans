@@ -1,11 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { adminCookie } from "@/server/auth/cookie";
+import { db } from "@/server/db/client";
+import { validateSessionToken } from "@/server/auth/session";
 
 /**
  * Keeps the admin invisible:
  * - the secret ADMIN_LOGIN_PATH shows the internal login page (and only that path does);
- * - /admin/* without a session cookie, and the internal login route itself, render the shop's 404.
- * Every admin page and action still checks the session itself (requireAdmin); this is only the first gate.
+ * - /admin/* without a *valid* session, and the internal login route itself, render the shop's 404
+ *   (a made-up or expired cookie is cleared, so the admin frame never shows to anyone else).
+ * Every admin page and action still checks the session itself (requireAdmin).
  */
 const MISSING = "/__kj-nepostojeca-stranica";
 const ENTRY_HEADER = "x-kj-admin-entry";
@@ -16,7 +19,7 @@ function hidden(res: NextResponse) {
   return res;
 }
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const loginPath = process.env.ADMIN_LOGIN_PATH;
 
@@ -28,8 +31,13 @@ export function proxy(request: NextRequest) {
 
   if (path === "/admin" || path.startsWith("/admin/")) {
     const isLoginRoute = path === "/admin/prijava" || path.startsWith("/admin/prijava/");
-    if (isLoginRoute || !request.cookies.has(adminCookie().name)) {
-      return NextResponse.rewrite(new URL(MISSING, request.url));
+    const { name, options } = adminCookie();
+    const token = request.cookies.get(name)?.value;
+    if (isLoginRoute || !token) return NextResponse.rewrite(new URL(MISSING, request.url));
+    if (!(await validateSessionToken(db, token))) {
+      const res = NextResponse.rewrite(new URL(MISSING, request.url));
+      res.cookies.set(name, "", { ...options, maxAge: 0 });
+      return res;
     }
     return hidden(NextResponse.next());
   }

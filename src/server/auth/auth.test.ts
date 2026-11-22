@@ -87,3 +87,10 @@ test("cookie options depend on environment", () => {
   expect(adminCookie("development")).toEqual({ name: "kj_admin", options: { httpOnly: true, sameSite: "lax", path: "/", secure: false } });
   expect(adminCookie("production")).toEqual({ name: "__Host-kj_admin", options: { httpOnly: true, sameSite: "lax", path: "/", secure: true } });
 });
+
+test("a burst of parallel wrong logins cannot get more than 5 guesses", async () => {
+  const results = await Promise.all(Array.from({ length: 10 }, (_, i) => login("pogresno-" + i, t0)));
+  const guessed = results.filter((r) => !r.ok && r.error === INVALID_LOGIN).length;
+  expect(guessed).toBeLessThanOrEqual(5);
+  expect(await login(PASSWORD, plus(MIN))).toEqual({ ok: false, error: LOCKED_LOGIN });
+});

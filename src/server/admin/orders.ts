@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import type { Tx } from "../db/client";
 import { z } from "zod";
 import { NEXT_STATUS, ORDER_STATUS_LABEL, type OrderStatus } from "@/lib/admin/order-status";
 import type { DbOrTx } from "../db/client";
@@ -73,6 +74,21 @@ export async function getOrderDetail(db: DbOrTx, id: string) {
 }
 export type OrderDetail = NonNullable<Awaited<ReturnType<typeof getOrderDetail>>>;
 
+
+type LineRow = typeof orderLines.$inferSelect;
+
+/** The size the customer has now: the last exchange's new size, or the ordered one. */
+async function currentSize(tx: DbOrTx | Tx, line: LineRow): Promise<{ size: string; length: string | null; sku: string }> {
+  const [last] = await tx.select().from(orderExchanges).where(eq(orderExchanges.orderLineId, line.id)).orderBy(desc(orderExchanges.at)).limit(1);
+  if (!last || !line.productId) return { size: line.size, length: line.length, sku: line.sku };
+  const [v] = await tx
+    .select({ sku: variants.sku })
+    .from(variants)
+    .where(and(eq(variants.productId, line.productId), eq(variants.colorId, line.colorId), eq(variants.size, last.toSize), last.toLength ? eq(variants.length, last.toLength) : isNull(variants.length)))
+    .limit(1);
+  return { size: last.toSize, length: last.toLength, sku: v?.sku ?? line.sku };
+}
+
 /**
  * Moves an order along NEXT_STATUS. Cancelling or marking returned can put the
  * pieces back on stock; both are final states, so stock is never restored twice.
@@ -89,10 +105,11 @@ export async function changeStatus(db: DbOrTx, input: { orderId: string; to: Ord
     if (restock) {
       const lines = await tx.select().from(orderLines).where(eq(orderLines.orderId, order.id));
       for (const l of lines) {
+        const now = await currentSize(tx, l); // after an exchange the customer returns the new size
         await tx
           .update(variants)
           .set({ stock: sql`${variants.stock} + ${l.qty}` })
-          .where(eq(variants.sku, l.sku));
+          .where(eq(variants.sku, now.sku));
       }
     }
     await tx.update(orders).set({ status: input.to, updatedAt: new Date() }).where(eq(orders.id, order.id));
@@ -140,18 +157,20 @@ export async function recordExchange(
       )
       .for("update");
     if (!target) return { ok: false as const, error: "Ta veličina ne postoji za ovaj model i boju." };
+    const now = await currentSize(tx, line);
+    if (target.sku === now.sku) return { ok: false as const, error: "Kupac već ima tu veličinu." };
     if (input.adjustStock) {
       if (target.stock < 1) return { ok: false as const, error: "Nova veličina nije na stanju." };
       await tx.update(variants).set({ stock: target.stock - 1 }).where(eq(variants.sku, target.sku));
       await tx
         .update(variants)
         .set({ stock: sql`${variants.stock} + 1` })
-        .where(eq(variants.sku, line.sku));
+        .where(eq(variants.sku, now.sku));
     }
     await tx.insert(orderExchanges).values({
       orderLineId: line.id,
-      fromSize: line.size,
-      fromLength: line.length,
+      fromSize: now.size,
+      fromLength: now.length,
       toSize: input.toSize,
       toLength,
       reason: input.reason,
@@ -161,7 +180,7 @@ export async function recordExchange(
     await tx.insert(orderEvents).values({
       orderId: line.orderId,
       type: "exchange",
-      text: `Zamjena ${line.productName}: W${line.size}${len(line.length)} → W${input.toSize}${len(toLength)} (${input.reason})${input.adjustStock ? ", zalihe ispravljene" : ""}.`,
+      text: `Zamjena ${line.productName}: W${now.size}${len(now.length)} → W${input.toSize}${len(toLength)} (${input.reason})${input.adjustStock ? ", zalihe ispravljene" : ""}.`,
     });
     return { ok: true as const };
   });

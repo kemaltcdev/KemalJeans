@@ -54,6 +54,7 @@ export async function getProductForEdit(db: DbOrTx, id: string): Promise<Product
     })),
     lengths: lengths.map((l) => ({ length: l.length, inseam: l.inseam })),
     stock: vs.map((v) => ({ colorId: v.colorId, size: v.size, ...(v.length ? { length: v.length } : {}), stock: v.stock })),
+    stockChanges: [],
     images: images.map((im) => ({
       id: im.id,
       src: im.src,
@@ -95,9 +96,11 @@ export async function saveProduct(db: DbOrTx, raw: ProductInputRaw, opts: { conf
   const lengths: (string | null)[] = input.sizeSystem === "WL" ? input.lengths.map((l) => l.length) : [null];
   const wanted = input.colors.flatMap((c) => input.sizes.flatMap((s) => lengths.map((l) => ({ colorId: c.id, size: s, length: l }))));
   const wantedKeys = new Set(wanted.map((w) => comboKey(w.colorId, w.size, w.length)));
-  const stockFor = new Map(input.stock.map((s) => [comboKey(s.colorId, s.size, s.length), s.stock]));
+  const changes = new Map(input.stockChanges.map((c) => [comboKey(c.colorId, c.size, c.length), c]));
+  const colorName = (id: string) => input.colors.find((c) => c.id === id)?.name ?? id;
 
-  return db.transaction(async (tx) => {
+  try {
+  return await db.transaction(async (tx) => {
     const existing = input.id ? await tx.select().from(variants).where(eq(variants.productId, id)) : [];
     const removed = existing.filter((v) => v.active && !wantedKeys.has(comboKey(v.colorId, v.size, v.length)));
     const sold = new Set(
@@ -182,19 +185,32 @@ export async function saveProduct(db: DbOrTx, raw: ProductInputRaw, opts: { conf
     for (const w of wanted) {
       const key = comboKey(w.colorId, w.size, w.length);
       const found = existing.find((v) => comboKey(v.colorId, v.size, v.length) === key);
-      const stock = stockFor.get(key);
+      const change = changes.get(key);
       if (found) {
-        await tx
-          .update(variants)
-          .set({ active: true, ...(stock !== undefined ? { stock } : {}) })
-          .where(eq(variants.sku, found.sku));
+        if (!found.active) await tx.update(variants).set({ active: true }).where(eq(variants.sku, found.sku));
+        if (change) {
+          // Compare-and-set: only if the stock is still what the owner saw (a sale may have changed it).
+          const done = await tx
+            .update(variants)
+            .set({ stock: change.next })
+            .where(change.expected === null ? eq(variants.sku, found.sku) : and(eq(variants.sku, found.sku), eq(variants.stock, change.expected)))
+            .returning({ sku: variants.sku });
+          if (done.length === 0) throw new StockConflict(`${colorName(w.colorId)} · W${w.size}${w.length ? ` L${w.length}` : ""}`);
+        }
       } else {
-        await tx.insert(variants).values({ sku: variantSku(id, w.colorId, w.size, w.length), productId: id, colorId: w.colorId, size: w.size, length: w.length, stock: stock ?? 0, sort: nextSort++ });
+        await tx.insert(variants).values({ sku: variantSku(id, w.colorId, w.size, w.length), productId: id, colorId: w.colorId, size: w.size, length: w.length, stock: change?.next ?? 0, sort: nextSort++ });
       }
     }
     return { ok: true as const, id };
   });
+  } catch (e) {
+    if (e instanceof StockConflict)
+      return { ok: false, reason: "invalid", errors: { stock: `Zalihe za ${e.message} su se u međuvremenu promijenile (npr. prodaja). Osvježite stranicu i unesite količinu ponovo.` } };
+    throw e;
+  }
 }
+
+class StockConflict extends Error {}
 
 /** Deletes a product that was never sold; archives one that was (kept for order history). */
 export async function removeProduct(db: DbOrTx, id: string): Promise<"deleted" | "archived"> {

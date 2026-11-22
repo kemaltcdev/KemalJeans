@@ -10,6 +10,11 @@ if (!url) {
   console.error("DATABASE_URL nije postavljen.");
   process.exit(1);
 }
+// The development password must never reach a real deployment.
+if (/:kemal_dev@/.test(url) && process.env.ALLOW_DEV_DB_PASSWORD !== "1") {
+  console.error("Baza koristi razvojnu lozinku (kemal_dev). Postavite POSTGRES_PASSWORD u .env.production.");
+  process.exit(1);
+}
 const here = dirname(fileURLToPath(import.meta.url));
 const client = postgres(url, { max: 1, onnotice: () => {} });
 try {

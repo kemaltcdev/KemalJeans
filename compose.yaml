@@ -14,8 +14,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kemal_dev}
       POSTGRES_DB: kemal_jeans
       TZ: Europe/Sarajevo
+    # Only reachable from this machine (and the Docker bridge on Linux via DB_BIND, see README).
     ports:
-      - "5434:5432"
+      - "${DB_BIND:-127.0.0.1}:5434:5432"
     volumes:
       - kj_pgdata:/var/lib/postgresql/data
       - ./docker/initdb:/docker-entrypoint-initdb.d:ro
@@ -45,8 +46,9 @@ services:
     environment:
       DATABASE_URL: postgres://kemal:${POSTGRES_PASSWORD:-kemal_dev}@db:5432/kemal_jeans
       TZ: Europe/Sarajevo
+    # Bound to localhost: put an HTTPS reverse proxy (e.g. Caddy) in front of it.
     ports:
-      - "${APP_PORT:-3000}:3000"
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
     volumes:
       - kj_uploads:/app/storage/uploads
 
