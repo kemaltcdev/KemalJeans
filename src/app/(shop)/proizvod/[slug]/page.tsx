@@ -113,7 +113,7 @@ function jsonLd(p: Product, brand: Brand) {
       "@type": "Product",
       name: `${brand.name} ${p.name}`,
       description: p.description,
-      image: p.images.map((i) => `${siteUrl}${i.src}`),
+      image: p.images.map((i) => (/^https?:\/\//.test(i.src) ? i.src : `${siteUrl}${i.src}`)),
       brand: { "@type": "Brand", name: brand.name },
       sku: p.id,
       color: p.colors.map((c) => c.name).join(", "),

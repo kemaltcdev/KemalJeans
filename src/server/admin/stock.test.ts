@@ -46,3 +46,18 @@ test("filters: sold out and low (1–2), published and archived alike, inactive 
   expect((await listStock(db, { filter: "nula" })).map((r) => r.sku)).toEqual([A]);
   expect((await listStock(db, { q: "aksel" })).length).toBeGreaterThan(10);
 });
+
+test("a row edited from a stale value is refused, so a sale meanwhile is not undone; nothing else is saved", async () => {
+  await setStock(db, [{ sku: A, stock: 3 }, { sku: B, stock: 4 }]);
+  await db.update(variants).set({ stock: 2 }).where(eq(variants.sku, A)); // a customer bought one
+  const r = await setStock(db, [
+    { sku: A, stock: 10, expected: 3 },
+    { sku: B, stock: 9, expected: 4 },
+  ]);
+  expect(r.ok).toBe(false);
+  if (r.ok) throw new Error("expected refusal");
+  expect(r.error).toMatch(/u međuvremenu promijenil/);
+  const rows = await db.select({ sku: variants.sku, stock: variants.stock }).from(variants).where(inArray(variants.sku, [A, B]));
+  expect(Object.fromEntries(rows.map((x) => [x.sku, x.stock]))).toEqual({ [A]: 2, [B]: 4 });
+  expect(await setStock(db, [{ sku: A, stock: 10, expected: 2 }])).toEqual({ ok: true });
+});

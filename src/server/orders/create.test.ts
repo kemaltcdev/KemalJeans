@@ -176,3 +176,15 @@ test("only the first placement of an order is marked new (so e-mails go out once
   expect(again.fresh).toBe(false);
   expect(again.order.number).toBe(first.order.number);
 });
+
+test("a double submit of the last piece returns the same order to both, not 'sold out'", async () => {
+  await db.update(variants).set({ stock: 1 }).where(and(eq(variants.productId, AKSEL[0]), eq(variants.colorId, AKSEL[1]), eq(variants.size, AKSEL[2]), eq(variants.length, AKSEL[3])));
+  const key = randomUUID();
+  const [a, b] = await Promise.all([
+    createOrder(db, { idempotencyKey: key, customer, lines: [line(...AKSEL, 1, 139)] }),
+    createOrder(db, { idempotencyKey: key, customer, lines: [line(...AKSEL, 1, 139)] }),
+  ]);
+  expect(a.ok && b.ok).toBe(true);
+  if (!a.ok || !b.ok) throw new Error("both should succeed");
+  expect(a.order.number).toBe(b.order.number);
+});

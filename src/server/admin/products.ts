@@ -1,4 +1,5 @@
 import "server-only";
+import { likeTerm } from "@/lib/admin/like";
 import { and, asc, eq, ilike, inArray, ne, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { ProductInput, productErrors, variantSku, type ProductInputRaw } from "@/lib/admin/product-input";
 import type { DbOrTx } from "../db/client";
@@ -172,7 +173,7 @@ export async function saveProduct(db: DbOrTx, raw: ProductInputRaw, opts: { conf
     for (const [i, im] of input.images.entries()) {
       await tx
         .update(productImages)
-        .set({ sort: i, alt: im.alt, kind: im.kind, colorId: im.colorId ?? null })
+        .set({ sort: i, alt: im.alt, kind: im.kind, colorId: im.colorId ?? null, pending: false })
         .where(and(eq(productImages.id, im.id), eq(productImages.productId, id)));
     }
 
@@ -241,7 +242,7 @@ export async function listProductsAdmin(db: DbOrTx, opts: { q?: string; category
   if (opts.category === "farmerke" || opts.category === "pantalone" || opts.category === "kaisevi") conds.push(eq(products.category, opts.category));
   if (opts.status === "draft" || opts.status === "published" || opts.status === "archived") conds.push(eq(products.status, opts.status));
   const q = opts.q?.trim().slice(0, 80);
-  if (q) conds.push(or(ilike(products.name, `%${q}%`), ilike(brands.name, `%${q}%`), ilike(products.slug, `%${q}%`))!);
+  if (q) conds.push(or(ilike(products.name, likeTerm(q)), ilike(brands.name, likeTerm(q)), ilike(products.slug, likeTerm(q)))!);
   return db
     .select({
       id: products.id,

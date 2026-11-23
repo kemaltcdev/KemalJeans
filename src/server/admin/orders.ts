@@ -1,4 +1,5 @@
 import "server-only";
+import { likeTerm } from "@/lib/admin/like";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import type { Tx } from "../db/client";
 import { z } from "zod";
@@ -24,7 +25,7 @@ export async function listOrders(db: DbOrTx, opts: { status?: OrderStatus; q?: s
   if (q) {
     const digits = q.replace(/\D/g, "");
     const core = digits.replace(/^(00387|387|0)/, "");
-    const any: SQL[] = [ilike(orders.customerName, `%${q}%`), ilike(orders.city, `%${q}%`)];
+    const any: SQL[] = [ilike(orders.customerName, likeTerm(q)), ilike(orders.city, likeTerm(q))];
     if (digits) any.push(sql`${orders.number}::text = ${digits}`);
     if (core.length >= 3) any.push(sql`${phoneCore} like ${`%${core}%`}`);
     conds.push(or(...any)!);

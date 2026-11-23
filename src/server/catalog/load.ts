@@ -37,7 +37,8 @@ export async function loadCatalog(db: DbOrTx, opts: { includeUnpublished?: boole
 
   const [colors, images, measures, lengths, variantRows, feedback] = await Promise.all([
     db.select().from(productColors).where(inArray(productColors.productId, ids)).orderBy(asc(productColors.sort)),
-    db.select().from(productImages).where(inArray(productImages.productId, ids)).orderBy(asc(productImages.sort)),
+    // photos uploaded in the editor but not yet saved with the product stay out of the shop
+    db.select().from(productImages).where(and(inArray(productImages.productId, ids), eq(productImages.pending, false))).orderBy(asc(productImages.sort)),
     db.select().from(productMeasurements).where(inArray(productMeasurements.productId, ids)).orderBy(asc(productMeasurements.sort)),
     db.select().from(productLengths).where(inArray(productLengths.productId, ids)).orderBy(asc(productLengths.sort)),
     db.select().from(variants).where(inArray(variants.productId, ids)).orderBy(asc(variants.sort)),

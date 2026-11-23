@@ -1,4 +1,5 @@
 import "server-only";
+import { likeTerm } from "@/lib/admin/like";
 import { and, asc, between, eq, ilike, or, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import type { DbOrTx } from "../db/client";
@@ -23,7 +24,7 @@ export async function listStock(db: DbOrTx, opts: { filter?: "nula" | "malo"; q?
   if (opts.filter === "nula") conds.push(eq(variants.stock, 0));
   if (opts.filter === "malo") conds.push(between(variants.stock, 1, 2));
   const q = opts.q?.trim().slice(0, 80);
-  if (q) conds.push(or(ilike(products.name, `%${q}%`), ilike(brands.name, `%${q}%`), ilike(variants.sku, `%${q}%`))!);
+  if (q) conds.push(or(ilike(products.name, likeTerm(q)), ilike(brands.name, likeTerm(q)), ilike(variants.sku, likeTerm(q)))!);
   const rows = await db
     .select({
       sku: variants.sku,
@@ -58,24 +59,41 @@ export async function listStock(db: DbOrTx, opts: { filter?: "nula" | "malo"; q?
   }));
 }
 
-const Updates = z.array(z.object({ sku: z.string().min(1).max(200), stock: z.number().int().min(0).max(100000) })).max(5000);
+const Updates = z
+  .array(
+    z.object({
+      sku: z.string().min(1).max(200),
+      stock: z.number().int().min(0).max(100000),
+      /** What the table showed; when given, the row is saved only if stock is still that (a sale may have changed it). */
+      expected: z.number().int().min(0).optional(),
+    }),
+  )
+  .max(5000);
 const BAD_QTY = "Količina mora biti cijeli broj 0 ili veći.";
 
 class Missing extends Error {}
+class Changed extends Error {}
 
 /** Sets stock for many variants at once; one bad value or unknown variant changes nothing. */
-export async function setStock(db: DbOrTx, updates: { sku: string; stock: number }[]): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function setStock(db: DbOrTx, updates: { sku: string; stock: number; expected?: number }[]): Promise<{ ok: true } | { ok: false; error: string }> {
   const parsed = Updates.safeParse(updates);
   if (!parsed.success) return { ok: false, error: BAD_QTY };
   try {
     await db.transaction(async (tx) => {
       for (const u of parsed.data) {
-        const done = await tx.update(variants).set({ stock: u.stock }).where(eq(variants.sku, u.sku)).returning({ sku: variants.sku });
-        if (done.length === 0) throw new Missing(u.sku);
+        const where = u.expected === undefined ? eq(variants.sku, u.sku) : and(eq(variants.sku, u.sku), eq(variants.stock, u.expected));
+        const done = await tx.update(variants).set({ stock: u.stock }).where(where).returning({ sku: variants.sku });
+        if (done.length === 0) {
+          if (u.expected === undefined) throw new Missing(u.sku);
+          const [exists] = await tx.select({ sku: variants.sku }).from(variants).where(eq(variants.sku, u.sku));
+          throw exists ? new Changed(u.sku) : new Missing(u.sku);
+        }
       }
     });
   } catch (e) {
     if (e instanceof Missing) return { ok: false, error: `Varijanta ne postoji: ${e.message}.` };
+    if (e instanceof Changed)
+      return { ok: false, error: `Zaliha za ${e.message} se u međuvremenu promijenila (npr. prodaja). Ništa nije sačuvano; osvježite stranicu i unesite ponovo.` };
     throw e;
   }
   return { ok: true };

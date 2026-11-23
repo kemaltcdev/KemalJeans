@@ -16,7 +16,7 @@ import { saveSettings } from "@/server/settings";
 import { changePassword } from "@/server/auth/account";
 import { revokeAllSessions } from "@/server/auth/session";
 
-export async function setStockAction(updates: { sku: string; stock: number }[]) {
+export async function setStockAction(updates: { sku: string; stock: number; expected?: number }[]) {
   await requireAdmin();
   const r = await setStock(db, updates);
   if (r.ok) {

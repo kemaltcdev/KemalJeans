@@ -23,7 +23,8 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const loginPath = process.env.ADMIN_LOGIN_PATH;
 
-  if (loginPath && loginPath.length >= 8 && loginPath.startsWith("/") && path === loginPath) {
+  // The example value from .env.example is public, so it never opens the login.
+  if (loginPath && loginPath.length >= 8 && loginPath.startsWith("/") && loginPath !== "/ulaz-promijeni-me" && path === loginPath) {
     const h = new Headers(request.headers);
     h.set(ENTRY_HEADER, "1");
     return hidden(NextResponse.rewrite(new URL("/admin/prijava", request.url), { request: { headers: h } }));

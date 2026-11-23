@@ -108,6 +108,8 @@ export const productImages = pgTable("product_images", {
   height: integer("height").notNull(),
   demo: boolean("demo").notNull().default(false),
   sort: integer("sort").notNull().default(0),
+  /** Uploaded in the editor but the product not saved yet: the shop does not show it. */
+  pending: boolean("pending").notNull().default(false),
 });
 
 export const productMeasurements = pgTable(

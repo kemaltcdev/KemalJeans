@@ -14,7 +14,8 @@ export function StockTable({ rows }: { rows: StockRow[] }) {
   const dirty = Object.entries(draft).filter(([sku, v]) => String(rows.find((r) => r.sku === sku)?.stock) !== v);
 
   function save() {
-    const updates = dirty.map(([sku, v]) => ({ sku, stock: v.trim() === "" ? NaN : Number(v) }));
+    // each row carries the quantity it was edited from, so a sale meanwhile is never overwritten
+    const updates = dirty.map(([sku, v]) => ({ sku, stock: v.trim() === "" ? NaN : Number(v), expected: rows.find((r) => r.sku === sku)?.stock }));
     start(async () => {
       const r = await setStockAction(updates);
       if (r.ok) {
