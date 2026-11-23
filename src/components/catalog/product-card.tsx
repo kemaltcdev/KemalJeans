@@ -15,6 +15,8 @@ export function ProductCard({
   colorId,
   preload = false,
   morph = true,
+  note,
+  sizes = "(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 50vw",
 }: {
   product: Product;
   brand?: Brand;
@@ -24,6 +26,10 @@ export function ProductCard({
   preload?: boolean;
   /** Shared image morph into the product page; off for rows that may repeat a product already on the page. */
   morph?: boolean;
+  /** One measured fact under the price, e.g. sizes in stock and the thigh in cm. */
+  note?: string;
+  /** Image `sizes` when the card is not a regular grid cell (e.g. the large lead card). */
+  sizes?: string;
 }) {
   const detail = [
     product.cut ? CUT_LABEL[product.cut] : null,
@@ -34,7 +40,7 @@ export function ProductCard({
   const colors = product.colors.length;
   const visual = (
     <div className="h-full w-full transition-transform duration-[1200ms] ease-[var(--ease-out-expo)] group-hover:scale-[1.03]">
-      <ProductVisual product={product} colorId={colorId} preload={preload} sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 50vw" />
+      <ProductVisual product={product} colorId={colorId} preload={preload} sizes={sizes} />
     </div>
   );
 
@@ -65,6 +71,7 @@ export function ProductCard({
             )}
             {colors > 1 && <span className="ml-2 text-[0.75rem] font-normal text-ink-3">· {colors} boje</span>}
           </p>
+          {note && <p className="num mt-1.5 text-[0.8125rem] text-ink-2">{note}</p>}
         </div>
       </Link>
       <SaveButton productId={product.id} name={`${brand?.name ?? ""} ${product.name}`.trim()} />

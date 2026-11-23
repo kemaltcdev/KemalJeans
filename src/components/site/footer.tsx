@@ -31,14 +31,14 @@ export async function Footer() {
   return (
     <footer className="on-dark selvedge-edge mt-32 bg-ink text-paper">
       <div className="mx-auto grid max-w-[1600px] gap-12 px-4 pt-16 pb-12 md:grid-cols-12 md:px-8">
-        <div className="md:col-span-5">
-          <Wordmark tone="dark" className="h-14 md:h-20" />
+        <div className="md:col-span-12 lg:col-span-5">
+          <Wordmark tone="dark" className="h-14 lg:h-20" />
           <p className="mt-6 max-w-[40ch] text-[0.875rem] leading-relaxed text-paper/70">
             Brendovi u ponudi: Halden, Moro Denim, Ostra 1971, Lenz, Kestrel, Vardo i Remenar.
           </p>
         </div>
         {COLS.map((c) => (
-          <nav key={c.title} aria-label={c.title} className="md:col-span-2">
+          <nav key={c.title} aria-label={c.title} className="md:col-span-4 lg:col-span-2">
             <p className="label text-paper/55">{c.title}</p>
             <ul className="mt-4 grid gap-0.5 text-[0.875rem]">
               {c.links.map((l) => (
@@ -51,7 +51,7 @@ export async function Footer() {
             </ul>
           </nav>
         ))}
-        <div className="md:col-span-3">
+        <div className="md:col-span-4 lg:col-span-3">
           <p className="label text-paper/55">Dostava i plaćanje</p>
           <ul className="mt-5 grid gap-3 text-[0.875rem] text-paper/80">
             <li>Plaćanje pouzećem, gotovinom kuriru</li>

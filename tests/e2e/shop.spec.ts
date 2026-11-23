@@ -53,6 +53,21 @@ test.describe("decided buyer: straight to an available pair", () => {
 });
 
 test.describe("first-time buyer: size advisor", () => {
+  test("the home page answers 'which W?' from a waist in cm and carries it to the catalog", async ({ page }) => {
+    await fresh(page);
+    await page.goto("/");
+    const field = page.getByLabel("Vaš obim struka");
+    await field.fill("30");
+    await expect(page.getByText("Upišite obim između 60 i 140 cm.")).toBeVisible();
+    await field.fill("86");
+    const band = page.getByRole("region", { name: "Pronađite svoju veličinu." });
+    await expect(band.getByText(/^W3\d$/).first()).toBeVisible();
+    await expect(band.getByText(/kod .*Halden/)).toBeVisible();
+    await band.getByRole("link", { name: /Modeli u Vašoj veličini/ }).click();
+    await expect(page).toHaveURL(/moja=1/);
+    await expect(page.getByRole("button", { name: "Moja veličina" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   test("measurements → recommendation with reasons → applied → next model explains the change", async ({ page }) => {
     await fresh(page);
     await page.goto("/proizvod/halden-aksel-slim");

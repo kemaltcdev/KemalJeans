@@ -2,11 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { getCatalog } from "@/lib/catalog/repository";
 import type { Cut, Product } from "@/lib/catalog/schema";
-import { CUT_HINT, CUT_LABEL, dec } from "@/lib/format";
+import { CUT_HINT, CUT_LABEL, dec, formatKM, plural } from "@/lib/format";
+import { QuickFit } from "@/components/fit/quick-fit";
 import { ProductCard } from "@/components/catalog/product-card";
 import { DrawOnView } from "@/components/site/draw-on-view";
 import { GarmentDrawing, MeasureGuide } from "@/components/product/garment-drawing";
-import { IconArrow, IconTape } from "@/components/icons";
+import { IconArrow } from "@/components/icons";
 
 const fmt = (n: number) => dec(n);
 
@@ -48,27 +49,35 @@ export default async function HomePage() {
     .map(([cut, id]) => ({ cut, hit: pick(id, (p) => p.cut === cut && p.category === "farmerke") }))
     .filter((x): x is { cut: Cut; hit: NonNullable<ReturnType<typeof measured>> } => x.hit !== null);
 
-  // The edit: packshots interleaved with on-body frames, each frame sitting beside the pair it shows.
-  type Slot = { kind: "product"; id: string } | { kind: "look"; id: string; src: string; alt: string; pos: string };
-  const edit = (
-    [
-      { kind: "look", id: "lenz-classic-regular", src: "/demo/photos/onbody-brick.jpg", alt: "Lenz Classic na figuri, ispred zida od cigle", pos: "50% 45%" },
-      { kind: "product", id: "lenz-classic-regular" },
-      { kind: "product", id: "moro-lino-tapered" },
-      { kind: "product", id: "halden-aksel-slim" },
-      { kind: "product", id: "halden-tor-skinny" },
-      { kind: "product", id: "remenar-35-konjak" },
-      { kind: "look", id: "kestrel-loop-relaxed", src: "/demo/photos/onbody-stool.jpg", alt: "Kestrel Loop na figuri, noga oslonjena na barsku stolicu", pos: "38% 50%" },
-      { kind: "product", id: "kestrel-loop-relaxed" },
-    ] as Slot[]
-  ).filter((s) => byId(s.id));
+  // The edit: one lead pair and four beside it, jeans only (belts have their own category).
+  const edit = ["moro-lino-tapered", "halden-aksel-slim", "lenz-classic-regular", "halden-tor-skinny", "kestrel-loop-relaxed"]
+    .map(byId)
+    .filter((p): p is Product => Boolean(p));
+
+  /** "W30–W36 na stanju · bedro 56 cm": what is buyable and one measured fact. */
+  const cardNote = (p: Product) => {
+    const inStock = [...new Set(p.variants.filter((v) => v.stock > 0).map((v) => Number(v.size)))].sort((a, b) => a - b);
+    const range = inStock.length === 0 ? "trenutno rasprodano" : `W${inStock[0]}${inStock.length > 1 ? `–W${inStock[inStock.length - 1]}` : ""} na stanju`;
+    const m = measured(p)?.m;
+    return m?.thigh ? `${range} · bedro ${fmt(m.thigh)} cm` : range;
+  };
+
+  /** "10 modela · od 99 KM" for a category, from the live catalog. */
+  const categoryFacts = (id: Product["category"]) => {
+    const list = products.filter((p) => p.category === id);
+    if (list.length === 0) return null;
+    const from = Math.min(...list.map((p) => p.price));
+    return `${list.length} ${plural(list.length, "model", "modela", "modela")} · od ${formatKM(from)}`;
+  };
+  const jeans = products.filter((p) => p.category === "farmerke" && p.sizeSystem === "WL" && p.measurements.length > 0);
+
   const hero = pick("kestrel-loop-relaxed");
   const guide = pick("moro-lino-tapered");
 
   const categories = [
-    { href: "/katalog?kategorija=farmerke", label: "Farmerke", src: "/demo/photos/ed-hanger.jpg", w: 1600, h: 2400, alt: "Tamne farmerke ravnog kroja na drvenoj vješalici", pos: "50% 40%" },
-    { href: "/katalog?kategorija=pantalone", label: "Pantalone", src: "/demo/photos/ed-trousers.jpg", w: 1600, h: 2000, alt: "Muškarac u bijeloj košulji i sivim pantalonama u studiju", pos: "50% 30%" },
-    { href: "/katalog?kategorija=kaisevi", label: "Kaiševi", src: "/demo/photos/belt-woven.jpg", w: 1400, h: 1750, alt: "Pleteni kožni kaiševi na bijeloj podlozi", pos: "50% 50%" },
+    { id: "farmerke" as const, href: "/katalog?kategorija=farmerke", label: "Farmerke", src: "/demo/photos/ed-hanger.jpg", w: 1600, h: 2400, alt: "Tamne farmerke ravnog kroja na drvenoj vješalici", pos: "50% 40%" },
+    { id: "pantalone" as const, href: "/katalog?kategorija=pantalone", label: "Pantalone", src: "/demo/photos/ed-trousers.jpg", w: 1600, h: 2000, alt: "Muškarac u bijeloj košulji i sivim pantalonama u studiju", pos: "50% 30%" },
+    { id: "kaisevi" as const, href: "/katalog?kategorija=kaisevi", label: "Kaiševi", src: "/demo/photos/belt-woven.jpg", w: 1400, h: 1750, alt: "Pleteni kožni kaiševi na bijeloj podlozi", pos: "50% 50%" },
   ];
 
   return (
@@ -164,6 +173,7 @@ export default async function HomePage() {
                   <span className="display text-[clamp(1.875rem,1.3rem+1.4vw,2.75rem)]">{c.label}</span>
                   <IconArrow size={24} className="mb-1 transition-[transform,color] duration-300 ease-[var(--ease-out-expo)] group-hover:translate-x-1.5" />
                 </div>
+                {categoryFacts(c.id) && <p className="num mt-2 text-[0.8125rem] text-ink-3">{categoryFacts(c.id)}</p>}
               </Link>
             </li>
           ))}
@@ -179,7 +189,7 @@ export default async function HomePage() {
           <p className="num text-[0.8125rem] text-ink-3">Izmjereno na veličini W32 L32</p>
         </div>
         <DrawOnView>
-        <ul className="no-scrollbar -mx-4 mt-2 flex snap-x overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-6 md:overflow-visible md:px-0">
+        <ul className="no-scrollbar -mx-4 mt-2 flex snap-x overflow-x-auto pr-12 pl-4 [mask-image:linear-gradient(to_right,#000_calc(100%-3rem),transparent)] md:mx-0 md:grid md:grid-cols-3 md:gap-y-4 md:overflow-visible md:px-0 md:[mask-image:none] lg:grid-cols-6 lg:gap-y-0 [&:hover>li]:opacity-55 [&>li]:transition-opacity [&>li]:duration-300 [&>li:hover]:opacity-100 [&>li:focus-within]:opacity-100">
           {lineup.map(({ cut, hit: { p, m, len } }, i) => {
             return (
               <li key={cut} className="w-[44vw] shrink-0 snap-start md:w-auto">
@@ -229,77 +239,56 @@ export default async function HomePage() {
         </DrawOnView>
       </section>
 
-      {/* ---------- selected pairs ---------- */}
-      <section aria-labelledby="izdvojeno" className="mx-auto max-w-[1600px] px-4 pt-20 md:px-8 md:pt-28">
-        <div className="seam flex items-end justify-between gap-4 border-b border-ink pb-5">
+      {/* ---------- selected pairs: one lead, four beside it ---------- */}
+      <section aria-labelledby="izdvojeno" className="mx-auto max-w-[1600px] px-4 pt-16 md:px-8 md:pt-24">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
           <h2 id="izdvojeno" className="display t-section">
             Izdvojeno
           </h2>
-          <Link href="/katalog?kategorija=farmerke" className="label link hidden sm:inline">
-            Pogledajte sve
-          </Link>
+          <p className="num text-[0.875rem] text-ink-3">
+            {categoryFacts("farmerke")}
+            <Link href="/katalog?kategorija=farmerke" className="label link ml-4 text-ink">
+              Sve farmerke
+            </Link>
+          </p>
         </div>
-        <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-12 md:grid-cols-4 md:gap-x-5">
-          {edit.map((s) => {
-            const p = byId(s.id)!;
-            if (s.kind === "product") {
-              return <ProductCard key={`p-${p.id}`} product={p} brand={brandOf(p.brandId)} href={`/proizvod/${p.slug}`} />;
-            }
-            return (
-              <Link key={`l-${p.id}`} href={`/proizvod/${p.slug}` as never} className="group block">
-                <div className="relative aspect-[4/5] overflow-hidden bg-plate">
-                  <Image
-                    src={s.src}
-                    alt={s.alt}
-                    fill
-                    sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 50vw"
-                    quality={75}
-                    className="object-cover transition-transform duration-[1200ms] ease-[var(--ease-out-expo)] group-hover:scale-[1.03]"
-                    style={{ objectPosition: s.pos }}
-                  />
-                </div>
-                <div className="pt-3">
-                  <p className="label text-ink-3">Na figuri</p>
-                  <p className="mt-1 text-[1rem] leading-snug">
-                    {brandOf(p.brandId).name} {p.name}
-                  </p>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-        <div className="mt-16 flex justify-center md:mt-20">
-          <Link
-            href="/katalog?kategorija=farmerke"
-            className="display link text-[clamp(1.5rem,1.1rem+1.2vw,2.25rem)] decoration-[1.5px] underline-offset-[0.22em]"
-          >
-            Sve farmerke
-          </Link>
+        <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-4 md:gap-x-5 md:gap-y-12">
+          {edit.map((p, i) => (
+            <div key={p.id} className={i === 0 ? "col-span-2 md:row-span-2" : ""}>
+              <ProductCard
+                product={p}
+                brand={brandOf(p.brandId)}
+                href={`/proizvod/${p.slug}`}
+                note={cardNote(p)}
+                sizes={i === 0 ? "(min-width: 768px) 50vw, 100vw" : undefined}
+              />
+            </div>
+          ))}
         </div>
       </section>
 
       {/* ---------- size: the one dark band, where the measuring happens ---------- */}
-      <section aria-labelledby="velicina" className="on-dark mt-24 bg-ink text-paper md:mt-32">
-        <div className="mx-auto grid max-w-[1600px] items-center gap-12 px-4 py-20 md:grid-cols-12 md:gap-10 md:px-8 md:py-28">
+      <section aria-labelledby="velicina" className="on-dark mt-28 bg-ink text-paper md:mt-40">
+        <div className="mx-auto grid max-w-[1600px] items-start gap-12 px-4 py-20 md:grid-cols-12 md:gap-10 md:px-8 md:py-32">
           <div className="md:col-span-6 lg:col-span-4">
-            <h2 id="velicina" className="display t-section">
+            <h2 id="velicina" className="display text-[clamp(2.375rem,1.3rem+3.6vw,4.5rem)] leading-[1.02] tracking-[-0.035em]">
               Pronađite svoju veličinu.
             </h2>
             <p className="mt-6 max-w-[44ch] text-paper/80">
-              Isti broj na etiketi ne znači istu veličinu kod svakog brenda. Recite nam jednom kako ste građeni i uz svaki model u ponudi vidjet ćete koju veličinu da uzmete, s obrazloženjem u centimetrima.
+              Isti broj na etiketi ne znači istu veličinu kod svakog brenda. Upišite struk i odmah vidite koji W Vam treba kod kojeg brenda.
             </p>
-            <Link href="/mjera" className="btn btn-light mt-10">
-              <IconTape size={18} /> Izračunajte veličinu
-            </Link>
-            <p className="mt-4 text-[0.8125rem] text-paper/65">Mjere ostaju samo u Vašem pregledniku.</p>
+            <div className="mt-10">
+              <QuickFit products={jeans} brands={brands} />
+            </div>
+            <p className="mt-6 text-[0.8125rem] text-paper/65">Mjere ostaju samo u Vašem pregledniku.</p>
           </div>
           {guide && (
-            <DrawOnView className="md:col-span-6 lg:col-span-3 lg:col-start-6">
+            <DrawOnView className="md:col-span-6 md:self-center lg:col-span-3 lg:col-start-6">
               <MeasureGuide m={guide.m} inseam={guide.len.inseam} tone="dark" className="mx-auto h-[300px] w-auto md:h-[380px] lg:h-[440px]" />
             </DrawOnView>
           )}
           <div className="md:col-span-12 lg:col-span-4 lg:col-start-9">
-            <p className="text-[0.9375rem] text-paper/80">Izaberite način koji Vam odgovara:</p>
+            <p className="text-[0.9375rem] text-paper/80">Za precizniju preporuku izaberite način:</p>
             <ul className="mt-4 border-t border-paper/70">
               {SIZE_WAYS.map((w) => (
                 <li key={w.id} className="border-b border-paper/15">
@@ -318,7 +307,7 @@ export default async function HomePage() {
       </section>
 
       {/* ---------- brands: a heading column beside an open list (no row rules) ---------- */}
-      <section aria-labelledby="brendovi" className="mx-auto grid max-w-[1600px] gap-8 px-4 pt-20 md:px-8 md:pt-28 lg:grid-cols-12 lg:gap-10">
+      <section aria-labelledby="brendovi" className="mx-auto grid max-w-[1600px] gap-8 px-4 pt-24 md:px-8 md:pt-36 lg:grid-cols-12 lg:gap-10">
         <div className="lg:col-span-4">
           <div className="lg:sticky lg:top-28">
             <h2 id="brendovi" className="display t-section">
@@ -332,10 +321,10 @@ export default async function HomePage() {
             <li key={b.id}>
               <Link
                 href={`/katalog?brend=${b.id}` as never}
-                className="group grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-1.5 py-6 transition-colors hover:bg-stone md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] md:px-3 md:py-7"
+                className="group grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-1.5 py-5 transition-colors hover:bg-stone md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] md:px-3"
               >
                 <span>
-                  <span className="block text-[clamp(1.375rem,1.1rem+0.8vw,1.875rem)] leading-tight font-medium tracking-[-0.025em]">{b.name}</span>
+                  <span className="block w-fit text-[clamp(1.375rem,1.1rem+0.8vw,1.875rem)] leading-tight font-medium tracking-[-0.025em] underline decoration-transparent decoration-2 underline-offset-[0.2em] transition-[text-decoration-color] duration-300 group-hover:decoration-red">{b.name}</span>
                   <span className="text-[0.8125rem] text-ink-3">{b.origin}</span>
                 </span>
                 <span className="col-span-2 max-w-[56ch] text-ink-2 md:col-span-1">{b.about}</span>
