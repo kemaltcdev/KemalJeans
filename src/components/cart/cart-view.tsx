@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ChatAsk } from "@/components/site/chat-ask";
 import type { Brand, Product } from "@/lib/catalog/schema";
 import { adviseSize, cm } from "@/lib/fit/engine";
 import { formatKM, items, sizeLabel } from "@/lib/format";
@@ -237,6 +238,7 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
                   Nastavi na narudžbu
                 </Link>
               )}
+              <ChatAsk about="narudžbu iz korpe" className="mt-5" />
               <ul className="mt-6 grid gap-2.5 text-[0.8125rem] text-ink-2">
                 <li className="flex items-center gap-3">
                   <IconCash size={16} className="shrink-0" /> Plaćanje pouzećem, gotovinom kuriru

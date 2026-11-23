@@ -257,6 +257,36 @@ test.describe("stock and settings in admin", () => {
     }).toPass({ timeout: 30_000 });
   });
 
+  test("a Viber/WhatsApp number from settings shows 'Pitajte nas' on the product page", async ({ page }, info) => {
+    test.skip(info.project.name === "mobile", "shared settings: run once");
+    await adminLogin(page);
+    await page.goto("/admin/podesavanja");
+    await page.waitForLoadState("networkidle");
+    await page.getByLabel("Broj za poruke kupaca").fill("abc");
+    await page.getByRole("button", { name: "Sačuvaj podešavanja" }).click();
+    await expect(page.getByText("Unesite broj telefona, npr. 061 234 567.")).toBeVisible();
+    await page.getByLabel("Broj za poruke kupaca").fill("061 234 567");
+    await page.getByRole("button", { name: "Sačuvaj podešavanja" }).click();
+    await expect(page.getByText("Sačuvano. Kupci vide nove podatke pri sljedećem otvaranju stranice.")).toBeVisible();
+
+    await expect(async () => {
+      await page.goto("/proizvod/remenar-35-konjak?w=90");
+      await expect(page.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/38761234567\?text=/, { timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    await expect(page.getByRole("link", { name: "Viber" })).toHaveAttribute("href", "viber://chat?number=%2B38761234567");
+
+    // put it back: no number, no buttons
+    await page.goto("/admin/podesavanja");
+    await page.waitForLoadState("networkidle");
+    await page.getByLabel("Broj za poruke kupaca").fill("");
+    await page.getByRole("button", { name: "Sačuvaj podešavanja" }).click();
+    await expect(page.getByText("Sačuvano. Kupci vide nove podatke pri sljedećem otvaranju stranice.")).toBeVisible();
+    await expect(async () => {
+      await page.goto("/proizvod/remenar-35-konjak?w=90");
+      await expect(page.getByRole("link", { name: "WhatsApp" })).toHaveCount(0, { timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+  });
+
   test("the account page lists this device and refuses a wrong current password", async ({ page }) => {
     await adminLogin(page);
     await page.goto("/admin/racun");

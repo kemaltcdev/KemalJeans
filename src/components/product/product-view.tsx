@@ -21,6 +21,7 @@ import { midSize } from "./product-visual";
 import { MeasureTable } from "./measure-table";
 import { CompareDrawing } from "./compare-drawing";
 import { StockAlert } from "./stock-alert";
+import { ChatAsk } from "@/components/site/chat-ask";
 
 export function ProductView({
   product,
@@ -551,6 +552,10 @@ export function ProductView({
             </div>
             </div>
 
+            <ChatAsk
+              about={`${brand.name} ${product.name}${size ? ` ${sizeLabel(size, length ?? undefined, product.sizeSystem)}` : ""}`}
+              className="mt-5"
+            />
             <ul className="mt-6 grid gap-2.5 text-[0.8125rem] text-ink-2">
               <li className="flex items-center gap-3">
                 <IconCash size={17} className="shrink-0" /> Plaćanje pouzećem, gotovinom kuriru
