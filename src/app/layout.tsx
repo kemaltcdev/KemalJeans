@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     siteName: "Kemal Jeans",
     title: "Kemal Jeans · Muške farmerke",
     description: DESCRIPTION,
-    images: [{ url: "/demo/photos/ed-standing.jpg", alt: "Muškarac u denim jakni i farmerkama u studiju" }],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Kemal Jeans: Denim, izmjeren. Svaki model izmjeren u centimetrima." }],
   },
   twitter: { card: "summary_large_image" },
 };

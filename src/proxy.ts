@@ -30,6 +30,17 @@ export async function proxy(request: NextRequest) {
     return hidden(NextResponse.rewrite(new URL("/admin/prijava", request.url), { request: { headers: h } }));
   }
 
+  // Old catalog links (/katalog?kategorija=farmerke&w=32) move permanently to /farmerke?w=32.
+  if (path === "/katalog") {
+    const cat = request.nextUrl.searchParams.get("kategorija");
+    if (cat === "farmerke" || cat === "pantalone" || cat === "kaisevi") {
+      const url = request.nextUrl.clone();
+      url.pathname = `/${cat}`;
+      url.searchParams.delete("kategorija");
+      return NextResponse.redirect(url, 308);
+    }
+  }
+
   if (path === "/admin" || path.startsWith("/admin/")) {
     const isLoginRoute = path === "/admin/prijava" || path.startsWith("/admin/prijava/");
     const { name, options } = adminCookie();
@@ -48,5 +59,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Static files never need the check; everything else (including the secret path) goes through it.
-  matcher: ["/((?!_next/|demo/|brand/|fonts/|media/|icon\\.png|apple-icon\\.png|favicon\\.ico|robots\\.txt|sitemap\\.xml).*)"],
+  matcher: ["/((?!_next/|demo/|brand/|fonts/|media/|og\\.png|icon\\.png|apple-icon\\.png|favicon\\.ico|robots\\.txt|sitemap\\.xml).*)"],
 };

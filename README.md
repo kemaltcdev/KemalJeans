@@ -34,12 +34,12 @@ npm run test:e2e               # Playwright: produkcijski build na test bazi, sh
 
 | Dio | Šta radi |
 |---|---|
-| Pregled | nove narudžbe, narudžbe danas, promet 7 dana, varijante pri kraju |
-| Narudžbe | lista sa statusima i pretragom (broj, ime, telefon, grad); detalj s kupcem, artiklima, istorijom, internom napomenom; statusi Nova → Potvrđena → Poslana → Isporučena (ili Otkazana / Vraćena, uz vraćanje komada na zalihe); zamjena veličine s razlogom („premalo“ / „preveliko“) |
+| Pregled | nove narudžbe, narudžbe danas, promet 7 dana, varijante pri kraju, „Kupci čekaju“ (tražene rasprodane veličine), greške na stranici u zadnja 24 sata |
+| Narudžbe | lista sa statusima i pretragom (broj, ime, telefon, grad); detalj s kupcem, artiklima, istorijom, internom napomenom; statusi Nova → Potvrđena → Poslana → Isporučena (ili Otkazana / Vraćena, uz vraćanje komada na zalihe); zamjena veličine s razlogom („premalo“ / „preveliko“); **označavanje više narudžbi** i promjena statusa odjednom; **otpremnice za štampu** (sadržaj paketa, otkupnina i naljepnica s adresom; jedna ili više odjednom); **izvoz u Excel (CSV)** za kurira i knjigovođu |
 | Proizvodi | novi proizvod, sva polja koja shop prikazuje: tkanina, boje, veličine i mjere u cm, dužine, zalihe po varijanti, fotografije (upload, redoslijed, boja), status (objavljen / nacrt / arhiviran) |
-| Zalihe | sve varijante u jednoj tabeli, filter „nema na stanju“ i „malo“ |
+| Zalihe | sve varijante u jednoj tabeli, filter „nema na stanju“ i „malo“; spremanje odbija red koji se u međuvremenu promijenio (prodaja), umjesto da je prepiše |
 | Brendovi | opis, napomena o veličini, odstupanje etikete za vodič za veličine |
-| Podešavanja | dostava, zamjena veličine, podaci o firmi i kontakt, e-mail za obavijesti |
+| Podešavanja | dostava, zamjena veličine, podaci o firmi i kontakt, e-mail za obavijesti, **broj za Viber/WhatsApp** („Pitajte nas“ na proizvodu i u korpi; prazno = skriveno) |
 | Račun | promjena lozinke, prijavljeni uređaji, odjava svuda |
 
 Narudžba iz shopa ide kroz server: cijena i zalihe se uvijek čitaju iz baze, zadnji komad se ne može prodati dvaput, a dupli klik ne pravi duplu narudžbu. Jedna adresa može poslati najviše 5 narudžbi na sat, a jedan broj telefona imati najviše 3 nepotvrđene (`ORDER_LIMIT_PER_IP`, `ORDER_LIMIT_OPEN_PER_PHONE`); kupac tada dobija poruku da nazove.
@@ -49,7 +49,11 @@ Narudžba iz shopa ide kroz server: cijena i zalihe se uvijek čitaju iz baze, z
 - kupac: potvrda narudžbe s linkom na stranicu statusa (ako je ostavio e-mail);
 - kupac: „Obavijesti me kada bude dostupno": jedan e-mail kad se veličina vrati na stanje (zalihe, spremanje proizvoda, otkazana narudžba ili zamjena).
 
-Bez ključa shop radi normalno, samo se e-mailovi ne šalju. Na Pregledu se uvijek vide greške iz zadnja 24 sata i lista „Kupci čekaju".
+Bez ključa shop radi normalno, samo se e-mailovi ne šalju. 
+
+**Adrese za Google.** Kategorije su na `/farmerke`, `/pantalone`, `/kaisevi`, a svaki brend ima svoju stranicu `/brend/<id>`; stari linkovi `/katalog?kategorija=…` trajno vode na nove (308). Slika za dijeljenje linka (Facebook, Viber) je `public/og.png`.
+
+**Statistika posjeta** (opcionalno, bez kolačića): `NEXT_PUBLIC_PLAUSIBLE_DOMAIN=vasa-domena.ba` (Plausible) ili `NEXT_PUBLIC_UMAMI_SRC` + `NEXT_PUBLIC_UMAMI_ID` (Umami). Bez toga se ništa ne učitava. Svaka narudžba se broji kao cilj „Narudžba“. Stranica Privatnost se sama prilagođava. Na Pregledu se uvijek vide greške iz zadnja 24 sata i lista „Kupci čekaju".
 
 ## Produkcija (Docker)
 

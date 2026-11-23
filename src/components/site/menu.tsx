@@ -6,9 +6,9 @@ import { useEffect, useRef } from "react";
 import { IconArrow, IconClose, IconMenu } from "@/components/icons";
 
 const LINKS = [
-  { href: "/katalog?kategorija=farmerke", label: "Farmerke" },
-  { href: "/katalog?kategorija=pantalone", label: "Pantalone" },
-  { href: "/katalog?kategorija=kaisevi", label: "Kaiševi" },
+  { href: "/farmerke", label: "Farmerke" },
+  { href: "/pantalone", label: "Pantalone" },
+  { href: "/kaisevi", label: "Kaiševi" },
   { href: "/katalog", label: "Svi artikli" },
 ] as const;
 
@@ -89,7 +89,7 @@ export function MenuButton({ light = false }: { light?: boolean }) {
               {CUTS.map((c) => (
                 <li key={c.id}>
                   <Link
-                    href={`/katalog?kategorija=farmerke&kroj=${c.id}` as never}
+                    href={`/farmerke?kroj=${c.id}` as never}
                     onClick={() => ref.current?.close()}
                     className="inline-flex min-h-11 items-center border border-ink/15 bg-white/40 px-3 text-[0.8125rem] transition-colors hover:border-ink"
                   >

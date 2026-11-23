@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { trackGoal } from "@/lib/shop/analytics";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import type { Brand, Product } from "@/lib/catalog/schema";
@@ -64,7 +65,7 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
       <div className="mx-auto max-w-[1600px] px-4 pt-14 md:px-8">
         <h1 className="display t-page">Narudžba</h1>
         <p className="mt-5 text-ink-2">Korpa je prazna.</p>
-        <Link href="/katalog?kategorija=farmerke" className="btn btn-ink mt-8">
+        <Link href="/farmerke" className="btn btn-ink mt-8">
           Pogledajte farmerke
         </Link>
       </div>
@@ -106,6 +107,7 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
       return;
     }
     if (result.ok) {
+      trackGoal("Narudžba", { iznos: result.order.total });
       placeOrder(result.order);
       router.push("/narudzba/potvrda");
       return;

@@ -69,7 +69,7 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
           <p className="display text-[1.5rem]">Vaša korpa je prazna</p>
           <p className="mx-auto mt-4 max-w-[42ch] text-ink-2">Izaberite model i veličinu. Ako niste sigurni, vodič za veličine izračunava je iz Vaših mjera.</p>
           <div className="mt-10 flex flex-wrap justify-center gap-3">
-            <Link href="/katalog?kategorija=farmerke" className="btn btn-ink">
+            <Link href="/farmerke" className="btn btn-ink">
               Pogledajte farmerke
             </Link>
             <Link href="/mjera" className="btn btn-line">
@@ -253,7 +253,7 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
                 )}
               </ul>
             </div>
-            <Link href="/katalog?kategorija=farmerke" className="label link mt-6 inline-block text-ink-3">
+            <Link href="/farmerke" className="label link mt-6 inline-block text-ink-3">
               Nastavi kupovinu
             </Link>
           </aside>

@@ -9,9 +9,9 @@ import { CartButton, SavedLink } from "./cart-link";
 import { MenuButton } from "./menu";
 
 export const NAV = [
-  { href: "/katalog?kategorija=farmerke", label: "Farmerke" },
-  { href: "/katalog?kategorija=pantalone", label: "Pantalone" },
-  { href: "/katalog?kategorija=kaisevi", label: "Kaiševi" },
+  { href: "/farmerke", label: "Farmerke" },
+  { href: "/pantalone", label: "Pantalone" },
+  { href: "/kaisevi", label: "Kaiševi" },
 ] as const;
 
 const LOGO_RATIO = 1532 / 295;

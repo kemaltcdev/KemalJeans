@@ -96,7 +96,7 @@ export function Verdict({
       <div className="grid gap-4">
         <p className="heading text-[1.25rem]">Ovaj kroj nije dostupan u Vašoj veličini</p>
         <ReasonList reasons={advice.reasons} />
-        <Link href="/katalog?kategorija=farmerke&moja=1" className="label link justify-self-start">
+        <Link href="/farmerke?moja=1" className="label link justify-self-start">
           Modeli dostupni u mojoj veličini
         </Link>
       </div>

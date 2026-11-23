@@ -37,3 +37,10 @@ test("/admin with a valid session passes through, never indexed or cached", asyn
   expect(rewrittenTo(res)).toBeNull();
   expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
 });
+
+test("old catalog category links move permanently to the new paths, filters kept", async () => {
+  const res = await proxy(req("/katalog?kategorija=farmerke&w=32&l=32"));
+  expect(res.status).toBe(308);
+  expect(res.headers.get("location")).toBe("http://localhost:3000/farmerke?w=32&l=32");
+  expect((await proxy(req("/katalog?q=lino"))).headers.get("location")).toBeNull();
+});

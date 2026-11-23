@@ -177,7 +177,7 @@ export function ProductView({
     ...images.filter((i) => i.kind !== "packshot").map((img) => ({ kind: "img" as const, img })),
   ];
 
-  const fallbackBack = `/katalog?kategorija=${product.category}`;
+  const fallbackBack = `/${product.category}`;
   const [back, setBack] = useState<{ href: string; history: boolean }>({ href: fallbackBack, history: false });
   useEffect(() => {
     try {
@@ -601,7 +601,7 @@ export function ProductView({
                 <p className="pb-6 text-[0.875rem] text-ink-2">
                   {brand.about} {brand.fitNote}{" "}
                   <span className="text-ink-3">Porijeklo: {brand.origin}.</span>{" "}
-                  <Link href={`/katalog?brend=${brand.id}` as never} className="link text-ink">
+                  <Link href={`/brend/${brand.id}` as never} className="link text-ink">
                     Svi modeli {brand.name}
                   </Link>
                 </p>

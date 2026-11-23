@@ -132,7 +132,7 @@ function jsonLd(p: Product, brand: Brand) {
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Početna", item: `${siteUrl}/` },
-        { "@type": "ListItem", position: 2, name: CATEGORY_NAME[p.category], item: `${siteUrl}/katalog?kategorija=${p.category}` },
+        { "@type": "ListItem", position: 2, name: CATEGORY_NAME[p.category], item: `${siteUrl}/${p.category}` },
         { "@type": "ListItem", position: 3, name: `${brand.name} ${p.name}`, item: url },
       ],
     },

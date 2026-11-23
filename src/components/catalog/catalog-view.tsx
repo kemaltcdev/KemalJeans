@@ -70,7 +70,22 @@ function LookTile({ product, brand }: { product: Product; brand?: Brand }) {
 
 const list = (v: string | null) => (v ? v.split(",").filter(Boolean) : []);
 
-export function CatalogView({ products, brands }: { products: Product[]; brands: Brand[] }) {
+/** Category landing paths: /farmerke, /pantalone, /kaisevi; everything else is /katalog. */
+export const categoryPath = (id: CategoryId | "sve") => (id === "sve" ? "/katalog" : `/${id}`);
+
+export function CatalogView({
+  products,
+  brands,
+  category,
+  brandPage,
+}: {
+  products: Product[];
+  brands: Brand[];
+  /** Set by /farmerke, /pantalone, /kaisevi: the category comes from the path, not the query. */
+  category?: CategoryId | "sve";
+  /** Set by /brend/[id]: the products are already that brand's; the heading is the brand. */
+  brandPage?: Brand;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const urlParams = useSearchParams();
@@ -84,7 +99,7 @@ export function CatalogView({ products, brands }: { products: Product[]; brands:
   const filtersRef = useRef<HTMLDialogElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const cat = (sp.get("kategorija") as CategoryId | null) ?? "sve";
+  const cat = category ?? (sp.get("kategorija") as CategoryId | null) ?? "sve";
   const w = sp.get("w");
   const l = sp.get("l");
   const cuts = list(sp.get("kroj")) as Cut[];
@@ -243,7 +258,7 @@ export function CatalogView({ products, brands }: { products: Product[]; brands:
   const clearAll = () =>
     setParams({ w: null, l: null, kroj: null, brend: null, stretch: null, boja: null, q: null, moja: null, sve: null });
 
-  const title = CATS.find((c) => c.id === cat)?.label ?? "Svi artikli";
+  const title = brandPage?.name ?? CATS.find((c) => c.id === cat)?.label ?? "Svi artikli";
   // One on-body frame breaks the grid, only on the unfiltered, default-sorted jeans listing.
   const lookProduct = products.find((p) => p.id === LOOK_PRODUCT_ID);
   const look =
@@ -308,15 +323,18 @@ export function CatalogView({ products, brands }: { products: Product[]; brands:
           </label>
         </div>
       </div>
-      <nav aria-label="Kategorije" className="no-scrollbar -mx-4 mt-6 flex gap-8 overflow-x-auto border-b border-ink px-4 md:mx-0 md:px-0">
+      {brandPage && (
+        <p className="mt-3 max-w-[60ch] text-ink-2">
+          {brandPage.about} <span className="text-ink-3">({brandPage.origin})</span>
+        </p>
+      )}
+      <nav aria-label="Kategorije" className={`no-scrollbar -mx-4 mt-6 flex gap-8 overflow-x-auto border-b border-ink px-4 md:mx-0 md:px-0 ${brandPage ? "hidden" : ""}`}>
         {CATS.map((c) => (
           <button
             key={c.id}
             type="button"
             aria-current={c.id === cat ? "page" : undefined}
-            onClick={() =>
-              setParams({ kategorija: c.id === "sve" ? null : c.id, w: null, l: null, kroj: null, stretch: null, brend: null, boja: null })
-            }
+            onClick={() => startTransition(() => router.push(categoryPath(c.id) as never))}
             className={`label -mb-px shrink-0 border-b-2 py-3.5 ${c.id === cat ? "border-red text-ink" : "border-transparent text-ink-3 hover:text-ink"}`}
           >
             {c.label}
