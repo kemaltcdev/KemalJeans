@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { beforeEach, expect, test } from "vitest";
 import { CheckoutSchema } from "@/lib/checkout/schema";
-import { products, variants } from "../db/schema";
+import { productImages, products, variants } from "../db/schema";
 import { seedDemo } from "../catalog/seed";
 import { loadCatalog } from "../catalog/load";
 import { createOrder } from "../orders/create";
@@ -152,4 +152,17 @@ test("a stock cell edited from a stale value is refused instead of overwriting a
   opened.stockChanges = [{ colorId: color, size: "32", length, expected: 2, next: 10 }];
   expect((await saveProduct(db, opened, { confirmRemovals: false })).ok).toBe(true);
   expect((await db.select({ s: variants.stock }).from(variants).where(eq(variants.sku, sku)))[0].s).toBe(10);
+});
+
+test("an uploaded photo stays out of the shop until the product is saved with it", async () => {
+  const [img] = await db
+    .insert(productImages)
+    .values({ productId: LINO, kind: "packshot", src: "/media/products/x.webp", alt: "x", width: 10, height: 10, pending: true, sort: 99 })
+    .returning();
+  const shopHas = async () => (await loadCatalog(db)).products.find((p) => p.id === LINO)!.images.some((i) => i.src === img.src);
+  expect(await shopHas()).toBe(false);
+  const form = (await getProductForEdit(db, LINO))!;
+  expect(form.images.some((i) => i.id === img.id)).toBe(true); // the editor shows it at once
+  expect((await saveProduct(db, form, { confirmRemovals: false })).ok).toBe(true);
+  expect(await shopHas()).toBe(true);
 });

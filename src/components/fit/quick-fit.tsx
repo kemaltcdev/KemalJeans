@@ -89,7 +89,7 @@ export function QuickFit({ products, brands }: { products: Product[]; brands: Br
             <p className="mt-4 max-w-[46ch] text-[0.8125rem] text-paper/65">
               Okvirno, samo iz struka. Uz bokove i dužinu nogavice preporuka je preciznija.
             </p>
-            <Link href={"/katalog?kategorija=farmerke&moja=1" as never} className="btn btn-light group mt-6">
+            <Link href={"/farmerke?moja=1" as never} className="btn btn-light group mt-6">
               Modeli u Vašoj veličini
               <IconArrow size={18} className="transition-transform duration-300 ease-[var(--ease-out-expo)] group-hover:translate-x-1" />
             </Link>

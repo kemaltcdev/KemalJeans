@@ -75,9 +75,9 @@ export default async function HomePage() {
   const guide = pick("moro-lino-tapered");
 
   const categories = [
-    { id: "farmerke" as const, href: "/katalog?kategorija=farmerke", label: "Farmerke", src: "/demo/photos/ed-hanger.jpg", w: 1600, h: 2400, alt: "Tamne farmerke ravnog kroja na drvenoj vješalici", pos: "50% 40%" },
-    { id: "pantalone" as const, href: "/katalog?kategorija=pantalone", label: "Pantalone", src: "/demo/photos/ed-trousers.jpg", w: 1600, h: 2000, alt: "Muškarac u bijeloj košulji i sivim pantalonama u studiju", pos: "50% 30%" },
-    { id: "kaisevi" as const, href: "/katalog?kategorija=kaisevi", label: "Kaiševi", src: "/demo/photos/belt-woven.jpg", w: 1400, h: 1750, alt: "Pleteni kožni kaiševi na bijeloj podlozi", pos: "50% 50%" },
+    { id: "farmerke" as const, href: "/farmerke", label: "Farmerke", src: "/demo/photos/ed-hanger.jpg", w: 1600, h: 2400, alt: "Tamne farmerke ravnog kroja na drvenoj vješalici", pos: "50% 40%" },
+    { id: "pantalone" as const, href: "/pantalone", label: "Pantalone", src: "/demo/photos/ed-trousers.jpg", w: 1600, h: 2000, alt: "Muškarac u bijeloj košulji i sivim pantalonama u studiju", pos: "50% 30%" },
+    { id: "kaisevi" as const, href: "/kaisevi", label: "Kaiševi", src: "/demo/photos/belt-woven.jpg", w: 1400, h: 1750, alt: "Pleteni kožni kaiševi na bijeloj podlozi", pos: "50% 50%" },
   ];
 
   return (
@@ -119,11 +119,11 @@ export default async function HomePage() {
               Farmerke izabranih brendova. Svaku veličinu mjerimo u centimetrima, kako biste prvi put naručili pravu.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
-              <Link href="/katalog?kategorija=farmerke" className="btn btn-light group">
+              <Link href="/farmerke" className="btn btn-light group">
                 Pogledajte farmerke
                 <IconArrow size={18} className="transition-[transform,color] duration-300 ease-[var(--ease-out-expo)] group-hover:translate-x-1" />
               </Link>
-              <Link href="/katalog?kategorija=pantalone" className="label link inline-block py-3 text-[0.8125rem]">
+              <Link href="/pantalone" className="label link inline-block py-3 text-[0.8125rem]">
                 Pantalone
               </Link>
             </div>
@@ -193,7 +193,7 @@ export default async function HomePage() {
           {lineup.map(({ cut, hit: { p, m, len } }, i) => {
             return (
               <li key={cut} className="w-[44vw] shrink-0 snap-start md:w-auto">
-                <Link href={`/katalog?kategorija=farmerke&kroj=${cut}` as never} className="group block px-3 pt-8 pb-6 transition-colors hover:bg-stone md:px-5">
+                <Link href={`/farmerke?kroj=${cut}` as never} className="group block px-3 pt-8 pb-6 transition-colors hover:bg-stone md:px-5">
                   <div className="mx-auto aspect-[3/5] max-w-[150px]">
                     <GarmentDrawing
                       m={m}
@@ -247,7 +247,7 @@ export default async function HomePage() {
           </h2>
           <p className="num text-[0.875rem] text-ink-3">
             {categoryFacts("farmerke")}
-            <Link href="/katalog?kategorija=farmerke" className="label link ml-4 text-ink">
+            <Link href="/farmerke" className="label link ml-4 text-ink">
               Sve farmerke
             </Link>
           </p>
@@ -320,7 +320,7 @@ export default async function HomePage() {
           {brands.map((b) => (
             <li key={b.id}>
               <Link
-                href={`/katalog?brend=${b.id}` as never}
+                href={`/brend/${b.id}` as never}
                 className="group grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-1.5 py-5 transition-colors hover:bg-stone md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] md:px-3"
               >
                 <span>

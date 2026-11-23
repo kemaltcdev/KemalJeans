@@ -110,7 +110,7 @@ export function ConfirmationView({ products, brands }: { products: Product[]; br
       </div>
       <p className="mt-6 text-[0.75rem] text-ink-3">Plaćate kuriru pri preuzimanju paketa.</p>
       <div className="mt-10 flex flex-wrap gap-3">
-        <Link href="/katalog?kategorija=farmerke" className="btn btn-ink">
+        <Link href="/farmerke" className="btn btn-ink">
           Nastavi kupovinu
         </Link>
         <Link href="/mjera" className="btn btn-line">

@@ -9,6 +9,7 @@ import { formatKM } from "@/lib/format";
 import { PageHead } from "@/components/admin/page-head";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { IconSearch } from "@/components/icons";
+import { BulkOrders } from "@/components/admin/bulk-orders";
 
 export const metadata: Metadata = { title: "Narudžbe" };
 
@@ -17,7 +18,14 @@ type Search = { status?: string; q?: string; strana?: string };
 export default function OrdersPage({ searchParams }: { searchParams: Promise<Search> }) {
   return (
     <div className="px-4 py-8 md:px-8 md:py-10">
-      <PageHead title="Narudžbe" />
+      <PageHead
+        title="Narudžbe"
+        actions={
+          <a href="/admin/narudzbe/izvoz" className="btn btn-line min-h-10 px-4" download>
+            Izvoz u Excel (CSV)
+          </a>
+        }
+      />
       <Suspense fallback={<div className="mt-8 h-96 bg-stone/60" aria-busy="true" />}>
         <Orders searchParams={searchParams} />
       </Suspense>
@@ -90,8 +98,11 @@ async function Orders({ searchParams }: { searchParams: Promise<Search> }) {
           </p>
         </div>
       ) : (
-        <div className="border-t border-ink">
-          <div className="hidden grid-cols-[7rem_minmax(0,1.6fr)_minmax(0,1fr)_5rem_8rem_8rem] gap-4 border-b border-rule py-2.5 text-[0.75rem] text-ink-3 lg:grid">
+        <BulkOrders>
+          <div className="hidden grid-cols-[2rem_7rem_minmax(0,1.6fr)_minmax(0,1fr)_5rem_8rem_8rem] gap-4 border-y border-rule py-2.5 text-[0.75rem] text-ink-3 lg:grid">
+            <span>
+              <span className="sr-only">Označi</span>
+            </span>
             <span>Broj</span>
             <span>Kupac</span>
             <span>Vrijeme</span>
@@ -101,10 +112,14 @@ async function Orders({ searchParams }: { searchParams: Promise<Search> }) {
           </div>
           <ul>
             {rows.map((o) => (
-              <li key={o.id} className="border-b border-rule">
+              <li key={o.id} className="flex items-center gap-3 border-b border-rule lg:gap-4">
+                <label className="grid size-8 shrink-0 cursor-pointer place-items-center">
+                  <span className="sr-only">Označi {o.number}</span>
+                  <input type="checkbox" name="ids" value={o.id} className="size-4 accent-[var(--color-ink)]" />
+                </label>
                 <Link
                   href={`/admin/narudzbe/${o.id}` as never}
-                  className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 py-3.5 transition-colors hover:bg-stone lg:grid-cols-[7rem_minmax(0,1.6fr)_minmax(0,1fr)_5rem_8rem_8rem] lg:items-center"
+                  className="grid min-w-0 flex-1 grid-cols-[1fr_auto] gap-x-4 gap-y-1 py-3.5 transition-colors hover:bg-stone lg:grid-cols-[7rem_minmax(0,1.6fr)_minmax(0,1fr)_5rem_8rem_8rem] lg:items-center"
                 >
                   <span className="num font-medium">{o.number}</span>
                   <span className="min-w-0 truncate text-ink-2 max-lg:col-start-1 max-lg:row-start-2">
@@ -141,7 +156,7 @@ async function Orders({ searchParams }: { searchParams: Promise<Search> }) {
               )}
             </nav>
           )}
-        </div>
+        </BulkOrders>
       )}
     </div>
   );

@@ -68,7 +68,7 @@ export function MiniCart({ products, brands }: { products: Product[]; brands: Br
           <div className="flex flex-1 flex-col items-start justify-center gap-5 px-5">
             <p className="display text-[1.5rem]">Korpa je prazna</p>
             <p className="max-w-[32ch] text-ink-2">Izaberite model i veličinu. Vodič za veličine Vam pomaže ako niste sigurni.</p>
-            <Link href="/katalog?kategorija=farmerke" onClick={closeCart} className="btn btn-ink">
+            <Link href="/farmerke" onClick={closeCart} className="btn btn-ink">
               Pogledajte farmerke
             </Link>
           </div>

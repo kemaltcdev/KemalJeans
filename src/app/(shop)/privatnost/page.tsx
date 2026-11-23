@@ -1,6 +1,7 @@
 import { getSettings } from "@/server/settings";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { analyticsConfig } from "@/lib/shop/analytics";
 import { InfoPage, InfoSection, DRAFT_NOTICE } from "@/components/site/info-page";
 
 export const metadata: Metadata = {
@@ -40,7 +41,10 @@ export default async function PrivacyPage() {
 
       <InfoSection title="Kolačići i analitika" id="kolacici">
         <p>
-          Stranica trenutno ne koristi kolačiće za praćenje ni alate za analitiku ili oglašavanje. Ako ih uvedemo, prethodno ćemo tražiti Vašu saglasnost i dopuniti ovu stranicu.
+          Stranica ne koristi kolačiće za praćenje ni alate za oglašavanje.{" "}
+          {analyticsConfig()
+            ? "Za statistiku posjeta (koje se stranice otvaraju, s kojeg uređaja i odakle je posjeta došla) koristimo alat koji ne postavlja kolačiće, ne prati Vas na drugim stranicama i ne čuva Vašu IP adresu, pa nije potrebna saglasnost."
+            : "Ako uvedemo statistiku posjeta, koristit ćemo alat bez kolačića i dopuniti ovu stranicu."}
         </p>
       </InfoSection>
 

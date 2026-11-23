@@ -43,7 +43,7 @@ export function SavedView({ products, brands }: { products: Product[]; brands: B
             Dodirnite srce na modelu koji Vam se sviđa i ovdje ćete ga naći kasnije, da uporedite modele prije nego što odlučite. Lista ostaje u ovom pregledniku.
           </p>
           <div className="mt-3 flex flex-wrap gap-3">
-            <Link href="/katalog?kategorija=farmerke" className="btn btn-ink">
+            <Link href="/farmerke" className="btn btn-ink">
               Pogledajte farmerke
             </Link>
             <Link href="/katalog" className="btn btn-line">

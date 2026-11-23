@@ -11,7 +11,10 @@ export async function readSettings(db: DbOrTx): Promise<Settings> {
   if (!row) return DEFAULT_SETTINGS;
   const merged = { ...DEFAULT_SETTINGS, ...(row.data as Partial<Settings>) };
   const parsed = Settings.safeParse(merged);
-  return parsed.success ? parsed.data : DEFAULT_SETTINGS;
+  if (parsed.success) return parsed.data;
+  // Never silent: a broken row would quietly put demo delivery prices and contact data in the shop.
+  console.error("[podesavanja] spremljena podešavanja nisu ispravna, koriste se zadana:", parsed.error.issues.map((i) => i.path.join(".")).join(", "));
+  return DEFAULT_SETTINGS;
 }
 
 /** Validates and stores settings (throws a ZodError on invalid input). */

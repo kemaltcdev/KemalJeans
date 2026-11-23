@@ -6,9 +6,9 @@ const COLS = [
   {
     title: "Kupovina",
     links: [
-      { href: "/katalog?kategorija=farmerke", label: "Farmerke" },
-      { href: "/katalog?kategorija=pantalone", label: "Pantalone" },
-      { href: "/katalog?kategorija=kaisevi", label: "Kaiševi" },
+      { href: "/farmerke", label: "Farmerke" },
+      { href: "/pantalone", label: "Pantalone" },
+      { href: "/kaisevi", label: "Kaiševi" },
       { href: "/katalog", label: "Svi artikli" },
       { href: "/sacuvano", label: "Sačuvano" },
     ],

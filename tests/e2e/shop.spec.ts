@@ -16,7 +16,7 @@ test.describe("decided buyer: straight to an available pair", () => {
     await fresh(page);
     await page.goto("/");
     await page.getByRole("link", { name: "Pogledajte farmerke" }).click();
-    await expect(page).toHaveURL(/kategorija=farmerke/);
+    await expect(page).toHaveURL(/\/farmerke($|\?)/);
 
     await page.getByRole("group", { name: "Struk W", exact: true }).getByRole("button", { name: "32", exact: true }).click();
     await page.getByRole("group", { name: "Dužina L", exact: true }).getByRole("button", { name: "32", exact: true }).click();
@@ -41,12 +41,12 @@ test.describe("decided buyer: straight to an available pair", () => {
 
   test("back from product returns to the filtered catalog", async ({ page }) => {
     await fresh(page);
-    await page.goto("/katalog?kategorija=farmerke&kroj=slim&w=32&l=32");
+    await page.goto("/farmerke?kroj=slim&w=32&l=32");
     await page.getByRole("article").filter({ hasText: "Aksel" }).getByRole("link").first().click();
     await expect(page).toHaveURL(/proizvod\/halden-aksel-slim/);
     await page.waitForLoadState("networkidle");
     await page.getByRole("main").getByRole("link", { name: "Farmerke" }).first().click();
-    await expect(page).toHaveURL(/katalog\?.*kroj=slim/);
+    await expect(page).toHaveURL(/\/farmerke\?.*kroj=slim/);
     await expect(page).toHaveURL(/w=32/);
     await expect(page.getByRole("button", { name: "Ukloni filter Slim" })).toBeVisible();
   });
@@ -232,6 +232,24 @@ test.describe("states that can break a purchase", () => {
     await expect(page.getByRole("heading", { name: /Narudžba KJ-\d+/ })).toBeVisible();
     await expect(page.getByText("Stanje: Nova")).toBeVisible();
     await expect(page.getByRole("listitem").filter({ hasText: "Remenar Kaiš 35 mm" }).filter({ hasText: "Konjak" })).toBeVisible();
+  });
+});
+
+test.describe("addresses Google sees", () => {
+  test("category and brand pages have their own address; old catalog links redirect", async ({ page }) => {
+    await page.goto("/katalog?kategorija=pantalone");
+    await expect(page).toHaveURL(/\/pantalone$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Pantalone" })).toBeVisible();
+
+    await page.goto("/brend/halden");
+    await expect(page.getByRole("heading", { level: 1, name: "Halden" })).toBeVisible();
+    await expect(page.getByText("Skandinavski minimalizam")).toBeVisible();
+    const brandsShown = await page.getByRole("article").locator("p.label").allTextContents();
+    expect(brandsShown.length).toBeGreaterThan(0);
+    expect(new Set(brandsShown.map((b) => b.trim().toUpperCase()))).toEqual(new Set(["HALDEN"]));
+
+    expect((await page.goto("/brend/nepostojeci"))!.status()).toBeLessThan(500);
+    await expect(page.getByRole("heading", { name: "Stranica nije pronađena" })).toBeVisible();
   });
 });
 

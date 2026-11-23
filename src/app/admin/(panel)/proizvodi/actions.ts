@@ -59,15 +59,23 @@ export async function uploadImageAction(productId: string, form: FormData): Prom
   } catch (e) {
     return { ok: false, error: e instanceof UploadError ? e.message : "Fotografija se ne može obraditi." };
   }
-  const { src } = await getStorage().put(`products/${pid.data}/${randomUUID()}.webp`, processed.data, "image/webp");
-  const [{ next }] = await db
-    .select({ next: sql<number>`coalesce(max(${productImages.sort}) + 1, 0)`.mapWith(Number) })
-    .from(productImages)
-    .where(eq(productImages.productId, pid.data));
-  const [row] = await db
-    .insert(productImages)
-    .values({ productId: pid.data, kind: "packshot", src, alt: `${product.brand} ${product.name}`, width: processed.width, height: processed.height, demo: false, sort: next })
-    .returning();
-  revalidateTag(CATALOG_TAG, "max");
+  const key = `products/${pid.data}/${randomUUID()}.webp`;
+  const storage = getStorage();
+  const { src } = await storage.put(key, processed.data, "image/webp");
+  let row;
+  try {
+    const [{ next }] = await db
+      .select({ next: sql<number>`coalesce(max(${productImages.sort}) + 1, 0)`.mapWith(Number) })
+      .from(productImages)
+      .where(eq(productImages.productId, pid.data));
+    // pending: the shop shows it only once the owner saves the product with this photo
+    [row] = await db
+      .insert(productImages)
+      .values({ productId: pid.data, kind: "packshot", src, alt: `${product.brand} ${product.name}`, width: processed.width, height: processed.height, demo: false, sort: next, pending: true })
+      .returning();
+  } catch (e) {
+    await storage.remove(key).catch(() => {}); // no orphan file when the row could not be written
+    throw e;
+  }
   return { ok: true, image: { id: row.id, src: row.src, alt: row.alt, width: row.width, height: row.height, kind: row.kind, demo: row.demo } };
 }

@@ -113,7 +113,7 @@ function jsonLd(p: Product, brand: Brand) {
       "@type": "Product",
       name: `${brand.name} ${p.name}`,
       description: p.description,
-      image: p.images.map((i) => `${siteUrl}${i.src}`),
+      image: p.images.map((i) => (/^https?:\/\//.test(i.src) ? i.src : `${siteUrl}${i.src}`)),
       brand: { "@type": "Brand", name: brand.name },
       sku: p.id,
       color: p.colors.map((c) => c.name).join(", "),
@@ -132,7 +132,7 @@ function jsonLd(p: Product, brand: Brand) {
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Početna", item: `${siteUrl}/` },
-        { "@type": "ListItem", position: 2, name: CATEGORY_NAME[p.category], item: `${siteUrl}/katalog?kategorija=${p.category}` },
+        { "@type": "ListItem", position: 2, name: CATEGORY_NAME[p.category], item: `${siteUrl}/${p.category}` },
         { "@type": "ListItem", position: 3, name: `${brand.name} ${p.name}`, item: url },
       ],
     },

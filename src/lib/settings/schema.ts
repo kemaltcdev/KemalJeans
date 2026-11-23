@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeChatPhone } from "@/lib/shop/chat";
 
 /** Shop settings the owner edits in admin. Client-safe: no secrets live here. */
 const text = (max: number, msg: string) => z.string().trim().min(1, msg).max(max, `Najviše ${max} znakova.`);
@@ -24,12 +25,20 @@ export const Settings = z.object({
   exchange: Exchange.nullable(),
   shopInfo: ShopInfo,
   notifyEmail: z.email("E-mail nije ispravan.").nullable(),
+  /** Viber/WhatsApp number for "Pitajte nas"; null hides the buttons. */
+  chatPhone: z
+    .string()
+    .trim()
+    .refine((v) => normalizeChatPhone(v) !== null, "Unesite broj telefona, npr. 061 234 567.")
+    .nullable()
+    .default(null),
 });
 export type Settings = z.infer<typeof Settings>;
 export type PublicSettings = Omit<Settings, "notifyEmail">;
 
 /** Starting values (demo); the owner replaces them in admin. */
 export const DEFAULT_SETTINGS: Settings = {
+  chatPhone: null,
   shippingKM: 8,
   deliveryDays: "1–3 radna dana",
   exchange: {

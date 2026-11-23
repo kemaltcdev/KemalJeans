@@ -94,6 +94,38 @@ test.describe("orders in admin", () => {
     await expect(page.getByText(/Potvrđena → Otkazana · Komadi su vraćeni na zalihe\./)).toBeVisible();
     await expect(page.getByText("Narudžba je završena; status se više ne mijenja.")).toBeVisible();
   });
+  test("ticked orders move a step together, export to CSV and print as packing slips", async ({ page }, info) => {
+    const phone = info.project.name === "mobile" ? "063 444 551" : "063 444 552";
+    await page.goto("/");
+    await page.evaluate(() => localStorage.clear());
+    await page.goto("/proizvod/remenar-35-konjak?w=90");
+    await page.getByRole("button", { name: "Dodaj u korpu" }).first().click();
+    await page.goto("/narudzba");
+    await page.getByLabel("Ime i prezime").fill("Paket Test");
+    await page.getByLabel("Broj telefona").fill(phone);
+    await page.getByLabel("Ulica i broj").fill("Maršala Tita 9");
+    await page.getByLabel("Grad").fill("Zenica");
+    await page.getByLabel("Poštanski broj").fill("72000");
+    await page.getByRole("button", { name: "Potvrdi narudžbu" }).click();
+    const number = (await page.getByText(/Broj narudžbe: KJ-\d+/).textContent())!.match(/KJ-\d+/)![0];
+
+    await adminLogin(page);
+    await page.goto(`/admin/narudzbe?q=${encodeURIComponent(phone)}`);
+    await page.getByLabel(`Označi ${number}`).check();
+    await page.getByLabel("Novi status za označene").selectOption("potvrdjena");
+    await page.getByRole("button", { name: "Primijeni" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Promijenjeno: 1." })).toBeVisible();
+    await expect(page.getByRole("link").filter({ hasText: number })).toContainText("Potvrđena");
+
+    const csv = await (await page.request.get("/admin/narudzbe/izvoz?status=potvrdjena")).text();
+    expect(csv).toContain("Broj;Datum;Status;Kupac");
+    expect(csv).toContain(`${number};`);
+
+    const id = await page.getByLabel(`Označi ${number}`).getAttribute("value");
+    await page.goto(`/admin/otpremnice?ids=${id}`);
+    await expect(page.getByText("Naplata pouzećem")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Naljepnica za paket" })).toContainText("72000 Zenica");
+  });
 });
 
 test.describe("products in admin", () => {
@@ -222,6 +254,36 @@ test.describe("stock and settings in admin", () => {
       await expect(page.getByRole("radiogroup", { name: "Dužina", exact: true }).getByRole("radio", { name: /^L32\b/ })).not.toHaveAccessibleName(/nije dostupno/, { timeout: 2_000 });
       await page.goto("/korpa");
       await expect(page.getByText("8,00 KM").first()).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+  });
+
+  test("a Viber/WhatsApp number from settings shows 'Pitajte nas' on the product page", async ({ page }, info) => {
+    test.skip(info.project.name === "mobile", "shared settings: run once");
+    await adminLogin(page);
+    await page.goto("/admin/podesavanja");
+    await page.waitForLoadState("networkidle");
+    await page.getByLabel("Broj za poruke kupaca").fill("abc");
+    await page.getByRole("button", { name: "Sačuvaj podešavanja" }).click();
+    await expect(page.getByText("Unesite broj telefona, npr. 061 234 567.")).toBeVisible();
+    await page.getByLabel("Broj za poruke kupaca").fill("061 234 567");
+    await page.getByRole("button", { name: "Sačuvaj podešavanja" }).click();
+    await expect(page.getByText("Sačuvano. Kupci vide nove podatke pri sljedećem otvaranju stranice.")).toBeVisible();
+
+    await expect(async () => {
+      await page.goto("/proizvod/remenar-35-konjak?w=90");
+      await expect(page.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/38761234567\?text=/, { timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    await expect(page.getByRole("link", { name: "Viber" })).toHaveAttribute("href", "viber://chat?number=%2B38761234567");
+
+    // put it back: no number, no buttons
+    await page.goto("/admin/podesavanja");
+    await page.waitForLoadState("networkidle");
+    await page.getByLabel("Broj za poruke kupaca").fill("");
+    await page.getByRole("button", { name: "Sačuvaj podešavanja" }).click();
+    await expect(page.getByText("Sačuvano. Kupci vide nove podatke pri sljedećem otvaranju stranice.")).toBeVisible();
+    await expect(async () => {
+      await page.goto("/proizvod/remenar-35-konjak?w=90");
+      await expect(page.getByRole("link", { name: "WhatsApp" })).toHaveCount(0, { timeout: 2_000 });
     }).toPass({ timeout: 30_000 });
   });
 

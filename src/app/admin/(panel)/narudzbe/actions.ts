@@ -8,6 +8,7 @@ import { requireAdmin } from "@/server/auth/current";
 import { notifyRestockedAfterResponse } from "@/server/restock";
 import { CATALOG_TAG } from "@/server/cache-tags";
 import { changeStatus, recordExchange, saveAdminNote } from "@/server/admin/orders";
+import { bulkChangeStatus } from "@/server/admin/order-tools";
 
 export type FormState = { ok: boolean; error: string | null };
 
@@ -72,4 +73,21 @@ export async function recordExchangeAction(_prev: FormState, form: FormData): Pr
   if (input.data.adjustStock) notifyRestockedAfterResponse();
   refresh();
   return { ok: true, error: null };
+}
+
+const BULK_TARGETS = ["potvrdjena", "poslana", "isporucena"] as const;
+export type BulkState = { ok: boolean; text: string } | null;
+
+/** Moves the ticked orders one step (Potvrđena / Poslana / Isporučena); cancelling stays per order. */
+export async function bulkStatusAction(_prev: BulkState, form: FormData): Promise<BulkState> {
+  await requireAdmin();
+  const to = z.enum(BULK_TARGETS).safeParse(form.get("to"));
+  const ids = form.getAll("ids").map(String);
+  if (!to.success) return { ok: false, text: "Izaberite novi status." };
+  if (ids.length === 0) return { ok: false, text: "Označite bar jednu narudžbu." };
+  const r = await bulkChangeStatus(db, ids, to.data);
+  refresh();
+  const done = `Promijenjeno: ${r.changed}.`;
+  if (r.skipped.length === 0) return { ok: true, text: done };
+  return { ok: false, text: `${done} Preskočeno: ${r.skipped.map((s) => `${s.number} (${s.reason})`).join("; ")}` };
 }

@@ -33,6 +33,7 @@ export function SettingsForm({ initial }: { initial: Settings }) {
       shippingKM: shipping.trim() === "" ? NaN : Number(shipping.replace(",", ".")),
       exchange: s.exchange ? { ...s.exchange, days: days.trim() === "" ? NaN : Number(days) } : null,
       notifyEmail: s.notifyEmail?.trim() ? s.notifyEmail.trim() : null,
+      chatPhone: s.chatPhone?.trim() ? s.chatPhone.trim() : null,
     };
     start(async () => {
       const r = await saveSettingsAction(payload);
@@ -143,6 +144,21 @@ export function SettingsForm({ initial }: { initial: Settings }) {
           </label>
           <input id="notify" type="email" className={input} value={s.notifyEmail ?? ""} aria-invalid={!!e("notifyEmail")} onChange={(ev) => (touch(), setS({ ...s, notifyEmail: ev.target.value }))} />
           {e("notifyEmail") ? <Err k="notifyEmail" /> : <p className="text-[0.75rem] text-ink-3">Prazno = bez e-maila. Za slanje je potreban i RESEND_API_KEY na serveru.</p>}
+        </div>
+      </section>
+
+      <section className="grid gap-5 border-t border-ink pt-5">
+        <h2 className="text-[1.125rem] font-medium">Viber i WhatsApp</h2>
+        <div className="grid max-w-xl gap-1.5">
+          <label htmlFor="chat" className="label text-ink-3">
+            Broj za poruke kupaca
+          </label>
+          <input id="chat" type="tel" inputMode="tel" className={input} value={s.chatPhone ?? ""} aria-invalid={!!e("chatPhone")} onChange={(ev) => (touch(), setS({ ...s, chatPhone: ev.target.value }))} />
+          {e("chatPhone") ? (
+            <Err k="chatPhone" />
+          ) : (
+            <p className="text-[0.75rem] text-ink-3">Na stranici proizvoda i u korpi pojavljuje se „Pitajte nas na Viberu / WhatsAppu". Prazno = dugmad se ne prikazuju.</p>
+          )}
         </div>
       </section>
 

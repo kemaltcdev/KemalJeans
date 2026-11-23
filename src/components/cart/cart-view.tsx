@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ChatAsk } from "@/components/site/chat-ask";
 import type { Brand, Product } from "@/lib/catalog/schema";
 import { adviseSize, cm } from "@/lib/fit/engine";
 import { formatKM, items, sizeLabel } from "@/lib/format";
@@ -68,7 +69,7 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
           <p className="display text-[1.5rem]">Vaša korpa je prazna</p>
           <p className="mx-auto mt-4 max-w-[42ch] text-ink-2">Izaberite model i veličinu. Ako niste sigurni, vodič za veličine izračunava je iz Vaših mjera.</p>
           <div className="mt-10 flex flex-wrap justify-center gap-3">
-            <Link href="/katalog?kategorija=farmerke" className="btn btn-ink">
+            <Link href="/farmerke" className="btn btn-ink">
               Pogledajte farmerke
             </Link>
             <Link href="/mjera" className="btn btn-line">
@@ -237,6 +238,7 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
                   Nastavi na narudžbu
                 </Link>
               )}
+              <ChatAsk about="narudžbu iz korpe" className="mt-5" />
               <ul className="mt-6 grid gap-2.5 text-[0.8125rem] text-ink-2">
                 <li className="flex items-center gap-3">
                   <IconCash size={16} className="shrink-0" /> Plaćanje pouzećem, gotovinom kuriru
@@ -251,7 +253,7 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
                 )}
               </ul>
             </div>
-            <Link href="/katalog?kategorija=farmerke" className="label link mt-6 inline-block text-ink-3">
+            <Link href="/farmerke" className="label link mt-6 inline-block text-ink-3">
               Nastavi kupovinu
             </Link>
           </aside>

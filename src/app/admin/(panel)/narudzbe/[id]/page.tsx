@@ -59,6 +59,9 @@ async function Order({ params }: { params: Promise<{ id: string }> }) {
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-ink pb-5">
         <div>
           <h1 className="num text-[1.75rem] leading-tight font-medium tracking-[-0.025em] md:text-[2rem]">{o.number}</h1>
+          <a href={`/admin/otpremnice?ids=${o.id}`} target="_blank" rel="noopener" className="label link mt-2 inline-block text-ink-2">
+            Otpremnica za štampu
+          </a>
           <p className="num mt-1 text-[0.875rem] text-ink-3">Primljena {formatOrderTime(o.createdAt, now)}</p>
         </div>
         <StatusBadge status={o.status} />

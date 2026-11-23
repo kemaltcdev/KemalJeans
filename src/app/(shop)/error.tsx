@@ -14,7 +14,7 @@ export default function ErrorPage({ reset }: { error: Error & { digest?: string 
         <button type="button" onClick={() => reset()} className="btn btn-ink">
           Pokušaj ponovo
         </button>
-        <Link href="/katalog?kategorija=farmerke" className="btn btn-line">
+        <Link href="/farmerke" className="btn btn-line">
           Katalog
         </Link>
       </div>

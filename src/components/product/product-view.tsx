@@ -21,6 +21,7 @@ import { midSize } from "./product-visual";
 import { MeasureTable } from "./measure-table";
 import { CompareDrawing } from "./compare-drawing";
 import { StockAlert } from "./stock-alert";
+import { ChatAsk } from "@/components/site/chat-ask";
 
 export function ProductView({
   product,
@@ -176,7 +177,7 @@ export function ProductView({
     ...images.filter((i) => i.kind !== "packshot").map((img) => ({ kind: "img" as const, img })),
   ];
 
-  const fallbackBack = `/katalog?kategorija=${product.category}`;
+  const fallbackBack = `/${product.category}`;
   const [back, setBack] = useState<{ href: string; history: boolean }>({ href: fallbackBack, history: false });
   useEffect(() => {
     try {
@@ -551,6 +552,10 @@ export function ProductView({
             </div>
             </div>
 
+            <ChatAsk
+              about={`${brand.name} ${product.name}${size ? ` ${sizeLabel(size, length ?? undefined, product.sizeSystem)}` : ""}`}
+              className="mt-5"
+            />
             <ul className="mt-6 grid gap-2.5 text-[0.8125rem] text-ink-2">
               <li className="flex items-center gap-3">
                 <IconCash size={17} className="shrink-0" /> Plaćanje pouzećem, gotovinom kuriru
@@ -596,7 +601,7 @@ export function ProductView({
                 <p className="pb-6 text-[0.875rem] text-ink-2">
                   {brand.about} {brand.fitNote}{" "}
                   <span className="text-ink-3">Porijeklo: {brand.origin}.</span>{" "}
-                  <Link href={`/katalog?brend=${brand.id}` as never} className="link text-ink">
+                  <Link href={`/brend/${brand.id}` as never} className="link text-ink">
                     Svi modeli {brand.name}
                   </Link>
                 </p>

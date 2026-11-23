@@ -110,6 +110,11 @@ export async function createOrder(
         .orderBy(asc(variants.sku))
         .for("update", { of: variants });
 
+      // A concurrent submit with the same key may have committed while we waited for the locks:
+      // return that order instead of reporting its own stock decrement as "sold out".
+      const placedMeanwhile = await findByKey(tx, input.idempotencyKey);
+      if (placedMeanwhile) return { ok: true as const, order: placedMeanwhile, fresh: false };
+
       const matched = lines.map((l) => ({
         line: l,
         v: locked.find(
