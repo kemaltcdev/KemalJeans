@@ -13,7 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/kaisevi", 0.7),
     page("/mjera", 0.8),
     ...brands.filter((b) => products.some((p) => p.brandId === b.id)).map((b) => page(`/brend/${b.id}`, 0.7)),
-    ...products.map((p) => page(`/proizvod/${p.slug}`, 0.8)),
+    ...products.map((p) => ({ ...page(`/proizvod/${p.slug}`, 0.8), ...(p.updatedAt ? { lastModified: p.updatedAt } : {}) })),
     ...HELP_PAGES.map((h) => page(h.href, 0.4)),
   ];
 }

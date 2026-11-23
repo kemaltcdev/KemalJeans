@@ -1,6 +1,10 @@
 "use server";
 
 import { refresh, revalidateTag } from "next/cache";
+import { after } from "next/server";
+import { notifyShipped } from "@/server/orders/notify";
+import { sendMail } from "@/server/mail";
+import { readSettings } from "@/server/settings";
 import { z } from "zod";
 import { ORDER_STATUSES } from "@/lib/admin/order-status";
 import { db } from "@/server/db/client";
@@ -11,6 +15,14 @@ import { changeStatus, recordExchange, saveAdminNote } from "@/server/admin/orde
 import { bulkChangeStatus } from "@/server/admin/order-tools";
 
 export type FormState = { ok: boolean; error: string | null };
+
+/** After the response: tell customers whose orders just became Poslana. */
+function shippedLater(ids: string[]) {
+  after(async () => {
+    const settings = await readSettings(db);
+    for (const id of ids) await notifyShipped(db, id, settings, sendMail);
+  });
+}
 
 const StatusInput = z.object({
   orderId: z.uuid(),
@@ -24,6 +36,7 @@ export async function changeStatusAction(_prev: FormState, form: FormData): Prom
   if (!input.success) return { ok: false, error: "Neispravan zahtjev. Osvježite stranicu i pokušajte ponovo." };
   const r = await changeStatus(db, input.data);
   if (!r.ok) return { ok: false, error: r.error };
+  if (input.data.to === "poslana") shippedLater([input.data.orderId]);
   if (input.data.restock) {
     revalidateTag(CATALOG_TAG, "max");
     notifyRestockedAfterResponse();
@@ -86,6 +99,7 @@ export async function bulkStatusAction(_prev: BulkState, form: FormData): Promis
   if (!to.success) return { ok: false, text: "Izaberite novi status." };
   if (ids.length === 0) return { ok: false, text: "Označite bar jednu narudžbu." };
   const r = await bulkChangeStatus(db, ids, to.data);
+  if (to.data === "poslana") shippedLater(r.changedIds); // only orders that just became Poslana
   refresh();
   const done = `Promijenjeno: ${r.changed}.`;
   if (r.skipped.length === 0) return { ok: true, text: done };

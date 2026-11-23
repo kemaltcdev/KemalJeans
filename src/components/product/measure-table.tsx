@@ -70,8 +70,8 @@ export function MeasureTable({
                   onClick={() => onPick(m.size)}
                   className={`cursor-pointer border-b border-rule ${isSel ? "bg-ink text-paper" : isRec ? "bg-stone" : "hover:bg-stone"}`}
                 >
-                  <th scope="row" className="py-3 pr-3 font-normal">
-                    <button type="button" className="inline-flex items-center gap-2" onClick={() => onPick(m.size)} aria-label={`Izaberi W${m.size}`}>
+                  <th scope="row" className="py-0 pr-3 font-normal">
+                    <button type="button" className="inline-flex min-h-11 min-w-11 items-center gap-2" onClick={() => onPick(m.size)} aria-label={`Izaberi W${m.size}`}>
                       {m.size}
                       {isRec && <span className={`block size-1.5 ${isSel ? "bg-paper" : "bg-red"}`} aria-label="preporuka" />}
                     </button>

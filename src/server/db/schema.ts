@@ -309,6 +309,8 @@ export const stockAlerts = pgTable(
     size: text("size").notNull(),
     length: text("length"),
     email: text("email").notNull(),
+    /** Where the request came from; only to limit mass sign-ups of other people's addresses. */
+    ip: text("ip"),
     createdAt: createdAt(),
     notifiedAt: timestamp("notified_at", { withTimezone: true }),
   },

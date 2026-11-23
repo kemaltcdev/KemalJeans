@@ -86,6 +86,7 @@ export async function loadCatalog(db: DbOrTx, opts: { includeUnpublished?: boole
         price: p.price,
         compareAtPrice: p.compareAtPrice,
         isNew: p.isNew,
+        updatedAt: p.updatedAt.toISOString(),
         care: p.care,
         fitFeedback: fit.get(p.id),
         colors: (by.colors.get(p.id) ?? []).map((c) => ({ id: c.colorId, name: c.name, swatch: c.swatch, family: c.family })),

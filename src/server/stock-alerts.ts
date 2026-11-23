@@ -17,7 +17,10 @@ type Target = { productId: string; colorId: string; size: string; length?: strin
 const lengthIs = (l: string | null | undefined) => (l ? eq(variants.length, l) : isNull(variants.length));
 
 /** "Obavijesti me kada bude dostupno": stores one request per address and size. */
-export async function subscribeStockAlert(db: DbOrTx, input: Target & { email: string }): Promise<{ ok: true } | { ok: false; error: string }> {
+/** Requests one address (device) may send per hour; stops signing up strangers en masse. */
+const MAX_PER_IP_HOUR = 10;
+
+export async function subscribeStockAlert(db: DbOrTx, input: Target & { email: string; ip?: string }): Promise<{ ok: true } | { ok: false; error: string }> {
   const email = Email.safeParse(input.email.trim().toLowerCase());
   if (!email.success) return { ok: false, error: email.error.issues[0].message };
   const [v] = await db
@@ -35,11 +38,19 @@ export async function subscribeStockAlert(db: DbOrTx, input: Target & { email: s
     )
     .limit(1);
   if (!v) return { ok: false, error: "Ta veličina ne postoji za ovaj model." };
+  const ip = input.ip?.slice(0, 64);
+  if (ip) {
+    const [recent] = await db
+      .select({ n: count() })
+      .from(stockAlerts)
+      .where(and(eq(stockAlerts.ip, ip), gt(stockAlerts.createdAt, new Date(Date.now() - 3600_000))));
+    if (recent.n >= MAX_PER_IP_HOUR) return { ok: false, error: "Previše zahtjeva u kratkom roku. Pokušajte ponovo za sat vremena." };
+  }
   const [open] = await db.select({ n: count() }).from(stockAlerts).where(and(eq(stockAlerts.email, email.data), isNull(stockAlerts.notifiedAt)));
   if (open.n >= MAX_PER_EMAIL) return { ok: false, error: "Na ovu adresu već čeka mnogo obavijesti." };
   await db
     .insert(stockAlerts)
-    .values({ productId: input.productId, colorId: input.colorId, size: input.size, length: input.length ?? null, email: email.data })
+    .values({ productId: input.productId, colorId: input.colorId, size: input.size, length: input.length ?? null, email: email.data, ip: ip ?? null })
     .onConflictDoUpdate({
       // asking again after an earlier notice re-opens the request
       target: [stockAlerts.productId, stockAlerts.colorId, stockAlerts.size, stockAlerts.length, stockAlerts.email],

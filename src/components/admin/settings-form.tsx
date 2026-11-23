@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { isShopInfoComplete, type Settings } from "@/lib/settings/schema";
 import { saveSettingsAction } from "@/app/admin/(panel)/admin-actions";
+import { HomePhotos } from "./home-photos";
 
 const input = "min-h-11 w-full border border-line bg-paper px-3 text-[0.9375rem] outline-none focus:border-ink aria-[invalid=true]:border-red";
 
@@ -15,7 +16,7 @@ const SHOP: [keyof Settings["shopInfo"], string, string?][] = [
   ["hours", "Radno vrijeme", "npr. Ponedjeljak–petak, 9–17 h"],
 ];
 
-export function SettingsForm({ initial }: { initial: Settings }) {
+export function SettingsForm({ initial, products = [] }: { initial: Settings; products?: { id: string; label: string }[] }) {
   const [s, setS] = useState<Settings>(initial);
   const [shipping, setShipping] = useState(String(initial.shippingKM));
   const [days, setDays] = useState(String(initial.exchange?.days ?? 14));
@@ -146,6 +147,15 @@ export function SettingsForm({ initial }: { initial: Settings }) {
           {e("notifyEmail") ? <Err k="notifyEmail" /> : <p className="text-[0.75rem] text-ink-3">Prazno = bez e-maila. Za slanje je potreban i RESEND_API_KEY na serveru.</p>}
         </div>
       </section>
+
+      <HomePhotos
+        value={s.homePhotos}
+        heroProductId={s.heroProductId}
+        products={products}
+        onChange={(homePhotos) => (touch(), setS({ ...s, homePhotos }))}
+        onHeroProduct={(heroProductId) => (touch(), setS({ ...s, heroProductId }))}
+        errorFor={e}
+      />
 
       <section className="grid gap-5 border-t border-ink pt-5">
         <h2 className="text-[1.125rem] font-medium">Viber i WhatsApp</h2>

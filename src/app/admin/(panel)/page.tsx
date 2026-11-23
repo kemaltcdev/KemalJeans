@@ -6,6 +6,8 @@ import { requireAdmin } from "@/server/auth/current";
 import { dashboard } from "@/server/admin/dashboard";
 import { listWaiting } from "@/server/stock-alerts";
 import { errorSummary } from "@/server/errors";
+import { mailStatus } from "@/server/mail";
+import { readSettings } from "@/server/settings";
 import { formatKM, sizeLabel } from "@/lib/format";
 import { formatOrderTime } from "@/lib/admin/order-status";
 import { StatusBadge } from "@/components/admin/status-badge";
@@ -29,7 +31,12 @@ export default function AdminHome() {
 async function Dashboard() {
   await requireAdmin();
   const now = new Date();
-  const [d, waiting, errors] = await Promise.all([dashboard(db, now), listWaiting(db, 10), errorSummary(db, now)]);
+  const [d, waiting, errors, settings] = await Promise.all([dashboard(db, now), listWaiting(db, 10), errorSummary(db, now), readSettings(db)]);
+  const mail = mailStatus();
+  const setup = [
+    ...(mail.ok ? [] : [mail.problem]),
+    ...(settings.notifyEmail ? [] : ["U Podešavanjima nije upisan e-mail za obavijesti, pa ne dobijate poruku o novoj narudžbi ni o greškama."]),
+  ];
 
   const stats = [
     { label: "Nove narudžbe", value: String(d.newOrders), href: "/admin/narudzbe?status=nova", attention: d.newOrders > 0 },
@@ -40,6 +47,19 @@ async function Dashboard() {
 
   return (
     <div className="mt-8 grid gap-12">
+      {setup.length > 0 && (
+        <section aria-labelledby="podesiti" className="border border-ink p-4">
+          <h2 id="podesiti" className="flex items-center gap-2 text-[1rem] font-medium">
+            <span aria-hidden="true" className="block size-1.5 bg-red" />
+            Treba podesiti
+          </h2>
+          <ul className="mt-2 grid gap-1.5 text-[0.875rem] text-ink-2">
+            {setup.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       <dl className="grid grid-cols-2 border-t border-ink xl:grid-cols-4">
         {stats.map((s) => {
           const body = (

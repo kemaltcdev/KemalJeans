@@ -68,3 +68,12 @@ test("admin sees what shoppers are waiting for, most wanted first", async () => 
   expect(w[0]).toMatchObject({ productId: AKSEL.productId, size: "32", length: "32", waiting: 2, stock: 0 });
   expect(w[0].label).toMatch(/Halden Aksel/);
 });
+
+test("one device cannot sign up strangers en masse: 10 requests an hour per address", async () => {
+  for (let i = 0; i < 10; i++) {
+    expect(await subscribeStockAlert(db, { ...AKSEL, email: `osoba${i}@example.com`, ip: "5.5.5.5" })).toEqual({ ok: true });
+  }
+  const r = await subscribeStockAlert(db, { ...AKSEL, email: "jos@example.com", ip: "5.5.5.5" });
+  expect(r.ok).toBe(false);
+  expect((await subscribeStockAlert(db, { ...AKSEL, email: "drugi@example.com", ip: "6.6.6.6" })).ok).toBe(true);
+});

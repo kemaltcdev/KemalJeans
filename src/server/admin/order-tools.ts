@@ -93,13 +93,13 @@ export function ordersCsv(rows: ExportOrder[]): string {
 export async function bulkChangeStatus(db: DbOrTx, ids: string[], to: OrderStatus) {
   const list = ids.filter(isUuid).slice(0, 200);
   const numbers = new Map((await db.select({ id: orders.id, n: orders.number }).from(orders).where(list.length ? inArray(orders.id, list) : undefined)).map((r) => [r.id, `KJ-${r.n}`]));
-  let changed = 0;
+  const changedIds: string[] = [];
   const skipped: { number: string; reason: string }[] = [];
   for (const id of list) {
     // restock only matters for cancel/return, which bulk does not offer
     const r = await changeStatus(db, { orderId: id, to, restock: false });
-    if (r.ok) changed++;
+    if (r.ok) changedIds.push(id);
     else skipped.push({ number: numbers.get(id) ?? "?", reason: r.error });
   }
-  return { changed, skipped };
+  return { changed: changedIds.length, changedIds, skipped };
 }

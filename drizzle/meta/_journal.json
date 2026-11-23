@@ -29,6 +29,13 @@
       "when": 1795400458240,
       "tag": "0003_image_pending",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795403683549,
+      "tag": "0004_stock_alert_ip",
+      "breakpoints": true
     }
   ]
 }

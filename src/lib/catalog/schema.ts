@@ -147,6 +147,8 @@ export const Product = z.object({
   lengths: z.array(LengthOption),
   variants: z.array(Variant).min(1),
   isNew: z.boolean().default(false),
+  /** Last change in admin (ISO), for the sitemap. */
+  updatedAt: z.string().optional(),
   /** Real return/exchange feedback, filled after launch. */
   fitFeedback: z
     .object({

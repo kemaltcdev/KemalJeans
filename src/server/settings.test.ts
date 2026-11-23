@@ -35,3 +35,12 @@ test("seedDemo writes the default settings row", async () => {
   await seedDemo(db);
   expect(await db.$count((await import("./db/schema")).settings)).toBe(1);
 });
+
+test("home photos accept only our own uploads", async () => {
+  const { HomePhoto } = await import("@/lib/settings/schema");
+  expect(HomePhoto.safeParse({ src: "/media/home/abc-123.webp", alt: "Farmerke na vješalici" }).success).toBe(true);
+  expect(HomePhoto.safeParse({ src: "https://cdn.kemal.ba/home/abc.webp", alt: "x" }).success).toBe(true);
+  expect(HomePhoto.safeParse({ src: "https://evil.example/x.jpg", alt: "x" }).success).toBe(false);
+  expect(HomePhoto.safeParse({ src: "/media/products/a.webp", alt: "x" }).success).toBe(false);
+  expect(HomePhoto.safeParse({ src: "/media/home/a.webp", alt: "" }).success).toBe(false);
+});

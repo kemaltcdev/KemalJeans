@@ -3,6 +3,9 @@ import type { Settings } from "@/lib/settings/schema";
 import type { PlacedOrder } from "@/lib/store/cart";
 import { formatKM } from "@/lib/format";
 import { siteUrl } from "@/lib/shop/config";
+import { eq } from "drizzle-orm";
+import type { DbOrTx } from "../db/client";
+import { orders } from "../db/schema";
 import type { SendMail } from "../stock-alerts";
 
 /** Link to the customer's order status page. */
@@ -62,5 +65,32 @@ export async function notifyCustomer(
     ]
       .filter((x, i, a) => !(x === `` && a[i - 1] === ``))
       .join("\n"),
+  });
+}
+
+/** "Paket je poslan": once the order is Poslana, a short note so the customer expects the courier's call. */
+export async function notifyShipped(
+  db: DbOrTx,
+  orderId: string,
+  settings: Pick<Settings, "deliveryDays" | "shopInfo">,
+  send: SendMail,
+): Promise<void> {
+  const [o] = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
+  if (!o || o.status !== "poslana" || !o.email) return;
+  const number = `KJ-${o.number}`;
+  await send({
+    to: o.email,
+    subject: `Narudžba ${number} je poslana`,
+    text: [
+      `Poštovani/a ${o.customerName},`,
+      ``,
+      `Vaša narudžba ${number} je predata kuriru. Kurir će Vas nazvati na ${o.phone} prije dostave.`,
+      `Za plaćanje kuriru: ${formatKM(o.total)}`,
+      ``,
+      `Status narudžbe: ${statusUrl(o.publicToken)}`,
+      ``,
+      `Pitanja: ${settings.shopInfo.phone} · ${settings.shopInfo.email}`,
+      `KEMAL JEANS`,
+    ].join("\n"),
   });
 }

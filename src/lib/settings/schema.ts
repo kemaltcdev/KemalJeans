@@ -19,12 +19,33 @@ export const Exchange = z.object({
   condition: text(240, "Unesite uslov zamjene."),
 });
 
+/** A photo uploaded in admin for the home page (only our own upload paths, never an arbitrary URL). */
+export const HomePhoto = z.object({
+  src: z.string().regex(/^(\/media\/home\/[\w.-]+\.webp|https:\/\/[^\s"']+\/home\/[\w.-]+\.webp)$/, "Fotografija nije ispravna."),
+  alt: text(160, "Opišite fotografiju (za slabovide i Google)."),
+});
+export type HomePhoto = z.infer<typeof HomePhoto>;
+export const HOME_SLOTS = ["heroLeft", "heroRight", "farmerke", "pantalone", "kaisevi"] as const;
+export type HomeSlot = (typeof HOME_SLOTS)[number];
+
 export const Settings = z.object({
   shippingKM: z.number("Unesite cijenu dostave.").min(0, "Cijena dostave ne može biti negativna.").max(1000, "Cijena dostave je prevelika."),
   deliveryDays: text(60, "Unesite rok dostave."),
   exchange: Exchange.nullable(),
   shopInfo: ShopInfo,
   notifyEmail: z.email("E-mail nije ispravan.").nullable(),
+  /** Home page photos; null = the built-in demo photo. */
+  homePhotos: z
+    .object({
+      heroLeft: HomePhoto.nullable(),
+      heroRight: HomePhoto.nullable(),
+      farmerke: HomePhoto.nullable(),
+      pantalone: HomePhoto.nullable(),
+      kaisevi: HomePhoto.nullable(),
+    })
+    .default({ heroLeft: null, heroRight: null, farmerke: null, pantalone: null, kaisevi: null }),
+  /** The model shown in the hero photo; its measurements appear as the caption. Null = no caption. */
+  heroProductId: z.string().max(120).nullable().default(null),
   /** Viber/WhatsApp number for "Pitajte nas"; null hides the buttons. */
   chatPhone: z
     .string()
@@ -39,6 +60,8 @@ export type PublicSettings = Omit<Settings, "notifyEmail">;
 /** Starting values (demo); the owner replaces them in admin. */
 export const DEFAULT_SETTINGS: Settings = {
   chatPhone: null,
+  homePhotos: { heroLeft: null, heroRight: null, farmerke: null, pantalone: null, kaisevi: null },
+  heroProductId: null,
   shippingKM: 8,
   deliveryDays: "1–3 radna dana",
   exchange: {

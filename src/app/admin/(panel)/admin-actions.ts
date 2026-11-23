@@ -15,6 +15,9 @@ import { deleteBrand, saveBrand } from "@/server/admin/brands";
 import { saveSettings } from "@/server/settings";
 import { changePassword } from "@/server/auth/account";
 import { revokeAllSessions } from "@/server/auth/session";
+import { randomUUID } from "node:crypto";
+import { processUpload, UploadError } from "@/server/media/process";
+import { getStorage } from "@/server/media/storage";
 
 export async function setStockAction(updates: { sku: string; stock: number; expected?: number }[]) {
   await requireAdmin();
@@ -81,4 +84,18 @@ export async function signOutEverywhereAction() {
   const { name, options } = adminCookie();
   (await cookies()).set(name, "", { ...options, maxAge: 0 });
   redirect("/");
+}
+
+/** Uploads one home page photo (WebP, longest side 2400 px); it goes live when Podešavanja are saved. */
+export async function uploadHomePhotoAction(form: FormData): Promise<{ ok: true; src: string } | { ok: false; error: string }> {
+  await requireAdmin();
+  const file = form.get("file");
+  if (!(file instanceof File)) return { ok: false, error: "Izaberite fotografiju." };
+  try {
+    const processed = await processUpload({ bytes: new Uint8Array(await file.arrayBuffer()), type: file.type, size: file.size });
+    const { src } = await getStorage().put(`home/${randomUUID()}.webp`, processed.data, "image/webp");
+    return { ok: true, src };
+  } catch (e) {
+    return { ok: false, error: e instanceof UploadError ? e.message : "Fotografija se ne može obraditi." };
+  }
 }
