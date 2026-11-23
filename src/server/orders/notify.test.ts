@@ -26,3 +26,11 @@ test("without an API key nothing is sent and nothing throws", async () => {
   delete process.env.RESEND_API_KEY;
   await expect(sendMail({ to: "a@b.ba", subject: "x", text: "y" })).resolves.toBe(false);
 });
+
+test("the dashboard is told when e-mail cannot reach customers", async () => {
+  const { mailStatus } = await import("../mail");
+  expect(mailStatus({})).toEqual({ ok: false, problem: expect.stringMatching(/RESEND_API_KEY/) });
+  expect(mailStatus({ RESEND_API_KEY: "re_x" })).toEqual({ ok: false, problem: expect.stringMatching(/probne adrese/) });
+  expect(mailStatus({ RESEND_API_KEY: "re_x", RESEND_FROM: "Kemal Jeans <onboarding@resend.dev>" })).toEqual({ ok: false, problem: expect.stringMatching(/probne adrese/) });
+  expect(mailStatus({ RESEND_API_KEY: "re_x", RESEND_FROM: "Kemal Jeans <narudzbe@kemaljeans.ba>" })).toEqual({ ok: true });
+});

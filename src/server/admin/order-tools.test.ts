@@ -61,6 +61,7 @@ test("bulk status change moves what it can and says what it skipped", async () =
   await changeStatus(db, { orderId: c.id, to: "otkazana", restock: true });
   const r = await bulkChangeStatus(db, [a.id, b.id, c.id], "potvrdjena");
   expect(r.changed).toBe(2);
+  expect(r.changedIds.sort()).toEqual([a.id, b.id].sort());
   expect(r.skipped).toEqual([{ number: `KJ-${c.number}`, reason: "Status se ne može promijeniti iz „Otkazana“ u „Potvrđena“." }]);
   const st = await db.select({ n: orders.number, s: orders.status }).from(orders);
   expect(Object.fromEntries(st.map((x) => [x.n, x.s]))).toEqual({ [a.number]: "potvrdjena", [b.number]: "potvrdjena", [c.number]: "otkazana" });

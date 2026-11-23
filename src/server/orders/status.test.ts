@@ -61,3 +61,21 @@ test("no e-mail address, no confirmation e-mail", async () => {
   await notifyCustomer({ ...order, customer: { ...order.customer, email: undefined } }, [], DEFAULT_SETTINGS, async (m) => (sent.push(m), true));
   expect(sent).toHaveLength(0);
 });
+
+test("when an order is marked Poslana the customer gets one short e-mail with the status link", async () => {
+  const { notifyShipped } = await import("./notify");
+  const order = await place();
+  const id = (await db.query.orders.findFirst())!.id;
+  const sent: Mail[] = [];
+  const send = async (m: Mail) => (sent.push(m), true);
+  await changeStatus(db, { orderId: id, to: "potvrdjena", restock: false });
+  await notifyShipped(db, id, DEFAULT_SETTINGS, send); // not shipped yet: nothing
+  expect(sent).toHaveLength(0);
+  await changeStatus(db, { orderId: id, to: "poslana", restock: false });
+  await notifyShipped(db, id, DEFAULT_SETTINGS, send);
+  expect(sent).toHaveLength(1);
+  expect(sent[0].to).toBe("amir@example.com");
+  expect(sent[0].subject).toBe(`Narudžba ${order.number} je poslana`);
+  expect(sent[0].text).toContain("Za plaćanje kuriru: 286,00 KM");
+  expect(sent[0].text).toContain(`/narudzba/status/${order.token}`);
+});

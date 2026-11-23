@@ -19,7 +19,9 @@ test("seeded database maps back to the demo catalog", async () => {
   expect(c.products.map((p) => p.id)).toEqual(demoCatalog.products.map((p) => p.id));
   expect(c.brands).toEqual(demoCatalog.brands.map((b) => Brand.parse(b)));
   for (const demo of demoCatalog.products) {
-    expect(c.products.find((p) => p.id === demo.id)).toEqual(Product.parse(demo));
+    // updatedAt is the database's own timestamp, not part of the demo data
+    const { updatedAt: _t, ...loaded } = c.products.find((p) => p.id === demo.id)!;
+    expect(loaded).toEqual(Product.parse(demo));
   }
 });
 

@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { db } from "@/server/db/client";
 import { subscribeStockAlert } from "@/server/stock-alerts";
+import { clientMeta } from "@/server/auth/current";
 
 const Input = z.object({
   productId: z.string().min(1).max(120),
@@ -16,5 +17,6 @@ const Input = z.object({
 export async function requestStockAlertAction(input: z.input<typeof Input>): Promise<{ ok: true } | { ok: false; error: string }> {
   const parsed = Input.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Neispravan zahtjev. Osvježite stranicu i pokušajte ponovo." };
-  return subscribeStockAlert(db, parsed.data);
+  const { ip } = await clientMeta();
+  return subscribeStockAlert(db, { ...parsed.data, ip: ip === "nepoznato" ? undefined : ip });
 }

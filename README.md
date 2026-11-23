@@ -39,7 +39,7 @@ npm run test:e2e               # Playwright: produkcijski build na test bazi, sh
 | Proizvodi | novi proizvod, sva polja koja shop prikazuje: tkanina, boje, veličine i mjere u cm, dužine, zalihe po varijanti, fotografije (upload, redoslijed, boja), status (objavljen / nacrt / arhiviran) |
 | Zalihe | sve varijante u jednoj tabeli, filter „nema na stanju“ i „malo“; spremanje odbija red koji se u međuvremenu promijenio (prodaja), umjesto da je prepiše |
 | Brendovi | opis, napomena o veličini, odstupanje etikete za vodič za veličine |
-| Podešavanja | dostava, zamjena veličine, podaci o firmi i kontakt, e-mail za obavijesti, **broj za Viber/WhatsApp** („Pitajte nas“ na proizvodu i u korpi; prazno = skriveno) |
+| Podešavanja | dostava, zamjena veličine, podaci o firmi i kontakt, e-mail za obavijesti, **broj za Viber/WhatsApp** („Pitajte nas“ na proizvodu i u korpi; prazno = skriveno), **fotografije na početnoj** (hero i tri kategorije; dok nisu postavljene, prikazuju se demo fotografije) i model čije se mjere ispisuju uz hero |
 | Račun | promjena lozinke, prijavljeni uređaji, odjava svuda |
 
 Narudžba iz shopa ide kroz server: cijena i zalihe se uvijek čitaju iz baze, zadnji komad se ne može prodati dvaput, a dupli klik ne pravi duplu narudžbu. Jedna adresa može poslati najviše 5 narudžbi na sat, a jedan broj telefona imati najviše 3 nepotvrđene (`ORDER_LIMIT_PER_IP`, `ORDER_LIMIT_OPEN_PER_PHONE`); kupac tada dobija poruku da nazove.
@@ -47,9 +47,10 @@ Narudžba iz shopa ide kroz server: cijena i zalihe se uvijek čitaju iz baze, z
 **E-mail** (potreban `RESEND_API_KEY`, besplatni Resend plan je dovoljan za početak):
 - vlasnik: svaka nova narudžba i, najviše jednom na sat, obavijest o grešci na stranici (adresa iz Podešavanja);
 - kupac: potvrda narudžbe s linkom na stranicu statusa (ako je ostavio e-mail);
+- kupac: kratka poruka kad narudžbu označite kao „Poslana“ (kurir zove, iznos za plaćanje, link na status);
 - kupac: „Obavijesti me kada bude dostupno": jedan e-mail kad se veličina vrati na stanje (zalihe, spremanje proizvoda, otkazana narudžba ili zamjena).
 
-Bez ključa shop radi normalno, samo se e-mailovi ne šalju. 
+Bez ključa shop radi normalno, samo se e-mailovi ne šalju. **Važno:** Resend s probnom adresom (`onboarding@resend.dev`) dostavlja samo vlasniku naloga; da bi kupci dobijali e-mailove, potvrdite svoju domenu u Resendu i postavite `RESEND_FROM`. Dok to nije podešeno, admin Pregled to javlja pod „Treba podesiti“. 
 
 **Adrese za Google.** Kategorije su na `/farmerke`, `/pantalone`, `/kaisevi`, a svaki brend ima svoju stranicu `/brend/<id>`; stari linkovi `/katalog?kategorija=…` trajno vode na nove (308). Slika za dijeljenje linka (Facebook, Viber) je `public/og.png`.
 

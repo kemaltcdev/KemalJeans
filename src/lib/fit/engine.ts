@@ -170,7 +170,7 @@ type Scored = {
   flags: string[];
 };
 
-function scoreSizes(product: Product, body: BodyEstimate, pref: FitPreference): Scored[] {
+function scoreSizes(product: FitProduct, body: BodyEstimate, pref: FitPreference): Scored[] {
   const stretch = product.fabric.stretch;
   const ease = WAIST_EASE[stretch];
   const ideal = ease.ideal + PREF_SHIFT[pref];
@@ -238,7 +238,20 @@ const SOURCE_TEXT: Record<Source, string> = {
   procjena: "procjenu",
 };
 
-export function adviseSize(product: Product, profile: FitProfile, brands: Brand[]): Advice {
+/** What size advice needs from a product: the measured part only (no photos, colours or stock). */
+export type FitProduct = Pick<Product, "id" | "brandId" | "sizeSystem" | "cut" | "fabric" | "measurements" | "lengths">;
+
+export const toFitProduct = (p: Product): FitProduct => ({
+  id: p.id,
+  brandId: p.brandId,
+  sizeSystem: p.sizeSystem,
+  cut: p.cut,
+  fabric: p.fabric,
+  measurements: p.measurements,
+  lengths: p.lengths,
+});
+
+export function adviseSize(product: FitProduct, profile: FitProfile, brands: Brand[]): Advice {
   if (!hasAnyInput(profile)) return { status: "no-profile" };
 
   const body = estimateBody(profile, brands);
@@ -456,7 +469,7 @@ export function adviseSize(product: Product, profile: FitProfile, brands: Brand[
   };
 }
 
-function adviseBelt(product: Product, body: BodyEstimate): Advice {
+function adviseBelt(product: FitProduct, body: BodyEstimate): Advice {
   // Middle hole should sit at the waist measured over trousers (~ +3 cm).
   const target = body.waist!.value + 3;
   const sizes = [...product.measurements].sort((a, b) => a.waist - b.waist);

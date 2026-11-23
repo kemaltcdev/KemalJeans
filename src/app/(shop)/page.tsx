@@ -1,9 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getCatalog } from "@/lib/catalog/repository";
+import { getSettings } from "@/server/settings";
 import type { Cut, Product } from "@/lib/catalog/schema";
 import { CUT_HINT, CUT_LABEL, dec, formatKM, plural } from "@/lib/format";
 import { QuickFit } from "@/components/fit/quick-fit";
+import { toFitProduct } from "@/lib/fit/engine";
 import { ProductCard } from "@/components/catalog/product-card";
 import { DrawOnView } from "@/components/site/draw-on-view";
 import { GarmentDrawing, MeasureGuide } from "@/components/product/garment-drawing";
@@ -20,7 +22,8 @@ const SIZE_WAYS = [
 ] as const;
 
 export default async function HomePage() {
-  const { products, brands } = await getCatalog();
+  const [{ products, brands }, settings] = await Promise.all([getCatalog(), getSettings()]);
+  const photos = settings.homePhotos;
   const brandOf = (id: string) => brands.find((b) => b.id === id)!;
   const byId = (id: string) => products.find((p) => p.id === id);
 
@@ -71,14 +74,22 @@ export default async function HomePage() {
   };
   const jeans = products.filter((p) => p.category === "farmerke" && p.sizeSystem === "WL" && p.measurements.length > 0);
 
-  const hero = pick("kestrel-loop-relaxed");
+  // The caption names the model in the hero photo: the demo pair until the owner sets a photo,
+  // then whichever model the owner picked in Podešavanja (or none).
+  const demoHero = !photos.heroLeft;
+  const hero = demoHero ? pick("kestrel-loop-relaxed") : settings.heroProductId ? measured(byId(settings.heroProductId)) : null;
   const guide = pick("moro-lino-tapered");
 
-  const categories = [
+  const categoriesDemo = [
     { id: "farmerke" as const, href: "/farmerke", label: "Farmerke", src: "/demo/photos/ed-hanger.jpg", w: 1600, h: 2400, alt: "Tamne farmerke ravnog kroja na drvenoj vješalici", pos: "50% 40%" },
     { id: "pantalone" as const, href: "/pantalone", label: "Pantalone", src: "/demo/photos/ed-trousers.jpg", w: 1600, h: 2000, alt: "Muškarac u bijeloj košulji i sivim pantalonama u studiju", pos: "50% 30%" },
     { id: "kaisevi" as const, href: "/kaisevi", label: "Kaiševi", src: "/demo/photos/belt-woven.jpg", w: 1400, h: 1750, alt: "Pleteni kožni kaiševi na bijeloj podlozi", pos: "50% 50%" },
   ];
+  // an uploaded photo replaces the demo one for that category
+  const categories = categoriesDemo.map((c) => {
+    const own = photos[c.id];
+    return own ? { ...c, src: own.src, alt: own.alt, pos: "50% 50%" } : c;
+  });
 
   return (
     <>
@@ -87,23 +98,23 @@ export default async function HomePage() {
         <div className="absolute inset-0 grid md:grid-cols-2">
           <div className="relative">
             <Image
-              src="/demo/photos/ed-seated.jpg"
-              alt="Muškarac u denim jakni i širokim farmerkama sjedi na podu studija"
+              src={photos.heroLeft?.src ?? "/demo/photos/ed-seated.jpg"}
+              alt={photos.heroLeft?.alt ?? "Muškarac u denim jakni i širokim farmerkama sjedi na podu studija"}
               fill
               preload
               quality={85}
               sizes="(min-width: 768px) 50vw, 100vw"
-              className="object-cover object-[50%_35%]"
+              className={photos.heroLeft ? "object-cover" : "object-cover object-[50%_35%]"}
             />
           </div>
           <div className="relative hidden md:block">
             <Image
-              src="/demo/photos/ed-standing.jpg"
-              alt="Muškarac u denim jakni i farmerkama stoji u studiju"
+              src={photos.heroRight?.src ?? "/demo/photos/ed-standing.jpg"}
+              alt={photos.heroRight?.alt ?? "Muškarac u denim jakni i farmerkama stoji u studiju"}
               fill
               quality={85}
               sizes="50vw"
-              className="object-cover object-[50%_30%]"
+              className={photos.heroRight ? "object-cover" : "object-cover object-[50%_30%]"}
             />
           </div>
         </div>
@@ -146,7 +157,7 @@ export default async function HomePage() {
             <span className="block">
               W{hero.m.size} · struk {dec(hero.m.waist)} cm · bedro {dec(hero.m.thigh ?? 0)} cm · nogavica {dec(hero.m.legOpening ?? 0)} cm
             </span>
-            <span className="block text-paper/60">Demo fotografija · Unsplash</span>
+            {demoHero && <span className="block text-paper/60">Demo fotografija · Unsplash</span>}
           </Link>
           )}
         </div>
@@ -278,7 +289,7 @@ export default async function HomePage() {
               Isti broj na etiketi ne znači istu veličinu kod svakog brenda. Upišite struk i odmah vidite koji W Vam treba kod kojeg brenda.
             </p>
             <div className="mt-10">
-              <QuickFit products={jeans} brands={brands} />
+              <QuickFit products={jeans.map(toFitProduct)} brands={brands} />
             </div>
             <p className="mt-6 text-[0.8125rem] text-paper/65">Mjere ostaju samo u Vašem pregledniku.</p>
           </div>

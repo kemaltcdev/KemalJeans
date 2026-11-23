@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { db } from "@/server/db/client";
 import { requireAdmin } from "@/server/auth/current";
 import { readSettings } from "@/server/settings";
+import { loadCatalog } from "@/server/catalog/load";
 import { PageHead } from "@/components/admin/page-head";
 import { SettingsForm } from "@/components/admin/settings-form";
 
@@ -21,9 +22,15 @@ export default function SettingsPage() {
 
 async function Form() {
   await requireAdmin();
+  const [settings, catalog] = await Promise.all([readSettings(db), loadCatalog(db)]);
+  const brandName = (id: string) => catalog.brands.find((b) => b.id === id)?.name ?? "";
+  // models that can be named under the hero photo: measured jeans and trousers
+  const heroChoices = catalog.products
+    .filter((p) => p.sizeSystem === "WL" && p.measurements.length > 0)
+    .map((p) => ({ id: p.id, label: `${brandName(p.brandId)} ${p.name}` }));
   return (
     <div className="mt-8">
-      <SettingsForm initial={await readSettings(db)} />
+      <SettingsForm initial={settings} products={heroChoices} />
     </div>
   );
 }

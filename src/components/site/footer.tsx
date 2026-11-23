@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Wordmark } from "./header";
 import { getSettings } from "@/server/settings";
+import { getCatalog } from "@/lib/catalog/repository";
+import { isShopInfoComplete } from "@/lib/settings/schema";
 
 const COLS = [
   {
@@ -27,7 +29,10 @@ const COLS = [
 ] as const;
 
 export async function Footer() {
-  const settings = await getSettings();
+  const [settings, { products }] = await Promise.all([getSettings(), getCatalog()]);
+  // The demo note disappears by itself once no demo photos are left in the catalog.
+  const demo = products.some((p) => p.images.some((i) => i.demo));
+  const info = settings.shopInfo;
   return (
     <footer className="on-dark selvedge-edge mt-32 bg-ink text-paper">
       <div className="mx-auto grid max-w-[1600px] gap-12 px-4 pt-16 pb-12 md:grid-cols-12 md:px-8">
@@ -66,7 +71,13 @@ export async function Footer() {
       </div>
       <div className="border-t border-paper/15">
         <div className="mx-auto flex max-w-[1600px] flex-col gap-3 px-4 py-6 text-[0.75rem] text-paper/55 md:flex-row md:items-center md:justify-between md:px-8">
-          <p>Demo katalog: brendovi i proizvodi su izmišljeni, fotografije su sa Unsplasha.</p>
+          <p>
+            {demo
+              ? "Demo katalog: brendovi i proizvodi su izmišljeni, fotografije su sa Unsplasha."
+              : isShopInfoComplete(settings)
+                ? `${info.legalName} · JIB ${info.idNumber} · ${info.address}`
+                : "KEMAL JEANS"}
+          </p>
           <ul className="flex gap-6">
             <li>
               <Link href="/uslovi-kupovine" className="inline-block py-1.5 transition-opacity hover:opacity-60">

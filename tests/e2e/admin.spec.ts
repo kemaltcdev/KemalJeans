@@ -287,6 +287,37 @@ test.describe("stock and settings in admin", () => {
     }).toPass({ timeout: 30_000 });
   });
 
+  test("the owner replaces a home page photo in settings and can go back to the demo one", async ({ page }, info) => {
+    test.skip(info.project.name === "mobile", "shared settings: run once");
+    const jpeg = await sharp({ create: { width: 1600, height: 2000, channels: 3, background: "#7a5230" } }).jpeg({ quality: 70 }).toBuffer();
+    await adminLogin(page);
+    await page.goto("/admin/podesavanja");
+    await page.waitForLoadState("networkidle");
+    const slot = page.getByRole("listitem").filter({ hasText: "Kategorija Kaiševi" });
+    await slot.locator('input[type="file"]').setInputFiles({ name: "kaisevi.jpg", mimeType: "image/jpeg", buffer: jpeg });
+    await expect(slot.getByText("Demo", { exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Sačuvaj podešavanja" }).click();
+    await expect(page.getByText("Opišite fotografiju (za slabovide i Google).")).toBeVisible();
+    await slot.getByLabel("Opis fotografije").fill("Smeđi kožni kaiš na bijeloj podlozi");
+    await page.getByRole("button", { name: "Sačuvaj podešavanja" }).click();
+    await expect(page.getByText("Sačuvano. Kupci vide nove podatke pri sljedećem otvaranju stranice.")).toBeVisible();
+
+    await expect(async () => {
+      await page.goto("/");
+      await expect(page.getByRole("img", { name: "Smeđi kožni kaiš na bijeloj podlozi" })).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+
+    await page.goto("/admin/podesavanja");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("listitem").filter({ hasText: "Kategorija Kaiševi" }).getByRole("button", { name: "Vrati demo" }).click();
+    await page.getByRole("button", { name: "Sačuvaj podešavanja" }).click();
+    await expect(page.getByText("Sačuvano. Kupci vide nove podatke pri sljedećem otvaranju stranice.")).toBeVisible();
+    await expect(async () => {
+      await page.goto("/");
+      await expect(page.getByRole("img", { name: "Pleteni kožni kaiševi na bijeloj podlozi" })).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+  });
+
   test("the account page lists this device and refuses a wrong current password", async ({ page }) => {
     await adminLogin(page);
     await page.goto("/admin/racun");

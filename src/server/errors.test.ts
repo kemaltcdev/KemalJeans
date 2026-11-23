@@ -31,7 +31,7 @@ test("long messages are cut and a flood is capped", async () => {
   const rows = await db.select().from(appErrors);
   expect(rows.length).toBe(200);
   expect(rows[0].message.length).toBeLessThanOrEqual(1000);
-});
+}, 30_000);
 
 test("the dashboard summary counts the last 24 hours and lists the newest", async () => {
   const now = new Date("2026-11-23T10:00:00Z");

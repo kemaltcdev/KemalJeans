@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
-import type { Brand, Product } from "@/lib/catalog/schema";
-import { adviseSize } from "@/lib/fit/engine";
+import type { Brand } from "@/lib/catalog/schema";
+import { adviseSize, type FitProduct } from "@/lib/fit/engine";
 import { useFit } from "@/lib/store/fit-profile";
 import { useHydrated } from "@/components/site/hydrate";
 import { IconArrow } from "@/components/icons";
@@ -16,7 +16,7 @@ const MAX = 140;
  * gives you. The number is saved to "Moja mjera", so the catalog and product pages
  * already know it when the shopper follows the link.
  */
-export function QuickFit({ products, brands }: { products: Product[]; brands: Brand[] }) {
+export function QuickFit({ products, brands }: { products: FitProduct[]; brands: Brand[] }) {
   const hydrated = useHydrated();
   const fit = useFit();
   const stored = hydrated ? fit.profile.body?.waist : undefined;

@@ -25,7 +25,8 @@ test("the edit form round-trips without changing anything", async () => {
   const before = (await loadCatalog(db)).products.find((p) => p.id === LINO);
   const input = (await getProductForEdit(db, LINO))!;
   expect(await saveProduct(db, input, { confirmRemovals: false })).toEqual({ ok: true, id: LINO });
-  expect((await loadCatalog(db)).products.find((p) => p.id === LINO)).toEqual(before);
+  // everything the shop shows is unchanged; only the "last edited" stamp moves
+  expect({ ...(await loadCatalog(db)).products.find((p) => p.id === LINO), updatedAt: undefined }).toEqual({ ...before, updatedAt: undefined });
 });
 
 test("adding a size creates a variant for every colour and length, with 0 pieces", async () => {
