@@ -94,6 +94,38 @@ test.describe("orders in admin", () => {
     await expect(page.getByText(/Potvrđena → Otkazana · Komadi su vraćeni na zalihe\./)).toBeVisible();
     await expect(page.getByText("Narudžba je završena; status se više ne mijenja.")).toBeVisible();
   });
+  test("ticked orders move a step together, export to CSV and print as packing slips", async ({ page }, info) => {
+    const phone = info.project.name === "mobile" ? "063 444 551" : "063 444 552";
+    await page.goto("/");
+    await page.evaluate(() => localStorage.clear());
+    await page.goto("/proizvod/remenar-35-konjak?w=90");
+    await page.getByRole("button", { name: "Dodaj u korpu" }).first().click();
+    await page.goto("/narudzba");
+    await page.getByLabel("Ime i prezime").fill("Paket Test");
+    await page.getByLabel("Broj telefona").fill(phone);
+    await page.getByLabel("Ulica i broj").fill("Maršala Tita 9");
+    await page.getByLabel("Grad").fill("Zenica");
+    await page.getByLabel("Poštanski broj").fill("72000");
+    await page.getByRole("button", { name: "Potvrdi narudžbu" }).click();
+    const number = (await page.getByText(/Broj narudžbe: KJ-\d+/).textContent())!.match(/KJ-\d+/)![0];
+
+    await adminLogin(page);
+    await page.goto(`/admin/narudzbe?q=${encodeURIComponent(phone)}`);
+    await page.getByLabel(`Označi ${number}`).check();
+    await page.getByLabel("Novi status za označene").selectOption("potvrdjena");
+    await page.getByRole("button", { name: "Primijeni" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Promijenjeno: 1." })).toBeVisible();
+    await expect(page.getByRole("link").filter({ hasText: number })).toContainText("Potvrđena");
+
+    const csv = await (await page.request.get("/admin/narudzbe/izvoz?status=potvrdjena")).text();
+    expect(csv).toContain("Broj;Datum;Status;Kupac");
+    expect(csv).toContain(`${number};`);
+
+    const id = await page.getByLabel(`Označi ${number}`).getAttribute("value");
+    await page.goto(`/admin/otpremnice?ids=${id}`);
+    await expect(page.getByText("Naplata pouzećem")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Naljepnica za paket" })).toContainText("72000 Zenica");
+  });
 });
 
 test.describe("products in admin", () => {
