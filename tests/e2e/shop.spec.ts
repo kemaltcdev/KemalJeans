@@ -144,6 +144,20 @@ test.describe("states that can break a purchase", () => {
     await expect(page.getByText("Boja").locator("..").getByText("Tamno plava")).toBeVisible();
   });
 
+  test("a sold-out size takes a real 'tell me when it is back' request", async ({ page }, info) => {
+    await fresh(page);
+    await page.goto("/proizvod/moro-lino-tapered?w=32&l=32");
+    await page.getByRole("button", { name: "Obavijesti me kada bude dostupno" }).click();
+    const field = page.getByLabel(/E-mail za obavijest/);
+    await field.fill("nije-email");
+    await page.getByRole("button", { name: "Javite mi" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "ispravnu e-mail" })).toBeVisible();
+    await field.fill(`kupac-${info.project.name}@example.com`);
+    await page.getByRole("button", { name: "Javite mi" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Poruku šaljemo samo jednom" })).toBeVisible();
+    await expect(page.getByText("(demo)")).toHaveCount(0);
+  });
+
   test("changing size in the cart to a sold-out one blocks checkout until fixed", async ({ page }) => {
     await fresh(page);
     await page.goto("/proizvod/moro-lino-tapered?boja=tamno-plava&w=33&l=32");
@@ -197,6 +211,12 @@ test.describe("states that can break a purchase", () => {
     await expect(page.getByRole("heading", { name: "Hvala na narudžbi" })).toBeVisible();
     await expect(page.getByText(/Broj narudžbe: KJ-\d+/)).toBeVisible();
     await expect(page.getByText(/Ako veličina ne odgovara: zamjena veličine u roku od 14 dana/)).toBeVisible();
+    // a lasting record of the order, readable without an account
+    await page.getByRole("link", { name: "Pratite status narudžbe" }).click();
+    await expect(page).toHaveURL(/\/narudzba\/status\/[0-9a-f]{64}$/);
+    await expect(page.getByRole("heading", { name: /Narudžba KJ-\d+/ })).toBeVisible();
+    await expect(page.getByText("Stanje: Nova")).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: "Remenar Kaiš 35 mm" }).filter({ hasText: "Konjak" })).toBeVisible();
   });
 });
 

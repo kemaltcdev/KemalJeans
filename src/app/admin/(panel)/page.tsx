@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { db } from "@/server/db/client";
 import { requireAdmin } from "@/server/auth/current";
 import { dashboard } from "@/server/admin/dashboard";
+import { listWaiting } from "@/server/stock-alerts";
+import { errorSummary } from "@/server/errors";
 import { formatKM, sizeLabel } from "@/lib/format";
 import { formatOrderTime } from "@/lib/admin/order-status";
 import { StatusBadge } from "@/components/admin/status-badge";
@@ -27,7 +29,7 @@ export default function AdminHome() {
 async function Dashboard() {
   await requireAdmin();
   const now = new Date();
-  const d = await dashboard(db, now);
+  const [d, waiting, errors] = await Promise.all([dashboard(db, now), listWaiting(db, 10), errorSummary(db, now)]);
 
   const stats = [
     { label: "Nove narudžbe", value: String(d.newOrders), href: "/admin/narudzbe?status=nova", attention: d.newOrders > 0 },
@@ -104,6 +106,46 @@ async function Dashboard() {
           )}
         </section>
 
+        <div className="grid content-start gap-12">
+        {errors.last24h > 0 && (
+          <section aria-labelledby="greske" className="border border-red/40 p-4">
+            <h2 id="greske" className="flex items-center gap-2 text-[1.125rem] font-medium">
+              <span aria-hidden="true" className="block size-1.5 bg-red" />
+              Greške na stranici: {errors.last24h} u zadnja 24 sata
+            </h2>
+            <p className="mt-1 text-[0.8125rem] text-ink-3">Kupci su na ovim adresama vidjeli poruku o grešci. Ako se ponavlja, javite programeru i pošaljite ovu listu.</p>
+            <ul className="mt-3 grid gap-2">
+              {errors.recent.map((e) => (
+                <li key={e.id} className="num text-[0.8125rem]">
+                  <span className="text-ink-3">{formatOrderTime(e.at, now)}</span> · {e.path ?? "?"} · <span className="text-ink-2">{e.message.slice(0, 140)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {waiting.length > 0 && (
+          <section aria-labelledby="cekaju">
+            <div className="flex items-end justify-between gap-4 border-b border-ink pb-3">
+              <h2 id="cekaju" className="text-[1.125rem] font-medium">
+                Kupci čekaju
+              </h2>
+              <span className="text-[0.8125rem] text-ink-3">traže obavijest kad stigne</span>
+            </div>
+            <ul>
+              {waiting.map((w) => (
+                <li key={`${w.productId}|${w.colorId}|${w.size}|${w.length ?? ""}`} className="border-b border-rule">
+                  <Link href={`/admin/proizvodi/${w.productId}` as never} className="flex items-center justify-between gap-4 px-1 py-3 transition-colors hover:bg-stone">
+                    <span className="min-w-0 truncate text-[0.9375rem]">{w.label}</span>
+                    <span className="num shrink-0 text-[0.875rem]">
+                      {w.waiting} {w.waiting === 1 ? "kupac" : "kupaca"}
+                      {w.stock > 0 && <span className="block text-[0.75rem] text-ok">na stanju, šaljemo</span>}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <section aria-labelledby="zalihe-malo">
           <div className="flex items-end justify-between gap-4 border-b border-ink pb-3">
             <h2 id="zalihe-malo" className="text-[1.125rem] font-medium">
@@ -140,6 +182,7 @@ async function Dashboard() {
             </ul>
           )}
         </section>
+        </div>
       </div>
     </div>
   );

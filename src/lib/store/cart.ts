@@ -20,6 +20,8 @@ export type CartLine = {
 
 export type PlacedOrder = {
   number: string;
+  /** Secret part of the customer's status link (/narudzba/status/<token>). */
+  token?: string;
   placedAt: string;
   lines: CartLine[];
   subtotal: number;

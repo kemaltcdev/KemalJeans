@@ -12,6 +12,9 @@ const env = {
   ...process.env,
   DATABASE_URL: process.env.DATABASE_URL_TEST,
   ADMIN_LOGIN_PATH: process.env.E2E_ADMIN_PATH ?? "/ulaz-e2e-test",
+  // every test order comes from this machine
+  ORDER_LIMIT_PER_IP: "1000",
+  ORDER_LIMIT_OPEN_PER_PHONE: "1000",
   NEXT_DIST_DIR: ".next-e2e",
   NEXT_PUBLIC_SITE_URL: `http://localhost:${port}`,
   RESEND_API_KEY: "",

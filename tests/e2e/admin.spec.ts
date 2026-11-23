@@ -135,6 +135,21 @@ test.describe("products in admin", () => {
   });
 });
 
+test.describe("waiting shoppers", () => {
+  test("a 'tell me' request on a sold-out size shows on the dashboard", async ({ page }, info) => {
+    await page.goto("/proizvod/moro-lino-tapered?w=32&l=32");
+    await page.getByRole("button", { name: "Obavijesti me kada bude dostupno" }).click();
+    await page.getByLabel(/E-mail za obavijest/).fill(`ceka-${info.project.name}@example.com`);
+    await page.getByRole("button", { name: "Javite mi" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Poruku šaljemo samo jednom" })).toBeVisible();
+
+    await adminLogin(page);
+    const waiting = page.getByRole("region", { name: "Kupci čekaju" });
+    await expect(waiting).toBeVisible();
+    await expect(waiting.getByText(/Moro Denim Lino, .*W32 L32/)).toBeVisible();
+  });
+});
+
 test.describe("photos in admin", () => {
   test("an uploaded photo is resized to WebP, listed in the editor and served", async ({ page }, info) => {
     const slug = info.project.name === "mobile" ? "lenz-classic-regular" : "ostra-model-47-straight";

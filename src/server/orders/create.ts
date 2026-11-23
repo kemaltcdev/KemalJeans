@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { CheckoutSchema } from "@/lib/checkout/schema";
 import type { CartLine, PlacedOrder } from "@/lib/store/cart";
@@ -21,11 +21,39 @@ export type OrderLineInput = {
 };
 
 export type CreateOrderResult =
-  | { ok: true; order: PlacedOrder }
+  | { ok: true; order: PlacedOrder; /** False when this key was already placed (a retry). */ fresh: boolean }
   | { ok: false; reason: "stock"; issues: { lineId: string; available: number }[] }
   | { ok: false; reason: "price"; changes: { lineId: string; unitPrice: number }[] }
   | { ok: false; reason: "shipping"; shippingKM: number }
-  | { ok: false; reason: "empty" };
+  | { ok: false; reason: "empty" }
+  | { ok: false; reason: "limit" };
+
+/** Soft limits against fake cash-on-delivery orders that would lock stock. */
+export const ORDER_LIMITS = {
+  get perIpPerHour() {
+    return Number(process.env.ORDER_LIMIT_PER_IP) || 5;
+  },
+  get openPerPhone() {
+    return Number(process.env.ORDER_LIMIT_OPEN_PER_PHONE) || 3;
+  },
+};
+
+const digitsCore = (phone: string) => phone.replace(/\D/g, "").replace(/^(00387|387|0)/, "");
+const phoneCoreSql = sql`regexp_replace(regexp_replace(${orders.phone}, '\\D', '', 'g'), '^(00387|387|0)', '')`;
+
+async function overLimit(db: DbOrTx, input: { clientIp?: string; phone: string }): Promise<boolean> {
+  const hourAgo = new Date(Date.now() - 60 * 60 * 1000);
+  if (input.clientIp) {
+    const [r] = await db.select({ n: count() }).from(orders).where(and(eq(orders.clientIp, input.clientIp), gt(orders.createdAt, hourAgo)));
+    if (r.n >= ORDER_LIMITS.perIpPerHour) return true;
+  }
+  const core = digitsCore(input.phone);
+  if (core.length >= 6) {
+    const [r] = await db.select({ n: count() }).from(orders).where(and(eq(orders.status, "nova"), sql`${phoneCoreSql} = ${core}`));
+    if (r.n >= ORDER_LIMITS.openPerPhone) return true;
+  }
+  return false;
+}
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const cartLineId = (l: { productId: string | null; colorId: string; size: string; length: string | null }) =>
@@ -41,13 +69,22 @@ class DuplicateKey extends Error {}
  */
 export async function createOrder(
   db: DB,
-  input: { idempotencyKey: string; customer: CheckoutData; lines: OrderLineInput[]; /** Delivery price the shopper saw; checked like item prices. */ shippingKM?: number },
+  input: {
+    idempotencyKey: string;
+    customer: CheckoutData;
+    lines: OrderLineInput[];
+    /** Delivery price the shopper saw; checked like item prices. */
+    shippingKM?: number;
+    /** Where the order came from; used only for the spam limit. */
+    clientIp?: string;
+  },
 ): Promise<CreateOrderResult> {
   const lines = input.lines.filter((l) => l.qty > 0);
   if (lines.length === 0) return { ok: false, reason: "empty" };
 
   const existing = await findByKey(db, input.idempotencyKey);
-  if (existing) return { ok: true, order: existing };
+  if (existing) return { ok: true, order: existing, fresh: false };
+  if (await overLimit(db, { clientIp: input.clientIp, phone: input.customer.phone })) return { ok: false, reason: "limit" };
 
   try {
     return await db.transaction(async (tx) => {
@@ -112,6 +149,7 @@ export async function createOrder(
           city: c.city,
           postal: c.postal,
           note: c.note || null,
+          clientIp: input.clientIp?.slice(0, 64) ?? null,
           subtotal,
           shipping,
           total: round2(subtotal + shipping),
@@ -145,12 +183,12 @@ export async function createOrder(
       }
       await tx.insert(orderEvents).values({ orderId: order.id, type: "status", toStatus: "nova" });
 
-      return { ok: true as const, order: await toPlacedOrder(tx, order) };
+      return { ok: true as const, order: await toPlacedOrder(tx, order), fresh: true };
     });
   } catch (e) {
     if (e instanceof DuplicateKey) {
       const again = await findByKey(db, input.idempotencyKey);
-      if (again) return { ok: true, order: again };
+      if (again) return { ok: true, order: again, fresh: false };
     }
     throw e;
   }
@@ -175,6 +213,7 @@ export async function toPlacedOrder(db: DbOrTx, order: typeof orders.$inferSelec
   }));
   return {
     number: `KJ-${order.number}`,
+    token: order.publicToken,
     placedAt: order.createdAt.toISOString(),
     lines,
     subtotal: order.subtotal,

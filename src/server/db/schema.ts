@@ -184,10 +184,17 @@ export const orders = pgTable(
     shipping: money("shipping").notNull(),
     total: money("total").notNull(),
     adminNote: text("admin_note"),
+    /** Unguessable link for the customer's order status page (e-mail, confirmation). */
+    publicToken: text("public_token")
+      .notNull()
+      .unique()
+      .default(sql`replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')`),
+    /** Address the order came from; only for limiting order spam. */
+    clientIp: text("client_ip"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("orders_status_idx").on(t.status), index("orders_created_idx").on(t.createdAt)],
+  (t) => [index("orders_status_idx").on(t.status), index("orders_created_idx").on(t.createdAt), index("orders_ip_idx").on(t.clientIp, t.createdAt)],
 );
 
 export const orderLines = pgTable("order_lines", {
@@ -286,4 +293,41 @@ export const loginAttempts = pgTable(
     at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("login_attempts_at_idx").on(t.at)],
+);
+
+/** "Obavijesti me": a shopper waiting for a sold-out size. Notified once, when stock returns. */
+export const stockAlerts = pgTable(
+  "stock_alerts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    productId: text("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    colorId: text("color_id").notNull(),
+    size: text("size").notNull(),
+    length: text("length"),
+    email: text("email").notNull(),
+    createdAt: createdAt(),
+    notifiedAt: timestamp("notified_at", { withTimezone: true }),
+  },
+  (t) => [
+    unique("stock_alerts_unique").on(t.productId, t.colorId, t.size, t.length, t.email).nullsNotDistinct(),
+    index("stock_alerts_pending_idx").on(t.productId, t.notifiedAt),
+  ],
+);
+
+/** Server errors, so the owner sees in admin that something broke (no external service needed). */
+export const appErrors = pgTable(
+  "app_errors",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    path: text("path"),
+    message: text("message").notNull(),
+    digest: text("digest"),
+    kind: text("kind").notNull(),
+    /** The owner was e-mailed about this one (at most one e-mail an hour). */
+    emailed: boolean("emailed").notNull().default(false),
+  },
+  (t) => [index("app_errors_at_idx").on(t.at)],
 );

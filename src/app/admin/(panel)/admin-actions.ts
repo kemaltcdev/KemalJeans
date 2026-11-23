@@ -8,6 +8,7 @@ import { productErrors } from "@/lib/admin/product-input";
 import { db } from "@/server/db/client";
 import { requireAdmin } from "@/server/auth/current";
 import { adminCookie } from "@/server/auth/cookie";
+import { notifyRestockedAfterResponse } from "@/server/restock";
 import { CATALOG_TAG, SETTINGS_TAG } from "@/server/cache-tags";
 import { setStock } from "@/server/admin/stock";
 import { deleteBrand, saveBrand } from "@/server/admin/brands";
@@ -20,6 +21,7 @@ export async function setStockAction(updates: { sku: string; stock: number }[]) 
   const r = await setStock(db, updates);
   if (r.ok) {
     revalidateTag(CATALOG_TAG, "max");
+    notifyRestockedAfterResponse();
     refresh();
   }
   return r;

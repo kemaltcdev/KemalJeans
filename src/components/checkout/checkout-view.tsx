@@ -77,7 +77,7 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
   const blur = (k: CheckoutField) => setTouched((t) => ({ ...t, [k]: true }));
   const errorList = ORDER.filter((k) => errors[k]);
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setSubmitted(true);
     const parsed = CheckoutSchema.safeParse(values);
@@ -99,6 +99,7 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
         customer: values,
         lines: lines.map((l) => ({ lineId: l.id, productId: l.productId, colorId: l.colorId, size: l.size, length: l.length, qty: l.qty, unitPrice: l.unitPrice })),
         shippingKM: shipping,
+        trap: String(new FormData(e.currentTarget).get("website") ?? ""),
       });
     } catch {
       show("Narudžba nije poslana zbog greške u vezi. Provjerite internet i pokušajte ponovo; narudžba neće biti poslana dvaput.");
@@ -118,6 +119,8 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
     } else if (result.reason === "stock") {
       router.refresh();
       show("Neki artikli više nisu dostupni u traženoj količini.", true);
+    } else if (result.reason === "limit") {
+      show(`Sa ovog broja ili uređaja već imamo nekoliko narudžbi koje čekaju potvrdu. Nazovite nas na ${settings.shopInfo.phone} i primit ćemo narudžbu telefonom.`);
     } else if (result.reason === "invalid") {
       setSending(false);
       requestAnimationFrame(() => summaryRef.current?.focus());
@@ -134,6 +137,13 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
       <h1 className="seam display t-page mt-4 border-b border-ink pb-6">Narudžba</h1>
 
       <form noValidate onSubmit={submit} className="mt-10 grid gap-12 lg:grid-cols-12 lg:gap-16">
+        {/* Bots fill every field; people never see this one. */}
+        <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+          <label>
+            Web stranica
+            <input type="text" name="website" tabIndex={-1} autoComplete="off" defaultValue="" />
+          </label>
+        </div>
         <div className="lg:col-span-7">
           {serverMsg && (
             <div ref={serverRef} tabIndex={-1} role="alert" className="mb-10 border border-red/40 bg-stone p-5 text-[0.9375rem] outline-none">

@@ -13,6 +13,8 @@ export function testDb(): DB {
 }
 
 const TABLES = [
+  "app_errors",
+  "stock_alerts",
   "login_attempts",
   "admin_sessions",
   "admin_users",

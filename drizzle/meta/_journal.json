@@ -8,6 +8,20 @@
       "when": 1795285538171,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795394786644,
+      "tag": "0001_alerts_errors_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795395252546,
+      "tag": "0002_app_errors_emailed",
+      "breakpoints": true
     }
   ]
 }

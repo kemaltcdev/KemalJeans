@@ -1,0 +1,1 @@
+ALTER TABLE "app_errors" ADD COLUMN "emailed" boolean DEFAULT false NOT NULL;

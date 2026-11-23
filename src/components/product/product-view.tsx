@@ -20,6 +20,7 @@ import { GarmentDrawing } from "./garment-drawing";
 import { midSize } from "./product-visual";
 import { MeasureTable } from "./measure-table";
 import { CompareDrawing } from "./compare-drawing";
+import { StockAlert } from "./stock-alert";
 
 export function ProductView({
   product,
@@ -51,7 +52,6 @@ export function ProductView({
   const [size, setSize] = useState<string | null>(sp.get("w"));
   const [length, setLength] = useState<string | null>(isWL ? sp.get("l") : null);
   const [sizeError, setSizeError] = useState<string | null>(null);
-  const [notified, setNotified] = useState(false);
 
   useEffect(() => {
     const next = new URLSearchParams(sp.toString());
@@ -535,15 +535,14 @@ export function ProductView({
 
             <div className="mt-5">
               {selectedStock === 0 ? (
-                <button type="button" className="btn btn-line w-full" onClick={() => setNotified(true)} disabled={notified}>
-                  {notified ? (
-                    <>
-                      <IconCheck size={16} /> Obavijestit ćemo Vas (demo)
-                    </>
-                  ) : (
-                    "Obavijesti me kada bude dostupno"
-                  )}
-                </button>
+                <StockAlert
+                  key={`${colorId}|${size}|${length ?? ""}`}
+                  productId={product.id}
+                  colorId={colorId}
+                  size={size!}
+                  length={isWL ? length : null}
+                  sizeText={sizeLabel(size!, length ?? undefined, product.sizeSystem)}
+                />
               ) : (
                 <button ref={addBtn} type="button" className="btn btn-red w-full" onClick={add}>
                   Dodaj u korpu

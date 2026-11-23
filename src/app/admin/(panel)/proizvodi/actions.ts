@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { ProductInputRaw } from "@/lib/admin/product-input";
 import { db } from "@/server/db/client";
 import { requireAdmin } from "@/server/auth/current";
+import { notifyRestockedAfterResponse } from "@/server/restock";
 import { CATALOG_TAG } from "@/server/cache-tags";
 import { removeProduct, saveProduct, type SaveResult } from "@/server/admin/products";
 import { randomUUID } from "node:crypto";
@@ -21,6 +22,7 @@ export async function saveProductAction(input: ProductInputRaw, confirmRemovals:
   const result = await saveProduct(db, input, { confirmRemovals: confirmRemovals === true });
   if (result.ok) {
     revalidateTag(CATALOG_TAG, "max");
+    notifyRestockedAfterResponse();
     refresh();
   }
   return result;

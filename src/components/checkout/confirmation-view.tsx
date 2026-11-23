@@ -49,6 +49,14 @@ export function ConfirmationView({ products, brands }: { products: Product[]; br
     <div className="mx-auto max-w-[720px] px-4 pt-14 md:pt-24">
       <h1 className="display t-page">Hvala na narudžbi</h1>
       <p className="num mt-3 text-[0.9375rem] text-ink-2">Broj narudžbe: {order.number}</p>
+      {order.token && (
+        <p className="mt-3 max-w-[56ch] text-[0.9375rem] text-ink-2">
+          <Link href={`/narudzba/status/${order.token}` as never} className="link text-ink">
+            Pratite status narudžbe
+          </Link>
+          {order.customer.email ? " (link smo poslali i na Vaš e-mail)" : ". Sačuvajte ovaj link, s njim uvijek vidite gdje je Vaša narudžba."}
+        </p>
+      )}
       <p className="mt-6 max-w-[56ch] text-ink-2">
         Kurir će Vas kontaktirati na broj {order.customer.phone} prije dostave na adresu {order.customer.address}, {order.customer.postal} {order.customer.city}. Iznos plaćate prilikom preuzimanja.
       </p>

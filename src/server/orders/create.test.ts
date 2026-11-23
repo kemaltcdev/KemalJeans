@@ -130,3 +130,49 @@ test("a shipping price that changed since the page was loaded is reported, nothi
   const ok = await createOrder(db, { idempotencyKey: randomUUID(), customer, lines: [line(...AKSEL, 1, 139)], shippingKM: 10 });
   expect(ok.ok && ok.order.shipping).toBe(10);
 });
+
+const plenty = () => db.update(variants).set({ stock: 50 }).where(and(eq(variants.productId, AKSEL[0]), eq(variants.colorId, AKSEL[1]), eq(variants.size, AKSEL[2]), eq(variants.length, AKSEL[3])));
+
+test("one address cannot place more than 5 orders an hour; a retry of a placed order still succeeds", async () => {
+  await plenty();
+  const placed: string[] = [];
+  for (let i = 0; i < 5; i++) {
+    const key = randomUUID();
+    const r = await createOrder(db, { idempotencyKey: key, customer: { ...customer, phone: `061 000 00${i}` }, lines: [line(...AKSEL, 1, 139)], clientIp: "9.9.9.9" });
+    expect(r.ok).toBe(true);
+    placed.push(key);
+  }
+  const blocked = await createOrder(db, { idempotencyKey: randomUUID(), customer: { ...customer, phone: "061 999 999" }, lines: [line(...AKSEL, 1, 139)], clientIp: "9.9.9.9" });
+  expect(blocked).toEqual({ ok: false, reason: "limit" });
+  // the same order sent again (lost response) is not blocked
+  expect((await createOrder(db, { idempotencyKey: placed[0], customer, lines: [line(...AKSEL, 1, 139)], clientIp: "9.9.9.9" })).ok).toBe(true);
+  // another address is unaffected
+  expect((await createOrder(db, { idempotencyKey: randomUUID(), customer: { ...customer, phone: "062 111 222" }, lines: [line(...AKSEL, 1, 139)], clientIp: "8.8.8.8" })).ok).toBe(true);
+});
+
+test("one phone number cannot hold more than 3 unconfirmed orders", async () => {
+  await plenty();
+  for (let i = 0; i < 3; i++) {
+    const r = await createOrder(db, { idempotencyKey: randomUUID(), customer: { ...customer, phone: "+387 61 234 567" }, lines: [line(...AKSEL, 1, 139)], clientIp: `7.7.7.${i}` });
+    expect(r.ok).toBe(true);
+  }
+  // same number written differently
+  const blocked = await createOrder(db, { idempotencyKey: randomUUID(), customer: { ...customer, phone: "061/234-567" }, lines: [line(...AKSEL, 1, 139)], clientIp: "7.7.7.9" });
+  expect(blocked).toEqual({ ok: false, reason: "limit" });
+});
+
+test("a placed order carries an unguessable status token", async () => {
+  const r = await createOrder(db, { idempotencyKey: randomUUID(), customer, lines: [line(...AKSEL, 1, 139)] });
+  if (!r.ok) throw new Error("order");
+  expect(r.order.token).toMatch(/^[0-9a-f]{64}$/);
+});
+
+test("only the first placement of an order is marked new (so e-mails go out once)", async () => {
+  const key = randomUUID();
+  const first = await createOrder(db, { idempotencyKey: key, customer, lines: [line(...AKSEL, 1, 139)] });
+  const again = await createOrder(db, { idempotencyKey: key, customer, lines: [line(...AKSEL, 1, 139)] });
+  if (!first.ok || !again.ok) throw new Error("order");
+  expect(first.fresh).toBe(true);
+  expect(again.fresh).toBe(false);
+  expect(again.order.number).toBe(first.order.number);
+});

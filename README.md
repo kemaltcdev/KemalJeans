@@ -42,7 +42,14 @@ npm run test:e2e               # Playwright: produkcijski build na test bazi, sh
 | Podešavanja | dostava, zamjena veličine, podaci o firmi i kontakt, e-mail za obavijesti |
 | Račun | promjena lozinke, prijavljeni uređaji, odjava svuda |
 
-Narudžba iz shopa ide kroz server: cijena i zalihe se uvijek čitaju iz baze, zadnji komad se ne može prodati dvaput, a dupli klik ne pravi duplu narudžbu. Ako su postavljeni `RESEND_API_KEY` i e-mail u Podešavanjima, za svaku novu narudžbu stiže e-mail.
+Narudžba iz shopa ide kroz server: cijena i zalihe se uvijek čitaju iz baze, zadnji komad se ne može prodati dvaput, a dupli klik ne pravi duplu narudžbu. Jedna adresa može poslati najviše 5 narudžbi na sat, a jedan broj telefona imati najviše 3 nepotvrđene (`ORDER_LIMIT_PER_IP`, `ORDER_LIMIT_OPEN_PER_PHONE`); kupac tada dobija poruku da nazove.
+
+**E-mail** (potreban `RESEND_API_KEY`, besplatni Resend plan je dovoljan za početak):
+- vlasnik: svaka nova narudžba i, najviše jednom na sat, obavijest o grešci na stranici (adresa iz Podešavanja);
+- kupac: potvrda narudžbe s linkom na stranicu statusa (ako je ostavio e-mail);
+- kupac: „Obavijesti me kada bude dostupno": jedan e-mail kad se veličina vrati na stanje (zalihe, spremanje proizvoda, otkazana narudžba ili zamjena).
+
+Bez ključa shop radi normalno, samo se e-mailovi ne šalju. Na Pregledu se uvijek vide greške iz zadnja 24 sata i lista „Kupci čekaju".
 
 ## Produkcija (Docker)
 
@@ -64,11 +71,25 @@ Na serveru s Dockerom:
 
 Build čita katalog iz baze, zato baza mora raditi prije koraka 4. Migracije se primjenjuju i pri svakom startu shopa. Fotografije su u Docker volumenu `kj_uploads` (ili na S3 ako je podešen).
 
+**Sigurnosne kopije.** Servis `backup` (pokreće se u koraku 4) svaki dan sprema bazu (`baza_DATUM.dump`) i fotografije (`slike_DATUM.tar.gz`) u folder `backups/` na serveru i čuva zadnjih 14 dana (`BACKUP_KEEP_DAYS`). Kopija na istom serveru ne štiti od kvara servera: folder `backups/` redovno kopirajte i van njega (npr. `rclone` na Google Drive/R2 ili kopija hosting provajdera).
+
+Ručna kopija odmah: `docker compose --env-file .env.production --profile prod run --rm backup /scripts/backup.sh --once`
+
+Vraćanje (briše trenutne podatke i vraća one iz kopije):
+```
+docker compose --env-file .env.production --profile prod stop app
+docker compose --env-file .env.production --profile prod run --rm backup /scripts/restore.sh /backups/baza_2026-11-23_0300.dump
+docker compose --env-file .env.production --profile prod start app
+```
+Fotografije: `docker run --rm -v kjeans_kj_uploads:/u -v ./backups:/b alpine tar -xzf /b/slike_DATUM.tar.gz -C /u`.
+
+**Je li shop živ.** `https://vasa-domena.ba/api/health` vraća 200 kad shop radi i vidi bazu (503 kad ne vidi). Docker ga koristi za healthcheck; besplatni monitor (npr. UptimeRobot) na tu adresu javlja kad shop padne.
+
 ## Tech stack i zašto
 
 | Odluka | Korist za ovaj shop |
 |---|---|
-| **Next.js 16.4 (App Router, Cache Components, Server Actions, Turbopack)** | Katalog se kešira i osvježava čim admin nešto promijeni (`updateTag`), pa je shop brz, a izmjene vidljive odmah. Admin i narudžbe rade kroz Server Actions, bez posebnog API-ja. |
+| **Next.js 16.4 (App Router, Cache Components, Server Actions, Turbopack)** | Katalog se kešira i osvježava nakon izmjene u adminu (pri sljedećem otvaranju stranice), pa je shop brz; cijenu, zalihe i dostavu server uvijek provjerava pri narudžbi. Admin i narudžbe rade kroz Server Actions, bez posebnog API-ja. |
 | **React 19.3 `<ViewTransition>`** | Fotografija iz kataloga se „pretopi“ u veliku fotografiju proizvoda, bez dodatne biblioteke za animacije. |
 | **`next/image` (AVIF/WebP, responsive `sizes`, `preload` za LCP)** | Telefon preuzima sliku tačno one veličine koja mu treba, a hero i prva fotografija proizvoda učitavaju se prioritetno. |
 | **Tailwind CSS 4.3** (tokeni u `@theme`) | Jedan dizajn sistem: boje, staklo (frosted glass), kvadratni oblici. Mali CSS, bez runtime troška. |
