@@ -467,9 +467,10 @@
   content: "";
   position: absolute;
   right: 0;
-  bottom: -4px;
-  width: clamp(40px, 6vw, 96px);
-  height: 1px;
+  /* sits on the ink rule and thickens it: one strong line with a red end */
+  bottom: -2px;
+  width: clamp(56px, 7vw, 112px);
+  height: 3px;
   background: var(--color-red);
   transform-origin: right center;
 }
@@ -492,4 +493,38 @@
   .seam::after {
     animation: none;
   }
+}
+
+/*
+ * Measurement lines draw once when their block enters the view (see DrawOnView).
+ * `.draw-x` runs left to right, `.draw-from-start` grows from the line's start point,
+ * `.draw-label` fades in after the lines. --i staggers siblings.
+ */
+.draw-x,
+.draw-from-start,
+.draw-label {
+  transition:
+    transform 1000ms var(--ease-out-expo),
+    opacity 600ms var(--ease-out-expo);
+  transition-delay: calc(var(--i, 0) * 140ms);
+}
+.draw-x {
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+.draw-from-start {
+  transform-box: fill-box;
+  transform-origin: right top;
+}
+[data-draw="armed"] .draw-x {
+  transform: scaleX(0);
+}
+[data-draw="armed"] .draw-from-start {
+  transform: scale(0);
+}
+[data-draw="armed"] .draw-label {
+  opacity: 0;
+}
+.draw-label {
+  transition-delay: calc(var(--i, 0) * 140ms + 500ms);
 }

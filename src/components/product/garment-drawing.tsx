@@ -459,7 +459,20 @@ function BodyMark({ cx, y, half, label }: { cx: number; y: number; half: number;
  * Where to measure: a jean flat with the three body measurements marked
  * (waist, seat, inside leg). Used by the size guide and the home close.
  */
-export function MeasureGuide({ m, inseam, className = "" }: { m: SizeMeasurements; inseam: number; className?: string }) {
+export function MeasureGuide({
+  m,
+  inseam,
+  className = "",
+  tone = "light",
+}: {
+  m: SizeMeasurements;
+  inseam: number;
+  className?: string;
+  /** "dark": drawn in paper on an ink ground; the red marks use the brighter red. */
+  tone?: "light" | "dark";
+}) {
+  const dark = tone === "dark";
+  const red = dark ? "var(--color-red-bright)" : "var(--color-red)";
   const g = geometry(m, inseam);
   const width = 80;
   const top = 6;
@@ -472,21 +485,29 @@ export function MeasureGuide({ m, inseam, className = "" }: { m: SizeMeasurement
   ];
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className={className} role="img" aria-label="Gdje se mjeri: 1 struk, 2 bokovi, 3 unutrašnja dužina noge">
-      <path d={o.d} fill="rgb(255 255 255 / 0.7)" stroke="var(--color-ink)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-      <JeanDetails g={g} o={o} cx={cx} top={top} />
-      <g className="flat-hair" stroke="var(--color-red)" strokeWidth={1.2} strokeDasharray="3 3" fill="none">
-        {marks.map((mk) => (
-          <line key={mk.n} x1={cx - o.hipX - 3} x2={cx + o.hipX + 3} y1={mk.y} y2={mk.y} />
+      <path
+        d={o.d}
+        fill={dark ? "none" : "rgb(255 255 255 / 0.7)"}
+        stroke={dark ? "rgb(255 255 255 / 0.85)" : "var(--color-ink)"}
+        strokeWidth={1}
+        vectorEffect="non-scaling-stroke"
+      />
+      <JeanDetails g={g} o={o} cx={cx} top={top} {...(dark ? { thread: "var(--color-paper)", threadOpacity: 0.35 } : {})} />
+      <g className="flat-hair" stroke={red} strokeWidth={dark ? 1.6 : 1.2} strokeDasharray={dark ? "5 3" : "3 3"} fill="none">
+        {marks.map((mk, i) => (
+          <line key={mk.n} className="draw-x" style={{ "--i": i } as React.CSSProperties} x1={cx - o.hipX - 3} x2={cx + o.hipX + 3} y1={mk.y} y2={mk.y} />
         ))}
-        <line x1={cx - 0.8} y1={o.crotchY + 1} x2={cx - o.a2 + g.L / 2 - 0.6} y2={o.hemY} />
+        <line className="draw-from-start" style={{ "--i": 2 } as React.CSSProperties} x1={cx - 0.8} y1={o.crotchY + 1} x2={cx - o.a2 + g.L / 2 - 0.6} y2={o.hemY} />
       </g>
-      <g fontFamily="var(--font-sans)" fontSize={3} fill="var(--color-red)" fontWeight={500}>
-        {marks.map((mk) => (
-          <text key={`t-${mk.n}`} x={cx + o.hipX + 4.5} y={(mk.y ?? 0) + 1}>
+      <g fontFamily="var(--font-sans)" fontSize={3} fill={dark ? "var(--color-paper)" : "var(--color-red)"} fontWeight={500}>
+        {marks.map((mk, i) => (
+          <text key={`t-${mk.n}`} className="draw-label" style={{ "--i": i } as React.CSSProperties} x={cx + o.hipX + 4.5} y={(mk.y ?? 0) + 1}>
             {mk.n}
           </text>
         ))}
-        <text x={cx - o.a2 + g.L / 2 + 1.5} y={o.crotchY + g.inseam / 2}>3</text>
+        <text className="draw-label" style={{ "--i": 2 } as React.CSSProperties} x={cx - o.a2 + g.L / 2 + 1.5} y={o.crotchY + g.inseam / 2}>
+          3
+        </text>
       </g>
     </svg>
   );
