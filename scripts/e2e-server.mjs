@@ -19,6 +19,9 @@ const env = {
   NEXT_PUBLIC_SITE_URL: `http://localhost:${port}`,
   RESEND_API_KEY: "",
   NODE_ENV: "production",
+  // the e2e admin signs in with a password only; production requires two-step login
+  ADMIN_REQUIRE_2FA: "false",
+  PWNED_PASSWORDS: "off",
 };
 
 function run(cmd, args) {

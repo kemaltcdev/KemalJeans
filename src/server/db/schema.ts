@@ -259,6 +259,39 @@ export const fitReports = pgTable("fit_reports", {
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/**
+ * Phone numbers the shop no longer takes online orders from (fake orders, parcels not
+ * collected). Keyed by the number's digits without +387 / 0, so every way of writing it matches.
+ */
+export const blockedPhones = pgTable("blocked_phones", {
+  phoneCore: text("phone_core").primaryKey(),
+  reason: text("reason").notNull().default(""),
+  orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Admin activity log: who changed what and when (prices, stock, settings, order statuses,
+ * exports, blocks, logins and security settings). Kept so a mistake or an intruder can be
+ * traced; rows are only ever added.
+ */
+export const adminAudit = pgTable(
+  "admin_audit",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    adminId: uuid("admin_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    /** E-mail at the time, so the entry still says who even if the account is gone. */
+    actor: text("actor").notNull().default(""),
+    action: text("action").notNull(),
+    target: text("target").notNull().default(""),
+    details: text("details").notNull().default(""),
+    ip: text("ip"),
+    userAgent: text("user_agent"),
+  },
+  (t) => [index("admin_audit_at_idx").on(t.at), index("admin_audit_admin_idx").on(t.adminId, t.action)],
+);
+
 /* ---------- settings (single row) ---------- */
 export const settings = pgTable(
   "settings",
@@ -279,6 +312,10 @@ export const adminUsers = pgTable("admin_users", {
   role: adminRoleEnum("role").notNull().default("owner"),
   createdAt: createdAt(),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+  /** Base32 secret of the authenticator app; set = two-step login is on. */
+  totpSecret: text("totp_secret"),
+  /** Time step of the last accepted code, so a code is never accepted twice. */
+  totpLastStep: integer("totp_last_step"),
 });
 
 export const adminSessions = pgTable(

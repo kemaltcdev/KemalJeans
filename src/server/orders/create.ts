@@ -1,4 +1,5 @@
 import "server-only";
+import { QTY_LIMITS } from "@/lib/checkout/limits";
 import { and, asc, count, eq, gt, inArray, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { CheckoutSchema } from "@/lib/checkout/schema";
@@ -6,6 +7,7 @@ import type { CartLine, PlacedOrder } from "@/lib/store/cart";
 import type { DB, DbOrTx } from "../db/client";
 import { brands, orderEvents, orderLines, orders, productColors, products, variants } from "../db/schema";
 import { readSettings } from "../settings";
+import { isBlocked } from "./customer-risk";
 
 export type CheckoutData = z.output<typeof CheckoutSchema>;
 
@@ -26,7 +28,22 @@ export type CreateOrderResult =
   | { ok: false; reason: "price"; changes: { lineId: string; unitPrice: number }[] }
   | { ok: false; reason: "shipping"; shippingKM: number }
   | { ok: false; reason: "empty" }
-  | { ok: false; reason: "limit" };
+  | { ok: false; reason: "limit" }
+  | { ok: false; reason: "quantity"; perLine: number; perOrder: number }
+  /** The owner blocked this phone number (fake order, parcel not collected). */
+  | { ok: false; reason: "blocked" };
+
+
+/** Over the per-order limits (see QTY_LIMITS); the same pair split over two lines counts once. */
+function overQuantity(lines: OrderLineInput[]) {
+  const byKind = new Map<string, number>();
+  for (const l of lines) {
+    const k = [l.productId, l.colorId, l.size, l.length ?? ""].join("|");
+    byKind.set(k, (byKind.get(k) ?? 0) + l.qty);
+  }
+  const total = [...byKind.values()].reduce((a, b) => a + b, 0);
+  return total > QTY_LIMITS.perOrder || [...byKind.values()].some((n) => n > QTY_LIMITS.perLine);
+}
 
 /** Soft limits against fake cash-on-delivery orders that would lock stock. */
 export const ORDER_LIMITS = {
@@ -81,9 +98,11 @@ export async function createOrder(
 ): Promise<CreateOrderResult> {
   const lines = input.lines.filter((l) => l.qty > 0);
   if (lines.length === 0) return { ok: false, reason: "empty" };
+  if (overQuantity(lines)) return { ok: false, reason: "quantity", ...QTY_LIMITS };
 
   const existing = await findByKey(db, input.idempotencyKey);
   if (existing) return { ok: true, order: existing, fresh: false };
+  if (await isBlocked(db, input.customer.phone)) return { ok: false, reason: "blocked" };
   if (await overLimit(db, { clientIp: input.clientIp, phone: input.customer.phone })) return { ok: false, reason: "limit" };
 
   try {

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { QTY_LIMITS } from "@/lib/checkout/limits";
 import { ChatAsk } from "@/components/site/chat-ask";
 import type { Brand, Product } from "@/lib/catalog/schema";
 import { adviseSize, cm } from "@/lib/fit/engine";
@@ -22,6 +23,7 @@ export function lineIssue(line: CartLine, product: Product | undefined): LineIss
   const stock = v?.stock ?? 0;
   if (stock === 0) return { kind: "soldout", text: "Ova veličina u međuvremenu nije dostupna. Izaberite drugu ili uklonite artikal." };
   if (line.qty > stock) return { kind: "short", text: `Dostupno je još ${stock} kom.` };
+  if (line.qty > QTY_LIMITS.perLine) return { kind: "short", text: `Najviše ${QTY_LIMITS.perLine} kom. istog artikla po narudžbi. Za veću količinu nas nazovite.` };
   return null;
 }
 
@@ -97,7 +99,7 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
               const isWL = p.sizeSystem === "WL";
               const variantStock = (s: string, len?: string) =>
                 p.variants.find((v) => v.colorId === l.colorId && v.size === s && (len ? v.length === len : true))?.stock ?? 0;
-              const max = variantStock(l.size, l.length);
+              const max = Math.min(variantStock(l.size, l.length), QTY_LIMITS.perLine);
               const sizes = [...new Set(p.variants.filter((v) => v.colorId === l.colorId).map((v) => v.size))].sort((a, b) => Number(a) - Number(b));
               const advice = profile ? adviseSize(p, profile, brands) : null;
               const fitNote =

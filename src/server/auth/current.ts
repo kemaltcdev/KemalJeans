@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 import { db } from "../db/client";
@@ -22,10 +22,23 @@ export const getAdmin = cache(async (): Promise<CurrentAdmin | null> => {
   return s ? { ...s.user, sessionId: s.sessionId } : null;
 });
 
-/** Guard for every admin page and Server Action: without a valid session the request gets the shop's 404. */
-export async function requireAdmin(): Promise<CurrentAdmin> {
+/**
+ * In production every admin must use two-step login (a stolen password alone opens nothing).
+ * ADMIN_REQUIRE_2FA=false switches the rule off, e.g. for the local end-to-end test server.
+ */
+export function twoFactorRequired(env: Record<string, string | undefined> = process.env) {
+  return env.NODE_ENV === "production" && env.ADMIN_REQUIRE_2FA !== "false";
+}
+
+/**
+ * Guard for every admin page and Server Action: without a valid session the request gets the
+ * shop's 404. While two-step login is required but not yet on, only the account page (where it
+ * is switched on) works: everything else sends the admin there.
+ */
+export async function requireAdmin(opts: { allowWithoutTwoFactor?: boolean } = {}): Promise<CurrentAdmin> {
   const admin = await getAdmin();
   if (!admin) notFound();
+  if (!admin.twoFactor && twoFactorRequired() && !opts.allowWithoutTwoFactor) redirect("/admin/racun");
   return admin;
 }
 

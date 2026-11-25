@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { securityHeaders } from "./src/lib/security/headers";
 
 const nextConfig: NextConfig = {
   // End-to-end runs build into their own folder so they never disturb the dev server.
@@ -10,20 +11,14 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   typedRoutes: true,
   devIndicators: false,
+  // Do not announce the framework (X-Powered-By: Next.js) to scanners.
+  poweredByHeader: false,
   // Lets phones/other devices on the LAN use the dev server (HMR) without the cross-origin warning.
   allowedDevOrigins: ["192.168.0.10"],
   // Admin is never indexed or cached (the secret login path gets the same headers from src/proxy.ts).
   async headers() {
-    // Sent on every page. HSTS only in production (behind HTTPS); a full script CSP is left out
-    // because Next's inline bootstrap needs nonces, but framing is denied outright.
-    const security = [
-      { key: "X-Content-Type-Options", value: "nosniff" },
-      { key: "X-Frame-Options", value: "DENY" },
-      { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" },
-      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
-      ...(process.env.NODE_ENV === "production" ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }] : []),
-    ];
+    // CSP, isolation and anti-sniffing headers: src/lib/security/headers.ts (tested there).
+    const security = securityHeaders({ env: process.env, dev: process.env.NODE_ENV !== "production" });
     return [
       { source: "/:path*", headers: security },
       {

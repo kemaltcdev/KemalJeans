@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { ORDER_STATUS_LABEL, type OrderStatus } from "@/lib/admin/order-status";
-import { changeStatusAction, recordExchangeAction, saveNoteAction, type FormState } from "@/app/admin/(panel)/narudzbe/actions";
+import { changeStatusAction, recordExchangeAction, saveNoteAction, type FormState, blockPhoneAction, unblockPhoneAction } from "@/app/admin/(panel)/narudzbe/actions";
 
 const INIT: FormState = { ok: false, error: null };
 
@@ -188,5 +188,53 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
     >
       {done ? "Kopirano" : label}
     </button>
+  );
+}
+
+/** Block or unblock the order's phone number for online orders. */
+export function PhoneBlock({ orderId, blocked }: { orderId: string; blocked: boolean }) {
+  // Two forms, so a "blocked" message never lingers beside the unblock button (and back).
+  return blocked ? <UnblockPhone orderId={orderId} /> : <BlockPhone orderId={orderId} />;
+}
+
+function UnblockPhone({ orderId }: { orderId: string }) {
+  const [state, action, pending] = useActionState(unblockPhoneAction, INIT);
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-3">
+      <input type="hidden" name="orderId" value={orderId} />
+      <button type="submit" disabled={pending} className="btn btn-line">
+        Odblokiraj broj
+      </button>
+      <Message state={state} okText="Broj je odblokiran." />
+    </form>
+  );
+}
+
+function BlockPhone({ orderId }: { orderId: string }) {
+  const [state, action, pending] = useActionState(blockPhoneAction, INIT);
+  return (
+    <details className="text-meta">
+      <summary className="cursor-pointer text-ink-2">Blokiraj ovaj broj</summary>
+      <form action={action} className="mt-3 grid gap-3">
+        <input type="hidden" name="orderId" value={orderId} />
+        <label htmlFor="block-reason" className="label text-ink-3">
+          Razlog (vidi ga samo admin)
+        </label>
+        <input
+          id="block-reason"
+          name="reason"
+          maxLength={200}
+          placeholder="npr. nije preuzeo paket"
+          className="min-h-11 w-full border border-line bg-paper px-3 text-body-sm outline-none focus:border-ink"
+        />
+        <p className="text-caption text-ink-3">S ovog broja se više ne može naručiti preko stranice; kupcu piše da nazove.</p>
+        <div className="flex items-center gap-4">
+          <button type="submit" disabled={pending} className="btn btn-line">
+            Blokiraj
+          </button>
+          <Message state={state} okText="Broj je blokiran." />
+        </div>
+      </form>
+    </details>
   );
 }

@@ -74,10 +74,11 @@ test("rejects stale client prices and writes nothing", async () => {
 });
 
 test("out of stock writes nothing and reports what is left", async () => {
-  const r = await createOrder(db, { idempotencyKey: randomUUID(), customer, lines: [line(...AKSEL, 6, 139)] });
-  expect(r).toEqual({ ok: false, reason: "stock", issues: [{ lineId: "halden-aksel-slim|tamni-rinse|32|32", available: 5 }] });
+  await setStock(...AKSEL, 3);
+  const r = await createOrder(db, { idempotencyKey: randomUUID(), customer, lines: [line(...AKSEL, 4, 139)] });
+  expect(r).toEqual({ ok: false, reason: "stock", issues: [{ lineId: "halden-aksel-slim|tamni-rinse|32|32", available: 3 }] });
   expect(await db.$count(orders)).toBe(0);
-  expect(await stockOf(...AKSEL)).toBe(5);
+  expect(await stockOf(...AKSEL)).toBe(3);
 });
 
 test("same idempotency key returns the same order once", async () => {
@@ -115,6 +116,25 @@ test("unknown or unpublished variant is reported as unavailable", async () => {
       { lineId: "nema-ga|x|32|32", available: 0 },
     ],
   });
+});
+
+test("one fake cash-on-delivery order cannot lock a pile of stock: max 5 of a kind, 10 pieces in all", async () => {
+  await db.update(variants).set({ stock: 50 });
+  const six = await createOrder(db, { idempotencyKey: randomUUID(), customer, lines: [line(...AKSEL, 6, 139)] });
+  expect(six).toEqual({ ok: false, reason: "quantity", perLine: 5, perOrder: 10 });
+  const eleven = await createOrder(db, {
+    idempotencyKey: randomUUID(),
+    customer,
+    lines: [line(...AKSEL, 5, 139), line("halden-aksel-slim", "tamni-rinse", "33", "32", 5, 139), line("halden-aksel-slim", "tamni-rinse", "34", "32", 1, 139)],
+  });
+  expect(eleven).toEqual({ ok: false, reason: "quantity", perLine: 5, perOrder: 10 });
+  expect(await db.$count(orders)).toBe(0);
+  expect(await stockOf(...AKSEL)).toBe(50);
+  // the same pair split over two lines counts as one kind
+  const split = await createOrder(db, { idempotencyKey: randomUUID(), customer, lines: [line(...AKSEL, 3, 139), { ...line(...AKSEL, 3, 139), lineId: "drugi" }] });
+  expect(split).toEqual({ ok: false, reason: "quantity", perLine: 5, perOrder: 10 });
+  const ok = await createOrder(db, { idempotencyKey: randomUUID(), customer, lines: [line(...AKSEL, 5, 139), line("halden-aksel-slim", "tamni-rinse", "33", "32", 5, 139)] });
+  expect(ok.ok).toBe(true);
 });
 
 test("an empty cart is refused", async () => {

@@ -18,14 +18,16 @@ export const CheckoutSchema = z.object({
   email: z
     .string()
     .trim()
+    .max(120, "E-mail je predug.")
     .refine((v) => v === "" || z.email().safeParse(v).success, "E-mail nije ispravan. Primjer: ime@primjer.ba.")
     .optional(),
   address: z
     .string()
     .trim()
     .min(1, "Unesite ulicu i broj.")
+    .max(120, "Adresa može imati najviše 120 znakova.")
     .refine((v) => /\d/.test(v), "Dodajte kućni broj, npr. Ferhadija 12."),
-  city: z.string().trim().min(2, "Unesite grad ili mjesto."),
+  city: z.string().trim().min(2, "Unesite grad ili mjesto.").max(60, "Naziv mjesta može imati najviše 60 znakova."),
   postal: z
     .string()
     .trim()

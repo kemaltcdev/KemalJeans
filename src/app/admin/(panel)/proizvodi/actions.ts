@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { ProductInputRaw } from "@/lib/admin/product-input";
 import { db } from "@/server/db/client";
 import { requireAdmin } from "@/server/auth/current";
+import { audit } from "@/server/admin/log";
 import { notifyRestockedAfterResponse } from "@/server/restock";
 import { CATALOG_TAG } from "@/server/cache-tags";
 import { removeProduct, saveProduct, type SaveResult } from "@/server/admin/products";
@@ -18,9 +19,16 @@ import type { ProductInput } from "@/lib/admin/product-input";
 
 /** Saves the product form; the shop shows the change on its next request. */
 export async function saveProductAction(input: ProductInputRaw, confirmRemovals: boolean): Promise<SaveResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  const oldId = typeof input?.id === "string" ? input.id : "";
+  const [before] = oldId ? await db.select({ price: products.price, compareAtPrice: products.compareAtPrice }).from(products).where(eq(products.id, oldId)).limit(1) : [];
   const result = await saveProduct(db, input, { confirmRemovals: confirmRemovals === true });
   if (result.ok) {
+    // Price changes are spelled out: they are what an intruder or a typo costs money with.
+    const price = Number(input.price);
+    const was = before ? `${before.price} → ${price} KM` : `${price} KM`;
+    const sale = before && (before.compareAtPrice ?? null) !== (input.compareAtPrice ?? null) ? `; stara cijena ${before.compareAtPrice ?? "—"} → ${input.compareAtPrice ?? "—"}` : "";
+    await audit(admin, before ? "proizvod-izmijenjen" : "proizvod-dodan", result.id, before && Number(before.price) === price && !sale ? "" : `cijena ${was}${sale}`);
     revalidateTag(CATALOG_TAG, "max");
     notifyRestockedAfterResponse();
     refresh();
@@ -29,9 +37,10 @@ export async function saveProductAction(input: ProductInputRaw, confirmRemovals:
 }
 
 export async function removeProductAction(id: string): Promise<void> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const pid = z.string().min(1).max(120).parse(id);
   await removeProduct(db, pid);
+  await audit(admin, "proizvod-uklonjen", pid);
   revalidateTag(CATALOG_TAG, "max");
   redirect("/admin/proizvodi");
 }
@@ -40,7 +49,7 @@ export type UploadResult = { ok: true; image: ProductInput["images"][number] } |
 
 /** Stores one photo for an existing product: processed to WebP, saved, and added after the current photos. */
 export async function uploadImageAction(productId: string, form: FormData): Promise<UploadResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const pid = z.string().min(1).max(120).regex(/^[a-z0-9-]+$/).safeParse(productId);
   if (!pid.success) return { ok: false, error: "Proizvod ne postoji." };
   const [product] = await db
@@ -77,5 +86,6 @@ export async function uploadImageAction(productId: string, form: FormData): Prom
     await storage.remove(key).catch(() => {}); // no orphan file when the row could not be written
     throw e;
   }
+  await audit(admin, "fotografija-proizvoda", pid.data, row.src);
   return { ok: true, image: { id: row.id, src: row.src, alt: row.alt, width: row.width, height: row.height, kind: row.kind, demo: row.demo } };
 }

@@ -13,6 +13,7 @@ export const ADMIN_NAV = [
   { href: "/admin/zalihe", label: "Zalihe" },
   { href: "/admin/brendovi", label: "Brendovi" },
   { href: "/admin/podesavanja", label: "Podešavanja" },
+  { href: "/admin/dnevnik", label: "Dnevnik" },
   { href: "/admin/racun", label: "Račun" },
 ] as const;
 

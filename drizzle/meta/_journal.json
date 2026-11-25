@@ -43,6 +43,27 @@
       "when": 1795552702918,
       "tag": "0005_fit_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795636572941,
+      "tag": "0006_admin_totp",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795637853092,
+      "tag": "0007_blocked_phones",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795642650806,
+      "tag": "0008_admin_audit",
+      "breakpoints": true
     }
   ]
 }

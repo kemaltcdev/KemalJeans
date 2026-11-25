@@ -18,6 +18,6 @@ export default defineConfig({
     // Database tests share one test database; run files one after another.
     fileParallelism: false,
     // Anything that imports the app `db` talks to the test database.
-    env: { DATABASE_URL: process.env.DATABASE_URL_TEST ?? "" },
+    env: { DATABASE_URL: process.env.DATABASE_URL_TEST ?? "", PWNED_PASSWORDS: "off" },
   },
 });

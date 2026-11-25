@@ -37,7 +37,8 @@ COPY --from=builder --chown=app:app /app/drizzle ./migrate/drizzle
 COPY --from=builder --chown=app:app /app/node_modules/drizzle-orm ./migrate/node_modules/drizzle-orm
 COPY --from=builder --chown=app:app /app/node_modules/postgres ./migrate/node_modules/postgres
 COPY --from=builder --chown=app:app /app/scripts/migrate.mjs ./migrate/migrate.mjs
-RUN mkdir -p /app/storage/uploads && chown -R app:app /app/storage
+# Writable places on an otherwise read-only filesystem (compose.yaml): uploads and Next's cache.
+RUN mkdir -p /app/storage/uploads /app/.next/cache && chown -R app:app /app/storage /app/.next/cache
 USER app
 EXPOSE 3000
 CMD ["sh", "-c", "node migrate/migrate.mjs && node server.js"]

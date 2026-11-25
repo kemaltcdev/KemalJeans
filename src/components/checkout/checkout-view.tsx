@@ -8,6 +8,7 @@ import type { Brand, Product } from "@/lib/catalog/schema";
 import { CheckoutSchema, fieldErrors, type CheckoutField, type CheckoutInput } from "@/lib/checkout/schema";
 import { useSettings } from "@/components/site/settings-context";
 import { formatKM, sizeLabel } from "@/lib/format";
+import { postalWarning } from "@/lib/checkout/postal";
 import { useCart } from "@/lib/store/cart";
 import { useHydrated } from "@/components/site/hydrate";
 import { lineIssue } from "@/components/cart/cart-view";
@@ -59,6 +60,7 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
   const shipping = shippingOverride ?? settings.shippingKM;
   const total = subtotal + shipping;
   const cartBlocked = rows.some(({ l, p }) => lineIssue(l, p));
+  const postalHint = postalWarning(values.city, values.postal);
 
   if (lines.length === 0) {
     return (
@@ -123,6 +125,10 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
       show("Neki artikli više nisu dostupni u traženoj količini.", true);
     } else if (result.reason === "limit") {
       show(`Sa ovog broja ili uređaja već imamo nekoliko narudžbi koje čekaju potvrdu. Nazovite nas na ${settings.shopInfo.phone} i primit ćemo narudžbu telefonom.`);
+    } else if (result.reason === "blocked") {
+      show(`Narudžbu s ovim brojem telefona ne možemo primiti preko interneta. Nazovite nas na ${settings.shopInfo.phone}.`);
+    } else if (result.reason === "quantity") {
+      show(`Preko interneta primamo najviše ${result.perLine} kom. istog artikla i ${result.perOrder} kom. ukupno. Smanjite količinu u korpi ili nas nazovite na ${settings.shopInfo.phone}.`, true);
     } else if (result.reason === "invalid") {
       setSending(false);
       requestAnimationFrame(() => summaryRef.current?.focus());
@@ -213,6 +219,13 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
               </div>
               <Field k="city" label={LABELS.city} value={values.city} error={shown("city")} onChange={set} onBlur={blur} autoComplete="address-level2" />
               <Field k="postal" label={LABELS.postal} value={values.postal} error={shown("postal")} onChange={set} onBlur={blur} autoComplete="postal-code" inputMode="numeric" help="Npr. 71000." />
+              {/* a hint, never a block: small places have their own codes */}
+              {postalHint && !shown("postal") && !shown("city") && (
+                <p role="status" className="flex items-start gap-2 text-meta-sm text-ink-2 md:col-span-2">
+                  <span aria-hidden="true" className="mt-1.5 block size-1.5 shrink-0 bg-red" />
+                  {postalHint}
+                </p>
+              )}
               <div className="md:col-span-2">
                 <Field k="note" label={LABELS.note} optional value={values.note ?? ""} error={shown("note")} onChange={set} onBlur={blur} textarea />
               </div>

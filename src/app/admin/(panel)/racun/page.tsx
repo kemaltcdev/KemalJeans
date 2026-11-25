@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { db } from "@/server/db/client";
-import { requireAdmin } from "@/server/auth/current";
+import { requireAdmin, twoFactorRequired } from "@/server/auth/current";
 import { listSessions } from "@/server/auth/account";
 import { formatOrderTime } from "@/lib/admin/order-status";
 import { PageHead } from "@/components/admin/page-head";
-import { PasswordForm, SessionButtons } from "@/components/admin/account-forms";
+import { device } from "@/lib/admin/device";
+import { PasswordForm, SessionButtons, TwoFactor } from "@/components/admin/account-forms";
+import { eq } from "drizzle-orm";
+import { adminUsers } from "@/server/db/schema";
 
 export const metadata: Metadata = { title: "Račun" };
 
@@ -20,17 +23,11 @@ export default function AccountPage() {
   );
 }
 
-/** "Chrome na Windowsu" style description from a user agent, for the session list. */
-function device(ua: string | null) {
-  if (!ua) return "Nepoznat uređaj";
-  const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Preglednik";
-  const os = /Android/.test(ua) ? "Androidu" : /iPhone|iPad/.test(ua) ? "iPhoneu" : /Windows/.test(ua) ? "Windowsu" : /Mac OS/.test(ua) ? "Macu" : /Linux/.test(ua) ? "Linuxu" : "uređaju";
-  return `${browser} na ${os}`;
-}
 
 async function Account() {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin({ allowWithoutTwoFactor: true });
   const sessions = await listSessions(db, admin.id);
+  const [tf] = await db.select({ on: adminUsers.totpSecret }).from(adminUsers).where(eq(adminUsers.id, admin.id)).limit(1);
   const now = new Date();
   return (
     <div className="mt-8 grid gap-12">
@@ -42,6 +39,16 @@ async function Account() {
         <PasswordForm />
       </section>
 
+      <section className="grid gap-5 border-t border-ink pt-5">
+        <h2 className="text-[1.125rem] font-medium">Dvostruka provjera</h2>
+        {!tf?.on && twoFactorRequired() && (
+          <p role="alert" className="flex max-w-xl items-start gap-2 border border-red/40 bg-stone px-4 py-3 text-meta">
+            <span aria-hidden="true" className="mt-1.5 block size-1.5 shrink-0 bg-red" />
+            Prije rada u adminu uključite dvostruku provjeru. Dok nije uključena, otvara se samo ova stranica.
+          </p>
+        )}
+        <TwoFactor enabled={Boolean(tf?.on)} />
+      </section>
       <section className="grid gap-5 border-t border-ink pt-5">
         <h2 className="text-[1.125rem] font-medium">Prijavljeni uređaji</h2>
         <ul className="border-t border-rule">
