@@ -1,32 +1,43 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Brand, Product } from "@/lib/catalog/schema";
-import { adviseSize, cm, easeWords, hasAnyInput } from "@/lib/fit/engine";
+import { adviseSize, cm, easeWords, hasAnyInput, sizeBrands } from "@/lib/fit/engine";
 import { CUT_LABEL, formatKM, sizeLabel } from "@/lib/format";
-import { activeProfile, useFit, type FitMethod } from "@/lib/store/fit-profile";
-
-const FIT_METHODS = ["mjere", "farmerke", "broj", "visina"] as const satisfies readonly FitMethod[];
+import { useFit } from "@/lib/store/fit-profile";
 import { useHydrated } from "@/components/site/hydrate";
-import { FitForm } from "./fit-form";
+import { FitSteps, StepProgress, type MeasureMode, type Step } from "./fit-steps";
 import { ConfidenceTicks } from "./verdict";
 import { MeasureGuide } from "@/components/product/garment-drawing";
 import { ProductVisual } from "@/components/product/product-visual";
 
+/** Links from home (`/mjera?nacin=…`) open the matching step. */
+const ENTRY: Record<string, { step: Step; mode?: MeasureMode; hw?: boolean }> = {
+  broj: { step: 1 },
+  visina: { step: 1, hw: true },
+  mjere: { step: 2, mode: "sebe" },
+  farmerke: { step: 2, mode: "farmerke" },
+};
+
 export function FitPage({ products, brands }: { products: Product[]; brands: Brand[] }) {
   const hydrated = useHydrated();
   const fit = useFit();
-  const profile = hydrated ? activeProfile(fit.profile, fit.method) : null;
+  const profile = hydrated ? fit.profile : null;
   const on = Boolean(profile && hasAnyInput(profile));
+  const labelBrands = useMemo(() => sizeBrands(brands, products), [brands, products]);
 
-  // A link from home (`/mjera?nacin=farmerke`) opens the advisor on that method, once the stored profile has loaded.
-  const { setMethod } = fit;
+  const [step, setStep] = useState<Step>(1);
+  const [mode, setMode] = useState<MeasureMode>("sebe");
+  const [showHW, setShowHW] = useState(false);
   useEffect(() => {
-    if (!hydrated) return;
-    const m = new URLSearchParams(window.location.search).get("nacin");
-    if (m && (FIT_METHODS as readonly string[]).includes(m)) setMethod(m as FitMethod);
-  }, [hydrated, setMethod]);
+    const e = ENTRY[new URLSearchParams(window.location.search).get("nacin") ?? ""];
+    if (!e) return;
+    setStep(e.step);
+    if (e.mode) setMode(e.mode);
+    if (e.hw) setShowHW(true);
+  }, []);
+  const toList = () => document.getElementById("po-modelu")?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   const rows = useMemo(() => {
     if (!profile || !on) return [];
@@ -75,19 +86,44 @@ export function FitPage({ products, brands }: { products: Product[]; brands: Bra
     <div className="mx-auto max-w-[1600px] px-4 pt-10 md:px-8 md:pt-14">
       <div className="seam grid gap-6 border-b border-ink pb-8 md:grid-cols-12">
         <h1 className="display t-page md:col-span-6">Vodič za veličine</h1>
-        <p className="max-w-[56ch] text-[0.9375rem] text-ink-2 md:col-span-5 md:col-start-8 md:self-end">
-          Upišite mjere jednom. Uz svaki model u ponudi prikazujemo Vašu veličinu i obrazloženje u centimetrima. Podaci ostaju samo u ovom pregledniku.
+        <p className="max-w-[56ch] text-body-sm text-ink-2 md:col-span-5 md:col-start-8 md:self-end">
+          Recite nam koji broj nosite, a po želji i mjere. Uz svaki model u ponudi pokazujemo koju veličinu da uzmete. Podaci ostaju samo u ovom pregledniku.
         </p>
       </div>
 
       <div className="mt-10 grid gap-12 lg:grid-cols-12 lg:gap-16">
-        <section aria-label="Vaše mjere" className="lg:col-span-5">
+        <section id="vase-mjere" aria-label="Vaše mjere" className="scroll-mt-28 lg:col-span-5">
           <div className="bg-stone p-5 md:p-8 lg:sticky lg:top-28">
-            <FitForm brands={brands} compact />
-            {hydrated && on && (
-              <button type="button" onClick={() => fit.reset()} className="label link mt-8 text-ink-3">
-                Obriši moje mjere
-              </button>
+            {!hydrated ? (
+              <div className="h-96 animate-pulse bg-white/40" aria-busy="true" />
+            ) : (
+              <div className="grid gap-8">
+                <StepProgress step={step} onStep={setStep} />
+                <FitSteps brands={labelBrands} step={step} mode={mode} onMode={setMode} showHW={showHW} onShowHW={setShowHW} guide={guide} />
+                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-ink/10 pt-5">
+                  {step > 1 ? (
+                    <button type="button" onClick={() => setStep((step - 1) as Step)} className="label link min-h-11 text-ink-3">
+                      Nazad
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                  {step < 3 ? (
+                    <button type="button" onClick={() => setStep((step + 1) as Step)} className="btn btn-ink">
+                      Dalje
+                    </button>
+                  ) : (
+                    <button type="button" onClick={toList} className="btn btn-ink">
+                      Pogledajte veličine po modelu
+                    </button>
+                  )}
+                </div>
+                {on && (
+                  <button type="button" onClick={() => fit.reset()} className="label link justify-self-start text-ink-3">
+                    Obriši moje mjere
+                  </button>
+                )}
+              </div>
             )}
           </div>
           {hydrated && on && summary && (
@@ -96,7 +132,7 @@ export function FitPage({ products, brands }: { products: Product[]; brands: Bra
               aria-label={`${shortSummary}. Pogledaj po modelu`}
               className="sticky bottom-0 z-10 mt-0 flex items-center justify-between gap-4 bg-ink px-4 py-3.5 text-paper lg:hidden"
             >
-              <span className="num text-[0.9375rem] leading-snug">{shortSummary}</span>
+              <span className="num text-body-sm leading-snug">{shortSummary}</span>
               <span className="label shrink-0">Po modelu ↓</span>
             </a>
           )}
@@ -114,10 +150,20 @@ export function FitPage({ products, brands }: { products: Product[]; brands: Bra
               <p className="heading text-[1.125rem]">
                 {groups.length > 1 ? "Vaš broj nije isti kod svih brendova." : `Kod svih brendova Vam odgovara W${groups[0].size}.`}
               </p>
-              <p className="num mt-1.5 hidden text-[0.9375rem] text-ink-2 lg:block">{summary}</p>
+              <p className="num mt-1.5 hidden text-body-sm text-ink-2 lg:block">{summary}</p>
               {missing.length > 0 && (
-                <p className="mt-3 max-w-[56ch] text-[0.8125rem] text-ink-3">
-                  Procjena je okvirna jer nedostaje {missing.map((m) => (m === "inseam" ? "dužina nogavice" : "bokovi")).join(" i ")}. Dopunite mjere lijevo za precizniji savjet.
+                <p className="mt-3 max-w-[56ch] text-meta-sm text-ink-3">
+                  Za sigurniju preporuku dodajte {missing.map((m) => (m === "inseam" ? "dužinu noge" : "bokove")).join(" i ")}.{" "}
+                  <button
+                    type="button"
+                    className="link text-ink"
+                    onClick={() => {
+                      setStep(2);
+                      document.getElementById("vase-mjere")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
+                  >
+                    Korak 2: mjere
+                  </button>
                 </p>
               )}
             </div>
@@ -128,15 +174,27 @@ export function FitPage({ products, brands }: { products: Product[]; brands: Bra
           ) : !on ? (
             <div className="py-20">
               <div className="grid items-center gap-8 sm:grid-cols-[auto_1fr]">
-                {guide && <MeasureGuide m={guide.m} inseam={guide.inseam} className="h-[260px] w-auto" />}
+                {/* 1-2-3 beside it are the steps, so the drawing carries lines only and says what they are */}
+                {guide && (
+                  <figure className="grid justify-items-center gap-3">
+                    <MeasureGuide
+                      m={guide.m}
+                      inseam={guide.inseam}
+                      numbers={false}
+                      label="Gdje se mjeri: struk, bokovi i dužina noge"
+                      className="h-[260px] w-auto"
+                    />
+                    <figcaption className="max-w-[15rem] text-center text-meta-sm text-ink-3">Crvene linije: gdje se mjere struk, bokovi i dužina noge</figcaption>
+                  </figure>
+                )}
                 <div>
-                  <p className="heading text-[1.25rem]">Preporuke će se pojaviti ovdje</p>
-                  <ol className="num mt-4 grid gap-2 text-[0.875rem] text-ink-2">
-                    <li><span className="mr-3 text-red">1</span>Struk, na mjestu gdje nosite farmerke</li>
-                    <li><span className="mr-3 text-red">2</span>Bokovi, na najširem dijelu sjedala</li>
-                    <li><span className="mr-3 text-red">3</span>Unutrašnja dužina noge, od međunožja do poda</li>
+                  <p className="heading text-[1.25rem]">Vaša veličina za svaki model pojavit će se ovdje</p>
+                  <ol className="num mt-4 grid gap-2 text-meta text-ink-2">
+                    <li><span className="mr-3 text-red">1</span>Broj koji obično nosite</li>
+                    <li><span className="mr-3 text-red">2</span>Mjere, ako imate metar (neobavezno)</li>
+                    <li><span className="mr-3 text-red">3</span>Kako volite da farmerke stoje</li>
                   </ol>
-                  <p className="mt-4 max-w-[48ch] text-[0.8125rem] text-ink-3">Dovoljan je obim struka; uz druge dvije mjere preporuka je preciznija.</p>
+                  <p className="mt-4 max-w-[48ch] text-meta-sm text-ink-3">Dovoljan je broj koji nosite; mjere čine preporuku sigurnijom.</p>
                 </div>
               </div>
             </div>
@@ -184,19 +242,19 @@ function ResultRow({ p, a, brand, stock }: Row) {
           <ProductVisual product={p} sizes="56px" thumb />
         </span>
         <span className="min-w-0">
-          <span className="block text-[0.9375rem] leading-snug">
+          <span className="block text-body-sm leading-snug">
             {brand.name} {p.name}
           </span>
-          <span className="num block text-[0.8125rem] text-ink-3">
+          <span className="num block text-meta-sm text-ink-3">
             {p.cut ? CUT_LABEL[p.cut] : "Kaiš"} · {formatKM(p.price)}
           </span>
-          {detail && <span className="num mt-0.5 block text-[0.8125rem] text-ink-3">{detail}</span>}
+          {detail && <span className="num mt-0.5 block text-meta-sm text-ink-3">{detail}</span>}
         </span>
         <span className="num text-right">
           {ok ? (
             <>
               <span className={`block text-[1.125rem] font-light whitespace-nowrap ${stock > 0 ? "" : "text-ink-3 line-through"}`}>{sizeLabel(a.pick.size, a.pick.length, p.sizeSystem)}</span>
-              <span className={`block text-[0.75rem] ${stock > 0 ? "text-ok" : "text-ink-3"}`}>{stock > 0 ? (stock <= 3 ? `još ${stock}` : "na stanju") : "nije dostupno"}</span>
+              <span className={`block text-caption ${stock > 0 ? "text-ok" : "text-ink-3"}`}>{stock > 0 ? (stock <= 3 ? `još ${stock}` : "na stanju") : "nije dostupno"}</span>
             </>
           ) : (
             <span className="text-ink-3">—</span>

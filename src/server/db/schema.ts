@@ -37,6 +37,8 @@ export const imageKindEnum = pgEnum("image_kind", ["packshot", "on-body", "detai
 export const orderStatusEnum = pgEnum("order_status", ["nova", "potvrdjena", "poslana", "isporucena", "otkazana", "vracena"]);
 export const orderEventTypeEnum = pgEnum("order_event_type", ["status", "note", "exchange", "stock"]);
 export const exchangeReasonEnum = pgEnum("exchange_reason", ["premalo", "preveliko", "drugo"]);
+/** How a size fits, in the customer's words: "Kako Vam stoji?" */
+export const fitFeelEnum = pgEnum("fit_feel", ["usko", "taman", "siroko"]);
 export const adminRoleEnum = pgEnum("admin_role", ["owner"]);
 
 /* ---------- catalog ---------- */
@@ -243,6 +245,17 @@ export const orderExchanges = pgTable("order_exchanges", {
   reason: exchangeReasonEnum("reason").notNull(),
   note: text("note"),
   stockAdjusted: boolean("stock_adjusted").notNull().default(false),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** The customer's answer to "Kako Vam stoji?" on the order status page: one per order line, changeable. */
+export const fitReports = pgTable("fit_reports", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  orderLineId: uuid("order_line_id")
+    .notNull()
+    .unique()
+    .references(() => orderLines.id, { onDelete: "cascade" }),
+  feel: fitFeelEnum("feel").notNull(),
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
 });
 

@@ -6,7 +6,7 @@ import type { Brand, Product } from "@/lib/catalog/schema";
 import { adviseSize, cm } from "@/lib/fit/engine";
 import { formatKM, items, sizeLabel } from "@/lib/format";
 import { useCart, type CartLine } from "@/lib/store/cart";
-import { activeProfile, useFit } from "@/lib/store/fit-profile";
+import { useFit } from "@/lib/store/fit-profile";
 import { useSettings } from "@/components/site/settings-context";
 import { useHydrated } from "@/components/site/hydrate";
 import { ProductVisual } from "@/components/product/product-visual";
@@ -30,7 +30,7 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
   const settings = useSettings();
   const { lines, setQty, changeVariant, remove, removed, undoRemove } = useCart();
   const fit = useFit();
-  const profile = hydrated ? activeProfile(fit.profile, fit.method) : null;
+  const profile = hydrated ? fit.profile : null;
 
   if (!hydrated) {
     return (
@@ -52,11 +52,11 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
     <div className="mx-auto max-w-[1600px] px-4 pt-10 md:px-8 md:pt-14">
       <div className="seam flex flex-wrap items-end justify-between gap-3 border-b border-ink pb-6">
         <h1 className="display t-page">Korpa</h1>
-        {count > 0 && <p className="num text-[0.8125rem] text-ink-3">{items(count)}</p>}
+        {count > 0 && <p className="num text-meta-sm text-ink-3">{items(count)}</p>}
       </div>
 
       {removed && (
-        <p role="status" className="mt-4 flex flex-wrap items-center justify-between gap-3 bg-stone px-4 py-3 text-[0.875rem]">
+        <p role="status" className="mt-4 flex flex-wrap items-center justify-between gap-3 bg-stone px-4 py-3 text-meta">
           <span>Artikal je uklonjen iz korpe.</span>
           <button type="button" onClick={undoRemove} className="label link">
             Poništi
@@ -84,7 +84,7 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
               const issue = issues[i];
               if (!p) {
                 return (
-                  <li key={l.id} className="flex items-center justify-between border-b border-rule py-6 text-[0.875rem]">
+                  <li key={l.id} className="flex items-center justify-between border-b border-rule py-6 text-meta">
                     <span>{issue?.text}</span>
                     <button type="button" className="link" onClick={() => remove(l.id)}>
                       Ukloni
@@ -114,7 +114,7 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
                         };
                       })()
                   : null;
-              const selectCls = "num min-h-10 border-b border-ink bg-transparent pr-1 text-[0.875rem]";
+              const selectCls = "num min-h-10 border-b border-ink bg-transparent pr-1 text-meta";
 
               return (
                 <li key={l.id} className="grid grid-cols-[96px_1fr] gap-5 border-b border-rule py-6 md:grid-cols-[132px_1fr]">
@@ -124,16 +124,16 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
                   <div className="min-w-0">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="label text-[0.6875rem] text-ink-3">{brand?.name}</p>
-                        <p className="mt-1.5 text-[0.9375rem]">{p.name}</p>
-                        <p className="mt-0.5 text-[0.8125rem] text-ink-3">{color.name}</p>
+                        <p className="label text-caption-sm text-ink-3">{brand?.name}</p>
+                        <p className="mt-1.5 text-body-sm">{p.name}</p>
+                        <p className="mt-0.5 text-meta-sm text-ink-3">{color.name}</p>
                       </div>
-                      <p className="num text-[0.9375rem] font-medium">{formatKM(l.unitPrice * l.qty)}</p>
+                      <p className="num text-body-sm font-medium">{formatKM(l.unitPrice * l.qty)}</p>
                     </div>
 
                     <div className="mt-4 flex flex-wrap items-end gap-x-5 gap-y-3">
                       <label className="grid gap-1">
-                        <span className="label text-[0.625rem] text-ink-3">{isWL ? "Struk" : "Dužina"}</span>
+                        <span className="label text-micro text-ink-3">{isWL ? "Struk" : "Dužina"}</span>
                         <select className={selectCls} value={l.size} onChange={(e) => changeVariant(l.id, { size: e.target.value })}>
                           {sizes.map((s) => (
                             <option key={s} value={s}>
@@ -145,7 +145,7 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
                       </label>
                       {isWL && (
                         <label className="grid gap-1">
-                          <span className="label text-[0.625rem] text-ink-3">Dužina</span>
+                          <span className="label text-micro text-ink-3">Dužina</span>
                           <select className={selectCls} value={l.length} onChange={(e) => changeVariant(l.id, { length: e.target.value })}>
                             {p.lengths.map((len) => (
                               <option key={len.length} value={len.length}>
@@ -157,12 +157,12 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
                         </label>
                       )}
                       <div className="grid gap-1">
-                        <span className="label text-[0.625rem] text-ink-3">Količina</span>
+                        <span className="label text-micro text-ink-3">Količina</span>
                         <div className="flex h-11 items-stretch border border-line">
                           <button type="button" aria-label="Smanji količinu" disabled={l.qty <= 1} onClick={() => setQty(l.id, l.qty - 1)} className="grid w-11 place-items-center disabled:text-ghost">
                             <IconMinus size={14} />
                           </button>
-                          <output className="num grid w-7 place-items-center text-[0.875rem]" aria-live="polite">
+                          <output className="num grid w-7 place-items-center text-meta" aria-live="polite">
                             {l.qty}
                           </output>
                           <button type="button" aria-label="Povećaj količinu" disabled={l.qty >= max} onClick={() => setQty(l.id, l.qty + 1)} className="grid w-11 place-items-center disabled:text-ghost">
@@ -176,7 +176,7 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
                     </div>
 
                     {issue && (
-                      <p role="alert" className="mt-4 flex flex-wrap items-center gap-2 text-[0.8125rem]">
+                      <p role="alert" className="mt-4 flex flex-wrap items-center gap-2 text-meta-sm">
                         <span aria-hidden="true" className="block size-1.5 bg-red" />
                         {issue.text}
                         {issue.kind === "short" && (
@@ -187,7 +187,7 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
                       </p>
                     )}
                     {fitNote && (
-                      <p className="mt-4 flex items-start gap-2 text-[0.8125rem] text-ink-2">
+                      <p className="mt-4 flex items-start gap-2 text-meta-sm text-ink-2">
                         <IconTape size={15} className="mt-0.5 shrink-0" />
                         <span>
                           {fitNote.text}{" "}
@@ -210,7 +210,7 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
               <h2 id="sazetak" className="label">
                 Pregled narudžbe
               </h2>
-              <dl className="num mt-6 grid gap-3 text-[0.875rem]">
+              <dl className="num mt-6 grid gap-3 text-meta">
                 <div className="flex justify-between">
                   <dt className="text-ink-2">Međuzbir</dt>
                   <dd>{formatKM(subtotal)}</dd>
@@ -225,7 +225,7 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
                 </div>
               </dl>
               {blocked && (
-                <p role="alert" className="mt-5 text-[0.8125rem]">
+                <p role="alert" className="mt-5 text-meta-sm">
                   Prije narudžbe uskladite označene artikle.
                 </p>
               )}
@@ -239,7 +239,7 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
                 </Link>
               )}
               <ChatAsk about="narudžbu iz korpe" className="mt-5" />
-              <ul className="mt-6 grid gap-2.5 text-[0.8125rem] text-ink-2">
+              <ul className="mt-6 grid gap-2.5 text-meta-sm text-ink-2">
                 <li className="flex items-center gap-3">
                   <IconCash size={16} className="shrink-0" /> Plaćanje pouzećem, gotovinom kuriru
                 </li>

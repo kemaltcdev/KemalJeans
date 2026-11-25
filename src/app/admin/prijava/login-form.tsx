@@ -8,7 +8,7 @@ export function LoginForm() {
   return (
     <form action={action} className="grid gap-6" noValidate>
       {state.error && (
-        <p role="alert" className="flex items-center gap-2 border border-red/40 bg-stone px-4 py-3 text-[0.875rem]">
+        <p role="alert" className="flex items-center gap-2 border border-red/40 bg-stone px-4 py-3 text-meta">
           <span aria-hidden="true" className="block size-1.5 shrink-0 bg-red" />
           {state.error}
         </p>

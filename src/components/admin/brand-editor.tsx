@@ -6,7 +6,7 @@ import { deleteBrandAction, saveBrandAction } from "@/app/admin/(panel)/admin-ac
 
 type Brand = BrandInput & { id: string; products: number };
 
-const input = "min-h-11 w-full border border-line bg-paper px-3 text-[0.9375rem] outline-none focus:border-ink";
+const input = "min-h-11 w-full border border-line bg-paper px-3 text-body-sm outline-none focus:border-ink";
 
 /** One brand as an inline form; `brand` absent means a new brand. */
 export function BrandEditor({ brand, onDone }: { brand?: Brand; onDone?: () => void }) {
@@ -27,7 +27,7 @@ export function BrandEditor({ brand, onDone }: { brand?: Brand; onDone?: () => v
         {label}
       </label>
       <input id={`${id}-${k}`} className={input} value={b[k]} onChange={(e) => set(k, e.target.value)} aria-invalid={!!errors[k]} />
-      {errors[k] && <p className="text-[0.8125rem] text-red">{errors[k]}</p>}
+      {errors[k] && <p className="text-meta-sm text-red">{errors[k]}</p>}
     </div>
   );
 
@@ -59,9 +59,9 @@ export function BrandEditor({ brand, onDone }: { brand?: Brand; onDone?: () => v
           </label>
           <input id={`${id}-offset`} inputMode="decimal" className={`${input} num`} value={offset} onChange={(e) => setOffset(e.target.value)} aria-describedby={`${id}-offset-hint`} />
           {errors.labelOffsetCm ? (
-            <p className="text-[0.8125rem] text-red">{errors.labelOffsetCm}</p>
+            <p className="text-meta-sm text-red">{errors.labelOffsetCm}</p>
           ) : (
-            <p id={`${id}-offset-hint`} className="text-[0.75rem] text-ink-3">
+            <p id={`${id}-offset-hint`} className="text-caption text-ink-3">
               Koliko je stvarni obim struka veći od broja na etiketi (W × 2,54).
             </p>
           )}
@@ -99,12 +99,12 @@ export function BrandEditor({ brand, onDone }: { brand?: Brand; onDone?: () => v
               Obriši brend
             </button>
           ) : (
-            <span className="text-[0.8125rem] text-ink-3">
+            <span className="text-meta-sm text-ink-3">
               {brand.products} {brand.products === 1 ? "proizvod" : "proizvoda"}; brend se ne može obrisati dok ima proizvode.
             </span>
           ))}
         {msg && (
-          <span role="status" className={`text-[0.8125rem] ${msg === "Sačuvano." ? "text-ok" : "text-red"}`}>
+          <span role="status" className={`text-meta-sm ${msg === "Sačuvano." ? "text-ok" : "text-red"}`}>
             {msg}
           </span>
         )}

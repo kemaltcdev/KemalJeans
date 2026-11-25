@@ -23,7 +23,7 @@ export function BulkOrders({ children }: { children: React.ReactNode }) {
         <label className="sr-only" htmlFor="bulk-to">
           Novi status za označene
         </label>
-        <select id="bulk-to" name="to" defaultValue="" className="min-h-10 border border-rule bg-paper px-2 text-[0.875rem]">
+        <select id="bulk-to" name="to" defaultValue="" className="min-h-10 border border-rule bg-paper px-2 text-meta">
           <option value="" disabled>
             Označene: novi status…
           </option>
@@ -38,7 +38,7 @@ export function BulkOrders({ children }: { children: React.ReactNode }) {
           Otpremnice za označene
         </button>
         {state && (
-          <p role={state.ok ? "status" : "alert"} className={`basis-full text-[0.875rem] ${state.ok ? "text-ok" : "text-red"}`}>
+          <p role={state.ok ? "status" : "alert"} className={`basis-full text-meta ${state.ok ? "text-ok" : "text-red"}`}>
             {state.text}
           </p>
         )}

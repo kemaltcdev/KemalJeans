@@ -3,8 +3,8 @@ import { getCatalog } from "@/lib/catalog/repository";
 import { FitPage } from "@/components/fit/fit-page";
 
 export const metadata: Metadata = {
-  title: "Moja mjera",
-  description: "Upiši mjere jednom i vidi svoju veličinu u svakom modelu i brendu, sa razlogom u centimetrima.",
+  title: "Vodič za veličine",
+  description: "Recite koji broj nosite i vidite svoju veličinu u svakom modelu i brendu, uz razlog u centimetrima.",
 };
 
 export default async function MeasurePage() {

@@ -149,10 +149,14 @@ export const Product = z.object({
   isNew: z.boolean().default(false),
   /** Last change in admin (ISO), for the sitemap. */
   updatedAt: z.string().optional(),
-  /** Real return/exchange feedback, filled after launch. */
+  /**
+   * What customers report about the size, filled after launch: sold lines, lines whose fit is
+   * known (a size exchange or a "Kako Vam stoji?" answer), and how many were too small or large.
+   */
   fitFeedback: z
     .object({
       orders: z.number().int(),
+      answers: z.number().int(),
       tooSmall: z.number().int(),
       tooLarge: z.number().int(),
     })

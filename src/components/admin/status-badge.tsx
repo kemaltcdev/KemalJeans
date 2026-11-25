@@ -13,7 +13,7 @@ const MARK: Record<OrderStatus, string> = {
 export function StatusBadge({ status }: { status: OrderStatus }) {
   const muted = status === "otkazana" || status === "vracena";
   return (
-    <span className={`inline-flex items-center gap-2 text-[0.8125rem] whitespace-nowrap ${muted ? "text-ink-3" : "text-ink"}`}>
+    <span className={`inline-flex items-center gap-2 text-meta-sm whitespace-nowrap ${muted ? "text-ink-3" : "text-ink"}`}>
       <span aria-hidden="true" className={`block size-1.5 shrink-0 ${MARK[status]}`} />
       {ORDER_STATUS_LABEL[status]}
     </span>

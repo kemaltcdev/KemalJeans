@@ -30,7 +30,7 @@ async function Brands() {
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 [&::-webkit-details-marker]:hidden">
             <span className="min-w-0">
               <span className="block text-[1.0625rem]">{b.name}</span>
-              <span className="text-[0.8125rem] text-ink-3">
+              <span className="text-meta-sm text-ink-3">
                 {b.origin || "Porijeklo nije upisano"} · {b.products} {b.products === 1 ? "proizvod" : "proizvoda"}
               </span>
             </span>

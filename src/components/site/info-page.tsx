@@ -37,7 +37,7 @@ export function InfoPage({
     <div className="mx-auto max-w-[1600px] px-4 pt-10 md:px-8 md:pt-14">
       <div className="seam grid gap-6 border-b border-ink pb-8 md:grid-cols-12">
         <h1 className="display t-page md:col-span-6">{title}</h1>
-        {lead && <p className="max-w-[56ch] text-[0.9375rem] text-ink-2 md:col-span-5 md:col-start-8 md:self-end">{lead}</p>}
+        {lead && <p className="max-w-[56ch] text-body-sm text-ink-2 md:col-span-5 md:col-start-8 md:self-end">{lead}</p>}
       </div>
 
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 md:mt-12 lg:grid-cols-12 lg:gap-12">
@@ -50,7 +50,7 @@ export function InfoPage({
                   <Link
                     href={p.href}
                     aria-current={on ? "page" : undefined}
-                    className={`block py-3 text-[0.9375rem] whitespace-nowrap transition-colors lg:border-b lg:border-rule lg:py-3.5 ${
+                    className={`block py-3 text-body-sm whitespace-nowrap transition-colors lg:border-b lg:border-rule lg:py-3.5 ${
                       on ? "border-b-2 border-ink text-ink lg:border-b lg:border-rule lg:font-medium" : "text-ink-3 hover:text-ink"
                     }`}
                   >
@@ -69,7 +69,7 @@ export function InfoPage({
         </nav>
 
         <div className="min-w-0 max-w-[44rem] lg:col-span-8 lg:col-start-5">
-          {notice && <p className="mb-10 border border-rule bg-stone px-4 py-3 text-[0.875rem] text-ink-2">{notice}</p>}
+          {notice && <p className="mb-10 border border-rule bg-stone px-4 py-3 text-meta text-ink-2">{notice}</p>}
           <div className="grid gap-12">{children}</div>
         </div>
       </div>

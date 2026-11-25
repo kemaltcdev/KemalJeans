@@ -1,9 +1,11 @@
 import "server-only";
 import { asc, eq } from "drizzle-orm";
 import type { OrderStatus } from "@/lib/admin/order-status";
+import type { FitFeel } from "@/lib/fit/words";
 import { sizeLabel } from "@/lib/format";
 import type { DbOrTx } from "../db/client";
 import { orderLines, orders } from "../db/schema";
+import { FIT_REPORT_STATUSES, getFitReports } from "./fit-report";
 import type { ConfirmationLine } from "./notify";
 
 export type CustomerOrderView = {
@@ -11,7 +13,17 @@ export type CustomerOrderView = {
   status: OrderStatus;
   placedAt: Date;
   updatedAt: Date;
-  lines: (ConfirmationLine & { color: string })[];
+  lines: (ConfirmationLine & {
+    color: string;
+    /** Order line id, for "Kako Vam stoji?". */
+    id: string;
+    /** Jeans or trousers (W/L): the only lines we ask about. */
+    wl: boolean;
+    /** The customer's answer so far. */
+    feel: FitFeel | null;
+  })[];
+  /** The parcel is on its way or delivered, so the customer can say how it fits. */
+  canReportFit: boolean;
   subtotal: number;
   shipping: number;
   total: number;
@@ -29,6 +41,7 @@ export async function getOrderByToken(db: DbOrTx, token: string): Promise<Custom
   const [o] = await db.select().from(orders).where(eq(orders.publicToken, token)).limit(1);
   if (!o) return null;
   const rows = await db.select().from(orderLines).where(eq(orderLines.orderId, o.id)).orderBy(asc(orderLines.sort));
+  const reports = await getFitReports(db, rows.map((r) => r.id));
   return {
     number: `KJ-${o.number}`,
     status: o.status,
@@ -40,7 +53,11 @@ export async function getOrderByToken(db: DbOrTx, token: string): Promise<Custom
       color: r.colorName,
       qty: r.qty,
       amount: Math.round(r.unitPrice * r.qty * 100) / 100,
+      id: r.id,
+      wl: r.sizeSystem === "WL",
+      feel: reports.get(r.id) ?? null,
     })),
+    canReportFit: FIT_REPORT_STATUSES.includes(o.status),
     subtotal: o.subtotal,
     shipping: o.shipping,
     total: o.total,

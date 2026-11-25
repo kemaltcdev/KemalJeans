@@ -44,7 +44,7 @@ export const CUT_HINT: Record<Cut, string> = {
   tapered: "Mjesta gore, uzak dolje",
   straight: "Ravna nogavica od bedra do poruba",
   regular: "Klasičan, dovoljno mjesta",
-  relaxed: "Široko kroz bedra i sjedalo",
+  relaxed: "Široko kroz bokove i bedra",
   loose: "Široka nogavica cijelom dužinom",
 };
 

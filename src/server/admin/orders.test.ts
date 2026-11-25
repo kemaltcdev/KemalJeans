@@ -109,7 +109,7 @@ test("the admin note is saved", async () => {
 test("exchanges feed the per-model fit feedback", async () => {
   await recordExchange(db, { orderLineId: lineId, toSize: "33", toLength: "32", reason: "premalo", adjustStock: false });
   const aksel = (await loadCatalog(db)).products.find((p) => p.id === AKSEL.productId)!;
-  expect(aksel.fitFeedback).toEqual({ orders: 1, tooSmall: 1, tooLarge: 0 });
+  expect(aksel.fitFeedback).toEqual({ orders: 1, answers: 1, tooSmall: 1, tooLarge: 0 });
   const tor = (await loadCatalog(db)).products.find((p) => p.id === "halden-tor-skinny")!;
   expect(tor.fitFeedback).toBeUndefined();
 });

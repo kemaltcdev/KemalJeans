@@ -5,7 +5,7 @@ import { isShopInfoComplete, type Settings } from "@/lib/settings/schema";
 import { saveSettingsAction } from "@/app/admin/(panel)/admin-actions";
 import { HomePhotos } from "./home-photos";
 
-const input = "min-h-11 w-full border border-line bg-paper px-3 text-[0.9375rem] outline-none focus:border-ink aria-[invalid=true]:border-red";
+const input = "min-h-11 w-full border border-line bg-paper px-3 text-body-sm outline-none focus:border-ink aria-[invalid=true]:border-red";
 
 const SHOP: [keyof Settings["shopInfo"], string, string?][] = [
   ["legalName", "Naziv firme", "Kako piše u registraciji, npr. Kemal Jeans d.o.o."],
@@ -26,7 +26,7 @@ export function SettingsForm({ initial, products = [] }: { initial: Settings; pr
   const e = (k: string) => errors[k];
   const touch = () => setSaved(false);
 
-  const Err = ({ k }: { k: string }) => (e(k) ? <p className="text-[0.8125rem] text-red">{e(k)}</p> : null);
+  const Err = ({ k }: { k: string }) => (e(k) ? <p className="text-meta-sm text-red">{e(k)}</p> : null);
 
   function submit() {
     const payload: Settings = {
@@ -77,7 +77,7 @@ export function SettingsForm({ initial, products = [] }: { initial: Settings; pr
       <section className="grid gap-5 border-t border-ink pt-5">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 className="text-[1.125rem] font-medium">Zamjena veličine</h2>
-          <label className="flex items-center gap-3 text-[0.9375rem]">
+          <label className="flex items-center gap-3 text-body-sm">
             <input
               type="checkbox"
               className="size-4 accent-ink"
@@ -115,14 +115,14 @@ export function SettingsForm({ initial, products = [] }: { initial: Settings; pr
             </div>
           </div>
         ) : (
-          <p className="text-[0.875rem] text-ink-3">Shop tada nigdje ne spominje zamjenu veličine.</p>
+          <p className="text-meta text-ink-3">Shop tada nigdje ne spominje zamjenu veličine.</p>
         )}
       </section>
 
       <section className="grid gap-5 border-t border-ink pt-5">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 className="text-[1.125rem] font-medium">Firma i kontakt</h2>
-          {!isShopInfoComplete(s) && <p className="text-[0.8125rem] text-ink-3">Dok neko polje sadrži „(unijeti)“, stranice Kontakt i Uslovi prikazuju napomenu da su podaci privremeni.</p>}
+          {!isShopInfoComplete(s) && <p className="text-meta-sm text-ink-3">Dok neko polje sadrži „(unijeti)“, stranice Kontakt i Uslovi prikazuju napomenu da su podaci privremeni.</p>}
         </div>
         <div className="grid gap-5 md:grid-cols-2">
           {SHOP.map(([k, label, hint]) => (
@@ -131,7 +131,7 @@ export function SettingsForm({ initial, products = [] }: { initial: Settings; pr
                 {label}
               </label>
               <input id={`si-${k}`} className={input} value={s.shopInfo[k]} aria-invalid={!!e(`shopInfo.${k}`)} onChange={(ev) => (touch(), setS({ ...s, shopInfo: { ...s.shopInfo, [k]: ev.target.value } }))} />
-              {e(`shopInfo.${k}`) ? <Err k={`shopInfo.${k}`} /> : hint && <p className="text-[0.75rem] text-ink-3">{hint}</p>}
+              {e(`shopInfo.${k}`) ? <Err k={`shopInfo.${k}`} /> : hint && <p className="text-caption text-ink-3">{hint}</p>}
             </div>
           ))}
         </div>
@@ -144,7 +144,7 @@ export function SettingsForm({ initial, products = [] }: { initial: Settings; pr
             E-mail za obavijesti
           </label>
           <input id="notify" type="email" className={input} value={s.notifyEmail ?? ""} aria-invalid={!!e("notifyEmail")} onChange={(ev) => (touch(), setS({ ...s, notifyEmail: ev.target.value }))} />
-          {e("notifyEmail") ? <Err k="notifyEmail" /> : <p className="text-[0.75rem] text-ink-3">Prazno = bez e-maila. Za slanje je potreban i RESEND_API_KEY na serveru.</p>}
+          {e("notifyEmail") ? <Err k="notifyEmail" /> : <p className="text-caption text-ink-3">Prazno = bez e-maila. Za slanje je potreban i RESEND_API_KEY na serveru.</p>}
         </div>
       </section>
 
@@ -167,14 +167,14 @@ export function SettingsForm({ initial, products = [] }: { initial: Settings; pr
           {e("chatPhone") ? (
             <Err k="chatPhone" />
           ) : (
-            <p className="text-[0.75rem] text-ink-3">Na stranici proizvoda i u korpi pojavljuje se „Pitajte nas na Viberu / WhatsAppu". Prazno = dugmad se ne prikazuju.</p>
+            <p className="text-caption text-ink-3">Na stranici proizvoda i u korpi pojavljuje se „Pitajte nas na Viberu / WhatsAppu". Prazno = dugmad se ne prikazuju.</p>
           )}
         </div>
       </section>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/10 bg-paper/85 px-4 py-3 backdrop-blur-[18px] lg:left-60 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[0.875rem]" aria-live="polite">
+          <p className="text-meta" aria-live="polite">
             {pending ? "Čuvanje…" : Object.keys(errors).length ? <span className="text-red">Provjerite označena polja.</span> : saved ? <span className="text-ok">Sačuvano. Kupci vide nove podatke pri sljedećem otvaranju stranice.</span> : <span className="text-ink-3">Izmjene se primjenjuju kad sačuvate.</span>}
           </p>
           <button type="submit" disabled={pending} className="btn btn-ink">

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { changePasswordAction, signOutEverywhereAction, signOutOthersAction } from "@/app/admin/(panel)/admin-actions";
 
-const input = "min-h-11 w-full border border-line bg-paper px-3 text-[0.9375rem] outline-none focus:border-ink";
+const input = "min-h-11 w-full border border-line bg-paper px-3 text-body-sm outline-none focus:border-ink";
 
 export function PasswordForm() {
   const [v, setV] = useState({ current: "", next: "", repeat: "" });
@@ -35,7 +35,7 @@ export function PasswordForm() {
       {field("next", "Nova lozinka (najmanje 12 znakova)", "new-password")}
       {field("repeat", "Ponovite novu lozinku", "new-password")}
       {msg && (
-        <p role={msg.ok ? "status" : "alert"} className={`text-[0.875rem] ${msg.ok ? "text-ok" : "text-red"}`}>
+        <p role={msg.ok ? "status" : "alert"} className={`text-meta ${msg.ok ? "text-ok" : "text-red"}`}>
           {msg.text}
         </p>
       )}

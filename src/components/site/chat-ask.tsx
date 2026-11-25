@@ -12,7 +12,7 @@ export function ChatAsk({ about, className = "" }: { about?: string; className?:
   if (!chatPhone) return null;
   const links = chatLinks(chatPhone, about ? `Dobar dan, pitanje za ${about}: ` : "Dobar dan, ");
   return (
-    <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.875rem] ${className}`}>
+    <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 text-meta ${className}`}>
       <span className="text-ink-2">Pitajte nas prije narudžbe:</span>
       <a href={links.viber} className="link">
         Viber

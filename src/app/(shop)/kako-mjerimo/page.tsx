@@ -13,12 +13,12 @@ export const metadata: Metadata = {
 /** Where each garment measurement is taken; mirrors the conventions in src/lib/catalog/schema.ts. */
 const POINTS: [string, string][] = [
   ["Struk", "Gornja ivica pojasa, zakopčano. Širinu položenog komada množimo sa dva, pa navodimo puni obim."],
-  ["Sjedalo", "18 cm ispod gornje ivice pojasa, sprijeda."],
+  ["Bokovi", "18 cm ispod gornje ivice pojasa, sprijeda: najširi dio, preko kojeg farmerke moraju preći."],
   ["Bedro", "2,5 cm ispod šava u međunožju."],
   ["Koljeno", "33 cm ispod šava u međunožju."],
-  ["Otvor nogavice", "Na porubu."],
-  ["Visina struka", "Od šava u međunožju do gornje ivice pojasa, sprijeda i straga."],
-  ["Unutrašnja dužina", "Od šava u međunožju do poruba, za svaku L oznaku posebno."],
+  ["Širina nogavice", "Na dnu nogavice."],
+  ["Visina sprijeda i straga", "Od šava u međunožju do gornje ivice pojasa. Govori koliko visoko farmerke sjede."],
+  ["Dužina nogavice", "Od šava u međunožju do dna, za svaku L oznaku posebno."],
 ];
 
 export default async function HowWeMeasurePage() {
@@ -45,8 +45,8 @@ export default async function HowWeMeasurePage() {
             className="h-full w-full"
           />
         </div>
-        <figcaption className="num text-center text-[0.8125rem] text-ink-3">
-          Primjer: W{m.size} L{len.length}, struk {dec(m.waist)} cm, unutrašnja dužina {dec(len.inseam)} cm
+        <figcaption className="num text-center text-meta-sm text-ink-3">
+          Primjer: W{m.size} L{len.length}, struk {dec(m.waist)} cm, dužina nogavice {dec(len.inseam)} cm
         </figcaption>
       </figure>
 
@@ -69,13 +69,13 @@ export default async function HowWeMeasurePage() {
 
       <InfoSection title="Tkanina mijenja veličinu" id="tkanina">
         <p>
-          Uz mjere bilježimo sastav tkanine, težinu denima u uncama i koliko se rasteže. Rigid denim bez elastana u struku popusti oko 1 do 2 cm nakon nošenja; stretch denim je mekan od prvog dana. Preporuka veličine uzima i to u obzir.
+          Uz mjere bilježimo sastav tkanine, težinu denima u uncama i koliko se rasteže. Denim bez elastana u struku popusti oko 1 do 2 cm nakon prvih nošenja; denim s elastanom je mekan od prvog dana. Preporuka veličine uzima i to u obzir.
         </p>
       </InfoSection>
 
       <InfoSection title="Kako to koristite" id="koristenje">
         <p>
-          Upišite svoje mjere jednom u <Link href="/mjera">Vodič za veličine</Link>. Uz svaki model vidjet ćete koju veličinu da uzmete i koliko je komad širi ili uži od Vas, u centimetrima. Ako model još nismo izmjerili, to jasno piše i ne dajemo preporuku napamet.
+          U <Link href="/mjera">Vodiču za veličine</Link> recite koji broj nosite, a po želji dodajte i mjere. Uz svaki model vidjet ćete koju veličinu da uzmete i kako će stajati u struku, bokovima i dužini. Ako model još nismo izmjerili, to jasno piše i ne dajemo preporuku napamet.
         </p>
       </InfoSection>
     </InfoPage>

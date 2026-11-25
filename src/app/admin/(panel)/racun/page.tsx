@@ -37,7 +37,7 @@ async function Account() {
       <section className="grid gap-5 border-t border-ink pt-5">
         <div>
           <h2 className="text-[1.125rem] font-medium">{admin.name}</h2>
-          <p className="text-[0.875rem] text-ink-3">{admin.email}</p>
+          <p className="text-meta text-ink-3">{admin.email}</p>
         </div>
         <PasswordForm />
       </section>
@@ -49,16 +49,16 @@ async function Account() {
             <li key={s.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-rule py-3">
               <span>
                 {device(s.userAgent)}
-                {s.id === admin.sessionId && <span className="ml-2 text-[0.8125rem] text-ok">ovaj uređaj</span>}
+                {s.id === admin.sessionId && <span className="ml-2 text-meta-sm text-ok">ovaj uređaj</span>}
               </span>
-              <span className="num text-[0.8125rem] text-ink-3">
+              <span className="num text-meta-sm text-ink-3">
                 Zadnja aktivnost {formatOrderTime(s.lastSeenAt, now)} · prijava {formatOrderTime(s.createdAt, now)}
               </span>
             </li>
           ))}
         </ul>
         <SessionButtons others={sessions.filter((s) => s.id !== admin.sessionId).length} />
-        <p className="text-[0.8125rem] text-ink-3">Sesija ističe nakon 12 sati bez aktivnosti, a najkasnije nakon 7 dana.</p>
+        <p className="text-meta-sm text-ink-3">Sesija ističe nakon 12 sati bez aktivnosti, a najkasnije nakon 7 dana.</p>
       </section>
     </div>
   );

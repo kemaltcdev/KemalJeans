@@ -30,7 +30,7 @@ const SERVICE = [
   { href: "/kontakt", label: "Kontakt" },
 ] as const;
 
-export function MenuButton({ light = false }: { light?: boolean }) {
+export function MenuButton() {
   const ref = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
   useEffect(() => {
@@ -41,7 +41,7 @@ export function MenuButton({ light = false }: { light?: boolean }) {
     <>
       <button
         type="button"
-        className={`-ml-2 inline-grid size-11 place-items-center transition-opacity hover:opacity-60 lg:hidden ${light ? "text-paper" : ""}`}
+        className="-ml-2 inline-grid size-11 place-items-center transition-opacity hover:opacity-60 lg:hidden"
         aria-label="Otvori meni"
         onClick={() => ref.current?.showModal()}
       >
@@ -91,7 +91,7 @@ export function MenuButton({ light = false }: { light?: boolean }) {
                   <Link
                     href={`/farmerke?kroj=${c.id}` as never}
                     onClick={() => ref.current?.close()}
-                    className="inline-flex min-h-11 items-center border border-ink/15 bg-white/40 px-3 text-[0.8125rem] transition-colors hover:border-ink"
+                    className="inline-flex min-h-11 items-center border border-ink/15 bg-white/40 px-3 text-meta-sm transition-colors hover:border-ink"
                   >
                     {c.label}
                   </Link>
@@ -107,7 +107,7 @@ export function MenuButton({ light = false }: { light?: boolean }) {
                 </Link>
               </li>
             ))}
-            <li className="pt-4 text-[0.8125rem] text-ink-3">Plaćanje pouzećem · Dostava širom BiH</li>
+            <li className="pt-4 text-meta-sm text-ink-3">Plaćanje pouzećem · Dostava širom BiH</li>
           </ul>
         </div>
       </dialog>

@@ -36,7 +36,7 @@ async function Stock({ searchParams }: { searchParams: Promise<Search> }) {
         key={label}
         href={(`/admin/zalihe${qs ? `?${qs}` : ""}`) as never}
         aria-current={on ? "page" : undefined}
-        className={`inline-flex min-h-10 items-center border px-3 text-[0.875rem] transition-colors ${on ? "border-ink bg-ink text-paper" : "border-rule hover:border-ink"}`}
+        className={`inline-flex min-h-10 items-center border px-3 text-meta transition-colors ${on ? "border-ink bg-ink text-paper" : "border-rule hover:border-ink"}`}
       >
         {label}
       </Link>
@@ -56,7 +56,7 @@ async function Stock({ searchParams }: { searchParams: Promise<Search> }) {
           <label htmlFor="sq" className="sr-only">
             Pretraga zaliha
           </label>
-          <input id="sq" name="q" defaultValue={sp.q ?? ""} placeholder="Model, brend ili SKU" className="min-h-11 w-full bg-transparent text-[0.9375rem] outline-none placeholder:text-ink-3" />
+          <input id="sq" name="q" defaultValue={sp.q ?? ""} placeholder="Model, brend ili SKU" className="min-h-11 w-full bg-transparent text-body-sm outline-none placeholder:text-ink-3" />
         </form>
       </div>
       <StockTable key={`${filter ?? ""}|${sp.q ?? ""}`} rows={rows} />

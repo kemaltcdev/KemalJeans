@@ -64,7 +64,7 @@ async function Orders({ searchParams }: { searchParams: Promise<Search> }) {
                 key={c.label}
                 href={href({ status: c.key, q })}
                 aria-current={on ? "page" : undefined}
-                className={`inline-flex min-h-10 shrink-0 items-center gap-2 border px-3 text-[0.875rem] transition-colors ${
+                className={`inline-flex min-h-10 shrink-0 items-center gap-2 border px-3 text-meta transition-colors ${
                   on ? "border-ink bg-ink text-paper" : "border-rule hover:border-ink"
                 }`}
               >
@@ -80,14 +80,14 @@ async function Orders({ searchParams }: { searchParams: Promise<Search> }) {
           <label htmlFor="q" className="sr-only">
             Pretraga narudžbi
           </label>
-          <input id="q" name="q" defaultValue={q} placeholder="Broj, ime, telefon ili grad" className="min-h-11 w-full bg-transparent text-[0.9375rem] outline-none placeholder:text-ink-3" />
+          <input id="q" name="q" defaultValue={q} placeholder="Broj, ime, telefon ili grad" className="min-h-11 w-full bg-transparent text-body-sm outline-none placeholder:text-ink-3" />
         </form>
       </div>
 
       {rows.length === 0 ? (
         <div className="border-t border-ink py-12">
           <p className="text-[1rem]">{q || status ? "Nijedna narudžba ne odgovara ovom filteru." : "Još nema narudžbi."}</p>
-          <p className="mt-2 text-[0.875rem] text-ink-3">
+          <p className="mt-2 text-meta text-ink-3">
             {q || status ? (
               <Link href={href({})} className="link">
                 Prikaži sve narudžbe
@@ -99,7 +99,7 @@ async function Orders({ searchParams }: { searchParams: Promise<Search> }) {
         </div>
       ) : (
         <BulkOrders>
-          <div className="hidden grid-cols-[2rem_7rem_minmax(0,1.6fr)_minmax(0,1fr)_5rem_8rem_8rem] gap-4 border-y border-rule py-2.5 text-[0.75rem] text-ink-3 lg:grid">
+          <div className="hidden grid-cols-[2rem_7rem_minmax(0,1.6fr)_minmax(0,1fr)_5rem_8rem_8rem] gap-4 border-y border-rule py-2.5 text-caption text-ink-3 lg:grid">
             <span>
               <span className="sr-only">Označi</span>
             </span>
@@ -125,9 +125,9 @@ async function Orders({ searchParams }: { searchParams: Promise<Search> }) {
                   <span className="min-w-0 truncate text-ink-2 max-lg:col-start-1 max-lg:row-start-2">
                     {o.customerName}, {o.city}
                   </span>
-                  <span className="num text-[0.875rem] text-ink-3 max-lg:hidden">{formatOrderTime(o.createdAt, now)}</span>
-                  <span className="num text-right text-[0.9375rem] max-lg:hidden">{o.items}</span>
-                  <span className="num text-right text-[0.9375rem] max-lg:col-start-2 max-lg:row-start-1 max-lg:justify-self-end">{formatKM(o.total)}</span>
+                  <span className="num text-meta text-ink-3 max-lg:hidden">{formatOrderTime(o.createdAt, now)}</span>
+                  <span className="num text-right text-body-sm max-lg:hidden">{o.items}</span>
+                  <span className="num text-right text-body-sm max-lg:col-start-2 max-lg:row-start-1 max-lg:justify-self-end">{formatKM(o.total)}</span>
                   <span className="justify-self-end max-lg:col-start-2 max-lg:row-start-2">
                     <StatusBadge status={o.status} />
                   </span>
@@ -136,7 +136,7 @@ async function Orders({ searchParams }: { searchParams: Promise<Search> }) {
             ))}
           </ul>
           {pages > 1 && (
-            <nav aria-label="Stranice" className="flex items-center justify-between gap-4 py-5 text-[0.875rem]">
+            <nav aria-label="Stranice" className="flex items-center justify-between gap-4 py-5 text-meta">
               {page > 1 ? (
                 <Link href={href({ status, q, strana: String(page - 1) })} className="link">
                   Novije

@@ -21,10 +21,10 @@ function groups(s: Settings): { title: string; items: QA[] }[] {
     items: [
       {
         q: "Kako da znam koju veličinu da uzmem?",
-        plain: "Otvorite Vodič za veličine i upišite obim struka, a po želji i bokove i dužinu noge. Uz svaki model dobijate preporučenu veličinu i obrazloženje u centimetrima.",
+        plain: "Otvorite Vodič za veličine i izaberite broj koji obično nosite. Ako imate metar, dodajte struk, bokove i dužinu noge ili izmjerite farmerke koje Vam dobro stoje. Uz svaki model dobijate veličinu i kako će stajati.",
         a: (
           <>
-            Otvorite <Link href="/mjera">Vodič za veličine</Link> i upišite obim struka, a po želji i bokove i unutrašnju dužinu noge. Uz svaki model dobijate preporučenu veličinu i obrazloženje u centimetrima. Ako nemate metar, izmjerite farmerke koje Vam dobro stoje ili upišite broj koji obično nosite.
+            Otvorite <Link href="/mjera">Vodič za veličine</Link> i izaberite broj koji obično nosite. Ako imate metar, dodajte struk, bokove i dužinu noge ili izmjerite farmerke koje Vam dobro stoje: preporuka je tada sigurnija. Uz svaki model dobijate veličinu, kako će stajati u struku, bokovima i dužini, i razlog u centimetrima.
           </>
         ),
       },
@@ -39,19 +39,19 @@ function groups(s: Settings): { title: string; items: QA[] }[] {
       },
       {
         q: "Šta znače oznake W i L?",
-        plain: "W je obim struka, a L unutrašnja dužina noge, oboje u inčima. Jedan inč je 2,54 cm, pa je L32 oko 81 cm unutrašnje dužine.",
+        plain: "W je obim struka, a L dužina nogavice, oboje u inčima. Jedan inč je 2,54 cm, pa je L32 oko 81 cm.",
         a: (
           <>
-            W (waist) je obim struka, a L (length) unutrašnja dužina noge, od međunožja do poruba. Oboje su u inčima; jedan inč je 2,54 cm. Tako je L30 oko 76 cm, L32 oko 81 cm i L34 oko 86 cm unutrašnje dužine. Stvarni struk modela često odstupa od broja na etiketi, pa uz svaki model navodimo izmjerene centimetre.
+            W (waist) je obim struka, a L (length) dužina nogavice, od šava u međunožju do dna. Oboje su u inčima; jedan inč je 2,54 cm. Tako je L30 oko 76 cm, L32 oko 81 cm i L34 oko 86 cm. Stvarni struk modela često odstupa od broja na etiketi, pa uz svaki model navodimo izmjerene centimetre.
           </>
         ),
       },
       {
         q: "Šta znače rigid, stretch i slične oznake?",
-        plain: "To je koliko se tkanina rasteže. Rigid denim je čist pamuk bez elastana i u struku popusti oko 1 do 2 cm nakon nošenja. Stretch denim ima elastan i od prvog dana je mekši.",
+        plain: "To je koliko se tkanina rasteže. Rigid denim je čist pamuk bez elastana i u struku popusti oko 1 do 2 cm nakon nošenja. Stretch denim ima elastan i od prvog dana je mekši. Kod nas to piše kao rastezljivost: ne rasteže se, malo se rasteže, rasteže se ili jako se rasteže.",
         a: (
           <>
-            To je koliko se tkanina rasteže. <strong>Rigid</strong> denim je čist pamuk bez elastana: u početku je čvrst, a u struku popusti oko 1 do 2 cm nakon nošenja. Denim sa malo elastana se blago rasteže, a <strong>stretch</strong> denim je mekan od prvog dana. Preporuka veličine to uzima u obzir, pa za rigid model ponekad preporuči drugi broj nego za stretch.
+            To je koliko se tkanina rasteže. <strong>Rigid</strong> denim je čist pamuk bez elastana: u početku je čvrst, a u struku popusti oko 1 do 2 cm nakon nošenja. Denim sa malo elastana se blago rasteže, a <strong>stretch</strong> denim je mekan od prvog dana. Uz svaki model to piše jednostavno, kao rastezljivost: ne rasteže se, malo se rasteže, rasteže se ili jako se rasteže. Preporuka veličine to uzima u obzir, pa za model koji se ne rasteže ponekad preporuči drugi broj.
           </>
         ),
       },

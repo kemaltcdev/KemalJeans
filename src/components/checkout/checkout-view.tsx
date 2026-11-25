@@ -137,6 +137,17 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
         <IconBack size={16} /> Korpa
       </Link>
       <h1 className="seam display t-page mt-4 border-b border-ink pb-6">Narudžba</h1>
+      {/* phones: the summary comes after the whole form, so the amount is named up front */}
+      {hydrated && rows.length > 0 && (
+        <p className="num mt-4 flex items-baseline justify-between gap-4 text-meta lg:hidden">
+          <span className="text-ink-2">
+            Ukupno za plaćanje, s dostavom: <span className="font-medium text-ink">{formatKM(total)}</span>
+          </span>
+          <a href="#nar-sazetak" className="link shrink-0 text-meta-sm">
+            Pregled
+          </a>
+        </p>
+      )}
 
       <form noValidate onSubmit={submit} className="mt-10 grid gap-12 lg:grid-cols-12 lg:gap-16">
         {/* Bots fill every field; people never see this one. */}
@@ -148,13 +159,13 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
         </div>
         <div className="lg:col-span-7">
           {serverMsg && (
-            <div ref={serverRef} tabIndex={-1} role="alert" className="mb-10 border border-red/40 bg-stone p-5 text-[0.9375rem] outline-none">
+            <div ref={serverRef} tabIndex={-1} role="alert" className="mb-10 border border-red/40 bg-stone p-5 text-body-sm outline-none">
               <p className="flex items-center gap-2">
                 <span aria-hidden="true" className="block size-1.5 shrink-0 bg-red" />
                 {serverMsg.text}
               </p>
               {serverMsg.toCart && (
-                <Link href="/korpa" className="link mt-3 inline-block text-[0.8125rem]">
+                <Link href="/korpa" className="link mt-3 inline-block text-meta-sm">
                   Otvorite korpu i izmijenite artikle
                 </Link>
               )}
@@ -162,11 +173,11 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
           )}
           {submitted && (errorList.length > 0 || cartBlocked) && (
             <div ref={summaryRef} tabIndex={-1} role="alert" className="mb-10 border border-red/40 bg-stone p-5 outline-none">
-              <p className="flex items-center gap-2 text-[0.9375rem]">
+              <p className="flex items-center gap-2 text-body-sm">
                 <span aria-hidden="true" className="block size-1.5 bg-red" />
                 {errorList.length === 1 ? "Jedno polje treba ispraviti" : errorList.length > 1 ? `Polja koja treba ispraviti: ${errorList.length}` : "Korpa zahtijeva izmjenu"}
               </p>
-              <ul className="mt-3 grid gap-1.5 text-[0.8125rem] text-ink-2">
+              <ul className="mt-3 grid gap-1.5 text-meta-sm text-ink-2">
                 {errorList.map((k) => (
                   <li key={k}>
                     <a href={`#f-${k}`} className="link">
@@ -213,8 +224,8 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
             <div className="flex gap-4 border border-ink p-5">
               <IconCash className="mt-0.5 shrink-0" size={20} />
               <div>
-                <p className="text-[0.9375rem]">Plaćanje pouzećem</p>
-                <p className="mt-1 text-[0.8125rem] text-ink-2">Iznos od {formatKM(total)} plaćate gotovinom kuriru prilikom preuzimanja paketa.</p>
+                <p className="text-body-sm">Plaćanje pouzećem</p>
+                <p className="mt-1 text-meta-sm text-ink-2">Iznos od {formatKM(total)} plaćate gotovinom kuriru prilikom preuzimanja paketa.</p>
               </div>
             </div>
           </fieldset>
@@ -228,12 +239,12 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
             <ul className="mt-6 grid gap-4">
               {rows.map(({ l, p }) =>
                 p ? (
-                  <li key={l.id} className="num flex items-baseline justify-between gap-4 text-[0.875rem]">
+                  <li key={l.id} className="num flex items-baseline justify-between gap-4 text-meta">
                     <span className="min-w-0">
                       <span>
                         {brands.find((b) => b.id === p.brandId)?.name} {p.name}
                       </span>
-                      <span className="block text-[0.75rem] text-ink-3">
+                      <span className="block text-caption text-ink-3">
                         {sizeLabel(l.size, l.length, p.sizeSystem)} · {p.colors.find((c) => c.id === l.colorId)?.name} · {l.qty} kom.
                       </span>
                     </span>
@@ -242,7 +253,7 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
                 ) : null,
               )}
             </ul>
-            <dl className="num mt-6 grid gap-3 border-t border-ink/15 pt-5 text-[0.875rem]">
+            <dl className="num mt-6 grid gap-3 border-t border-ink/15 pt-5 text-meta">
               <div className="flex justify-between">
                 <dt className="text-ink-2">Međuzbir</dt>
                 <dd>{formatKM(subtotal)}</dd>
@@ -257,14 +268,14 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
               </div>
             </dl>
             {settings.exchange && (
-              <p className="mt-5 text-[0.8125rem] leading-relaxed text-ink-2">
+              <p className="mt-5 text-meta-sm leading-relaxed text-ink-2">
                 {settings.exchange.short}. {settings.exchange.condition}
               </p>
             )}
             <button type="submit" disabled={sending} className="btn btn-red mt-6 w-full disabled:bg-ink/70">
               {sending ? "Narudžba se šalje…" : "Potvrdi narudžbu"}
             </button>
-            <p className="mt-4 text-[0.75rem] leading-relaxed text-ink-3">
+            <p className="mt-4 text-caption leading-relaxed text-ink-3">
               Potvrdom narudžbe prihvatate{" "}
               <Link href="/uslovi-kupovine" className="underline underline-offset-[0.3em] hover:text-ink">
                 Uslove kupovine
@@ -327,12 +338,12 @@ function Field({
       </label>
       {textarea ? <textarea rows={2} {...(common as React.TextareaHTMLAttributes<HTMLTextAreaElement>)} /> : <input type="text" {...common} />}
       {help && !error && (
-        <p id={`${id}-h`} className="text-[0.75rem] text-ink-3">
+        <p id={`${id}-h`} className="text-caption text-ink-3">
           {help}
         </p>
       )}
       {error && (
-        <p id={`${id}-e`} className="text-[0.8125rem] text-red">
+        <p id={`${id}-e`} className="text-meta-sm text-red">
           {error}
         </p>
       )}

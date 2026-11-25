@@ -31,10 +31,10 @@ export function StockTable({ rows }: { rows: StockRow[] }) {
       {rows.length === 0 ? (
         <p className="border-t border-ink py-12 text-ink-2">Nijedna varijanta ne odgovara ovom filteru.</p>
       ) : (
-        <table className="w-full border-collapse text-[0.9375rem]">
+        <table className="w-full border-collapse text-body-sm">
           <caption className="sr-only">Zalihe po varijanti</caption>
           <thead>
-            <tr className="border-y border-ink text-left text-[0.75rem] text-ink-3">
+            <tr className="border-y border-ink text-left text-caption text-ink-3">
               <th className="py-2.5 font-normal">Proizvod</th>
               <th className="py-2.5 font-normal max-sm:hidden">Boja</th>
               <th className="py-2.5 font-normal">Veličina</th>
@@ -53,15 +53,15 @@ export function StockTable({ rows }: { rows: StockRow[] }) {
                     {first ? (
                       <Link href={`/admin/proizvodi/${r.productId}` as never} className="hover:underline">
                         {r.name}
-                        {r.status !== "published" && <span className="ml-2 text-[0.75rem] text-ink-3">({r.status === "draft" ? "nacrt" : "arhiviran"})</span>}
+                        {r.status !== "published" && <span className="ml-2 text-caption text-ink-3">({r.status === "draft" ? "nacrt" : "arhiviran"})</span>}
                       </Link>
                     ) : (
                       <span className="sr-only">{r.name}</span>
                     )}
-                    <span className="block text-[0.8125rem] text-ink-3 sm:hidden">{r.color}</span>
+                    <span className="block text-meta-sm text-ink-3 sm:hidden">{r.color}</span>
                   </td>
                   <td className="py-1.5 pr-3 max-sm:hidden">
-                    <span className="flex items-center gap-2 text-[0.875rem] text-ink-2">
+                    <span className="flex items-center gap-2 text-meta text-ink-2">
                       <span aria-hidden="true" className="block size-3 shrink-0 border border-ink/20" style={{ background: r.swatch }} />
                       {r.color}
                     </span>
@@ -88,7 +88,7 @@ export function StockTable({ rows }: { rows: StockRow[] }) {
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/10 bg-paper/85 px-4 py-3 backdrop-blur-[18px] lg:left-60 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[0.875rem]" aria-live="polite">
+          <p className="text-meta" aria-live="polite">
             {pending ? "Čuvanje…" : msg ? <span className={msg.ok ? "text-ok" : "text-red"}>{msg.text}</span> : dirty.length ? `Izmijenjeno: ${dirty.length}` : <span className="text-ink-3">Upišite novu količinu i sačuvajte.</span>}
           </p>
           <div className="flex gap-3">

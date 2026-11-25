@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Fragment } from "react";
 import type { Product } from "@/lib/catalog/schema";
 import { dec } from "@/lib/format";
 import { GarmentDrawing } from "./garment-drawing";
@@ -22,9 +23,29 @@ export function primaryImage(product: Product, colorId?: string) {
   );
 }
 
+/** A measured flat can stand in for a photo only when the model has sizes and lengths. */
+function canDraw(product: Product) {
+  return Boolean(midSize(product) && product.lengths.length > 0);
+}
+
+/**
+ * The photo a card shows. The packshot first; a measured pair without one gets its
+ * technical flat (undefined here). Only when no flat can be drawn (belts, a pair not
+ * measured yet) does a detail or on-body photo of this colour stand in: a real photo
+ * beats a "Fotografija u pripremi" plate that is not true.
+ */
+export function cardImage(product: Product, colorId?: string) {
+  const packshot = primaryImage(product, colorId);
+  if (packshot || canDraw(product)) return packshot;
+  const cid = colorId ?? product.colors[0]?.id;
+  const ours = product.images.filter((i) => !i.colorId || i.colorId === cid);
+  return ours.find((i) => i.kind === "detail") ?? ours[0];
+}
+
 /**
  * The product's face: its packshot when we have one, otherwise the measured
- * technical flat on a stone plate with the wash named beside it.
+ * technical flat on a stone plate with the wash named beside it; with neither,
+ * the best other photo of this colour (see cardImage).
  */
 export function ProductVisual({
   product,
@@ -42,7 +63,7 @@ export function ProductVisual({
   /** Small thumbnail: drawing only, no wash label. */
   thumb?: boolean;
 }) {
-  const img = primaryImage(product, colorId);
+  const img = cardImage(product, colorId);
   const color = product.colors.find((c) => c.id === colorId) ?? product.colors[0];
   if (img) {
     return (
@@ -64,7 +85,7 @@ export function ProductVisual({
   if (!m || !len) {
     return (
       <div className={`grid h-full w-full place-items-center bg-plate ${className}`}>
-        <span className="px-4 text-center text-[0.75rem] text-ink-3">Fotografija i mjere u pripremi</span>
+        <span className="px-4 text-center text-caption text-ink-3">Fotografija i mjere u pripremi</span>
       </div>
     );
   }
@@ -80,7 +101,7 @@ export function ProductVisual({
         animate={false}
       />
       {!thumb && (
-        <span className="absolute bottom-[5%] left-[6%] flex items-center gap-1.5 text-[0.6875rem] text-ink-3">
+        <span className="absolute bottom-[5%] left-[6%] flex items-center gap-1.5 text-caption-sm text-ink-3">
           <span aria-hidden="true" className="block size-2.5 border border-ink/15" style={{ background: color.swatch }} />
           {color.name}
         </span>
@@ -101,22 +122,33 @@ export function MeasuredOverlay({ product, colorId }: { product: Product; colorI
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 hidden bg-plate opacity-0 transition-opacity duration-500 ease-[var(--ease-soft)] [@media(hover:hover)]:grid [@media(hover:hover)]:group-hover:opacity-100"
+      className="pointer-events-none absolute inset-0 hidden bg-plate opacity-0 transition-opacity duration-500 ease-[var(--ease-soft)] [@media(hover:hover)]:block [@media(hover:hover)]:group-hover:opacity-100"
     >
-      <div className="grid h-full grid-rows-[1fr_auto] px-[16%] pt-[9%] pb-[6%]">
-        <GarmentDrawing
-          m={m}
-          inseam={len.inseam}
-          wash={color.swatch}
-          selvedge={product.fabric.selvedge}
-          title=""
-          className="mx-auto h-full w-auto max-w-full"
-          animate={false}
-        />
-        <p className="num mt-3 text-center text-[0.6875rem] whitespace-nowrap text-ink-2">
-          W{m.size} · struk {dec(m.waist)}
-          {m.thigh ? ` · bedro ${dec(m.thigh)}` : ""}
-          {m.legOpening ? ` · nogavica ${dec(m.legOpening)}` : ""} cm
+      <div className="grid h-full grid-rows-[minmax(0,1fr)_auto] pt-[9%] pb-[6%]">
+        <div className="min-h-0 px-[16%]">
+          <GarmentDrawing
+            m={m}
+            inseam={len.inseam}
+            wash={color.swatch}
+            selvedge={product.fabric.selvedge}
+            title=""
+            className="mx-auto h-full w-auto max-w-full"
+            animate={false}
+          />
+        </div>
+        {/* each measure keeps its figure; a narrow card wraps between measures, never inside one */}
+        <p className="num mt-3 px-3 text-center text-caption-sm text-balance text-ink-2">
+          {[`W${m.size} · struk ${dec(m.waist)}`, m.thigh && `bedro ${dec(m.thigh)}`, m.legOpening && `nogavica ${dec(m.legOpening)}`]
+            .filter(Boolean)
+            .map((part, i, all) => (
+              <Fragment key={i}>
+                {i > 0 && " · "}
+                <span className="whitespace-nowrap">
+                  {part}
+                  {i === all.length - 1 ? " cm" : ""}
+                </span>
+              </Fragment>
+            ))}
         </p>
       </div>
     </div>

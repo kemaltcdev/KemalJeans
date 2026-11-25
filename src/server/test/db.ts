@@ -19,6 +19,7 @@ const TABLES = [
   "admin_sessions",
   "admin_users",
   "settings",
+  "fit_reports",
   "order_exchanges",
   "order_events",
   "order_lines",

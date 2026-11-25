@@ -36,6 +36,13 @@
       "when": 1795403683549,
       "tag": "0004_stock_alert_ip",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795552702918,
+      "tag": "0005_fit_reports",
+      "breakpoints": true
     }
   ]
 }

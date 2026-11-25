@@ -35,7 +35,7 @@ async function NewOrdersBadge() {
   const n = await newOrdersCount(db);
   if (n === 0) return null;
   return (
-    <span className="num grid h-5 min-w-5 place-items-center bg-red px-1.5 text-[0.6875rem] font-medium text-paper" aria-label={`${n} novih`}>
+    <span className="num grid h-5 min-w-5 place-items-center bg-red px-1.5 text-caption-sm font-medium text-paper" aria-label={`${n} novih`}>
       {n}
     </span>
   );
@@ -45,7 +45,7 @@ async function Account() {
   const admin = await getAdmin();
   if (!admin) return null;
   return (
-    <div className="grid gap-2 border-t border-rule pt-4 text-[0.8125rem]">
+    <div className="grid gap-2 border-t border-rule pt-4 text-meta-sm">
       <p className="truncate text-ink-2" title={admin.email}>
         {admin.name}
       </p>

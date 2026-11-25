@@ -18,8 +18,12 @@ test.describe("decided buyer: straight to an available pair", () => {
     await page.getByRole("link", { name: "Pogledajte farmerke" }).click();
     await expect(page).toHaveURL(/\/farmerke($|\?)/);
 
+    // Phones pick W and L in a sheet behind the "Veličina" button; wider screens in the bar above the grid.
+    const phone = (page.viewportSize()?.width ?? 1440) < 768;
+    if (phone) await page.getByRole("button", { name: "Veličina", exact: true }).click();
     await page.getByRole("group", { name: "Struk W", exact: true }).getByRole("button", { name: "32", exact: true }).click();
     await page.getByRole("group", { name: "Dužina L", exact: true }).getByRole("button", { name: "32", exact: true }).click();
+    if (phone) await page.getByRole("dialog", { name: "Veličina" }).getByRole("button", { name: /^Prikaži/ }).click();
     await expect(page).toHaveURL(/w=32/);
     await expect(page).toHaveURL(/l=32/);
     await expect(page.getByText("W32 L32 dostupno").first()).toBeVisible();
@@ -73,19 +77,27 @@ test.describe("first-time buyer: size advisor", () => {
     await page.goto("/proizvod/halden-aksel-slim");
     await page.getByRole("button", { name: "Vodič za veličine" }).click();
     const sheet = page.getByRole("dialog", { name: /Halden Aksel/ });
-    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole("heading", { name: "Koji broj farmerki obično nosite?" })).toBeVisible();
 
-    await sheet.getByLabel("Struk", { exact: true }).fill("86");
-    await sheet.getByLabel(/^Bokovi/).fill("101");
-    await sheet.getByLabel(/^Unutrašnja dužina noge/).fill("81");
+    // Step 2: measurements.
+    await sheet.getByRole("button", { name: "Dalje" }).click();
+    await sheet.getByRole("textbox", { name: "Struk" }).fill("86");
+    await sheet.getByRole("textbox", { name: "Bokovi" }).fill("101");
+    await sheet.getByRole("textbox", { name: "Dužina noge" }).fill("81");
+    // The answer is visible while typing.
+    await expect(sheet.getByRole("button", { name: /^Vaša veličina/ })).toContainText(/W\d+ L\d+/);
+    await sheet.getByRole("button", { name: "Dalje" }).click();
+    await sheet.getByRole("button", { name: "Pogledaj preporuku" }).click();
 
     const status = sheet.getByRole("status", { name: /Preporučena veličina/ });
     await expect(status).toBeVisible();
     const label = (await status.getAttribute("aria-label")) ?? "";
     const m = label.match(/W(\d+) L(\d+)/);
     expect(m).not.toBeNull();
-    await expect(sheet.getByText(/Struk u veličini \d+ je/)).toBeVisible();
-    await expect(sheet.getByText("Visoka pouzdanost")).toBeVisible();
+    await expect(sheet.getByText("Vrlo sigurno")).toBeVisible();
+    await expect(sheet.getByText("Kako će stajati")).toBeVisible();
+    await sheet.getByText("Zašto ova veličina?").click();
+    await expect(sheet.getByText(/^Struk: W\d+ ima/)).toBeVisible();
 
     const pick = sheet.getByRole("button", { name: new RegExp(`^Izaberi W${m![1]} L${m![2]}`) });
     if (await pick.isVisible()) {
@@ -95,11 +107,27 @@ test.describe("first-time buyer: size advisor", () => {
       await sheet.getByRole("button", { name: "Zatvori" }).click();
     }
 
-    // A rigid straight model from another brand: the advice must explain itself.
+    // A rigid straight model from another brand opens straight on the result, which explains itself.
     await page.goto("/proizvod/ostra-model-47-straight");
     await page.getByRole("button", { name: "Vodič za veličine" }).click();
     const sheet2 = page.getByRole("dialog", { name: /Ostra 1971 Model 47/ });
+    await expect(sheet2.getByRole("status", { name: /Preporučena veličina/ })).toBeVisible();
     await expect(sheet2.getByText(/Kod modela Halden Aksel preporuka je bila|Isti broj kao kod modela Halden Aksel/)).toBeVisible();
+  });
+
+  test("the size the shopper wears is enough, and 'a bit tight' never moves the answer down", async ({ page }) => {
+    await fresh(page);
+    await page.goto("/proizvod/lenz-classic-regular");
+    await page.getByRole("button", { name: "Vodič za veličine" }).click();
+    const sheet = page.getByRole("dialog", { name: /Lenz Classic/ });
+    const answer = sheet.getByRole("button", { name: /^Vaša veličina/ });
+    await sheet.getByRole("radio", { name: "W32" }).click();
+    await expect(answer).toContainText(/W\d+/);
+    const plain = Number((await answer.textContent())!.match(/W(\d+)/)![1]);
+    await sheet.getByRole("radio", { name: "Malo usko" }).click();
+    await expect(answer).toContainText(/W\d+/);
+    const tight = Number((await answer.textContent())!.match(/W(\d+)/)![1]);
+    expect(tight).toBeGreaterThanOrEqual(plain);
   });
 
   test("low-confidence input (height and weight) is labeled as an estimate", async ({ page }) => {
@@ -107,11 +135,12 @@ test.describe("first-time buyer: size advisor", () => {
     await page.goto("/proizvod/lenz-classic-regular");
     await page.getByRole("button", { name: "Vodič za veličine" }).click();
     const sheet = page.getByRole("dialog", { name: /Lenz Classic/ });
-    await sheet.getByRole("tab", { name: "Visina i težina" }).click();
-    await sheet.getByLabel("Visina", { exact: true }).fill("182");
-    await sheet.getByLabel("Težina", { exact: true }).fill("84");
-    await expect(sheet.getByText("Okvirna procjena")).toBeVisible();
-    await expect(sheet.getByText("Vjerovatna veličina")).toBeVisible();
+    await sheet.getByRole("button", { name: "Ne znate broj? Procijenite iz visine i težine" }).click();
+    await sheet.getByRole("textbox", { name: "Visina" }).fill("182");
+    await sheet.getByRole("textbox", { name: "Težina" }).fill("84");
+    await expect(sheet.getByRole("button", { name: /^Vaša veličina · Okvirno/ })).toBeVisible();
+    await sheet.getByRole("button", { name: /^Vaša veličina/ }).click();
+    await expect(sheet.getByText("Vjerovatno Vaša veličina")).toBeVisible();
   });
 
   test("a model without measurements refuses to guess", async ({ page }) => {
@@ -119,17 +148,23 @@ test.describe("first-time buyer: size advisor", () => {
     await page.goto("/proizvod/kestrel-wide-90");
     await page.getByRole("button", { name: "Vodič za veličine" }).click();
     const sheet = page.getByRole("dialog", { name: /Kestrel Wide 90/ });
-    await sheet.getByLabel("Struk", { exact: true }).fill("88");
-    await expect(sheet.getByText("Mjere ovog modela su u pripremi")).toBeVisible();
+    await sheet.getByRole("radio", { name: "W32" }).click();
+    await expect(sheet.getByText("Mjere modela su u pripremi")).toBeVisible();
   });
 
-  test("out-of-range values get a clear message", async ({ page }) => {
+  test("out-of-range values get a clear message, and the reset button empties the fields", async ({ page }) => {
     await fresh(page);
     await page.goto("/mjera");
-    const waist = page.getByLabel("Struk", { exact: true });
+    await page.getByRole("button", { name: "Dalje" }).click();
+    const waist = page.getByRole("textbox", { name: "Struk" });
     await waist.fill("400");
     await waist.blur();
     await expect(page.getByText(/Očekujemo između 60 i 150 cm/)).toBeVisible();
+
+    await waist.fill("88");
+    await page.getByRole("button", { name: "Obriši moje mjere" }).click();
+    await expect(page.getByRole("textbox", { name: "Struk" })).toHaveValue("");
+    await expect(page.getByText("Vaša veličina za svaki model pojavit će se ovdje")).toBeVisible();
   });
 });
 
@@ -146,14 +181,17 @@ test.describe("states that can break a purchase", () => {
     const sheet = page.getByRole("dialog", { name: /Moro Denim Lino/ });
     let offered = false;
     for (const w of ["84", "84.5", "83.5", "85", "83", "85.5"]) {
-      await sheet.getByLabel("Struk", { exact: true }).fill(w);
-      await sheet.getByLabel(/^Unutrašnja dužina noge/).fill("82");
+      await sheet.getByRole("button", { name: "Mjere", exact: true }).click();
+      await sheet.getByRole("textbox", { name: "Struk" }).fill(w);
+      await sheet.getByRole("textbox", { name: "Dužina noge" }).fill("82");
+      await sheet.getByRole("button", { name: /^Vaša veličina/ }).click();
       if (await sheet.getByText(/W32 L32 trenutno nije dostupna u ovoj boji/).isVisible()) {
         offered = true;
         await expect(sheet.getByRole("button", { name: "Tamno plava" })).toBeVisible();
         await sheet.getByRole("button", { name: "Tamno plava" }).click();
         break;
       }
+      await sheet.getByRole("button", { name: "Izmijeni podatke" }).first().click();
     }
     expect(offered).toBe(true);
     await expect(page.getByText("Boja").locator("..").getByText("Tamno plava")).toBeVisible();

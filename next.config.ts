@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   typedRoutes: true,
   devIndicators: false,
+  // Lets phones/other devices on the LAN use the dev server (HMR) without the cross-origin warning.
+  allowedDevOrigins: ["192.168.0.10"],
   // Admin is never indexed or cached (the secret login path gets the same headers from src/proxy.ts).
   async headers() {
     // Sent on every page. HSTS only in production (behind HTTPS); a full script CSP is left out
