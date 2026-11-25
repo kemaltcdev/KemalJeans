@@ -31,6 +31,9 @@
 - CSV izvoz neutralizuje Excel formule.
 - Baza: svaki upit se prekida nakon 15 s, a zaboravljena transakcija nakon 30 s (oslobađa zaključane zalihe). Konekcija odustaje nakon 10 s.
 - `/.well-known/security.txt` (RFC 9116) se objavljuje sam čim u Podešavanjima stoji pravi e-mail prodavnice.
+- **Najmanje ovlasti u bazi**: shop se spaja kao `kemal_app`, koji smije samo čitati i pisati podatke. Ne može praviti, mijenjati ni brisati tabele, dnevnik aktivnosti može samo dopisivati, a istoriju migracija ne vidi. Migracije rade kao vlasnik baze u zasebnom koraku (`migrate` u compose.yaml), a lozinka vlasnika nikad ne stigne u kontejner prodavnice (`scripts/db-roles.mjs`).
+- **Skriveno stanje zaliha**: preglednik vidi najviše 10 komada po veličini (stvarni broj ostaje u bazi), pa konkurencija ne može pratiti zalihe.
+- **Brisanje starih podataka** (svaki dan, `src/server/retention.ts`): poslane obavijesti o zalihama nakon 90 dana, neispunjene nakon godinu dana, log grešaka nakon 90 dana, pokušaji prijave nakon 30 dana, istekle sesije odmah. Narudžbe se ne brišu, jer ih zakon traži za knjigovodstvo; rok određuje knjigovođa.
 
 ## Pri postavljanju na server
 
@@ -39,9 +42,11 @@
 3. Baza nije dostupna izvana; jaka lozinka baze.
 4. **Šifrovani backup**: na SVOM računaru instalirajte age (https://age-encryption.org) i pokrenite `age-keygen -o kemaljeans-backup-kljuc.txt`. Ispisani javni ključ (`age1...`) upišite u `.env.production` kao `BACKUP_AGE_RECIPIENT`. Datoteku s privatnim ključem čuvajte van servera, na dva mjesta (npr. USB i menadžer lozinki). Bez nje se backup ne može otvoriti. Server backup samo zaključava, pa ni provalnik ne može pročitati stare kopije. Kopije iz `./backups` redovno prebacujte van servera. Povrat: `scripts/restore.sh` (uputstvo je u fajlu).
 5. Docker (compose.yaml) već ograničava aplikaciju: datotečni sistem samo za čitanje (piše samo u slike i keš), bez Linux dozvola, `no-new-privileges`, najviše 1 GB memorije, 1,5 procesora i 256 procesa.
-6. `npm run db:migrate` poslije svakog ažuriranja (migracije 0006 za 2FA, 0007 za crnu listu i 0008 za dnevnik; Docker ih pokreće sam pri startu).
+6. Migracije se pokreću same pri svakom `docker compose ... up` (servis `migrate`). U `.env.production` obavezno postaviti `APP_DB_PASSWORD` (najmanje 16 znakova); bez nje shop odbija start.
 7. `npm audit --omit=dev` prije objave; ažurirati Next.js kad izađe sigurnosna zakrpa.
 8. Tajne (`.env.production`, ključevi za Resend i S3) nikad u git.
+9. Server (SSH, firewall, automatske zakrpe): korak po korak u `deploy/SERVER.md`.
+10. GitHub: repozitorij **privatan**, 2FA na GitHub računu, zaštita grane `main` (obavezan zeleni CI). Uključiti „Secret scanning“ i „Push protection“. CI (`.github/workflows`) pokreće provjeru tipova, testove, `npm audit`, skeniranje tajni (gitleaks) i CodeQL. Dependabot sedmično predlaže ažuriranja.
 
 ## Provjereno napadom (25. 11. 2026, lokalno)
 

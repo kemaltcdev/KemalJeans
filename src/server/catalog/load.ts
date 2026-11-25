@@ -25,6 +25,13 @@ function groupBy<T, K>(rows: T[], key: (r: T) => K): Map<K, T[]> {
  * it in the storefront's Catalog shape (validated). By default only published
  * products and active variants are included.
  */
+/**
+ * The shop (and so every visitor's browser) sees at most this many pieces per size. Enough for
+ * the cart limit (5) and "još 2 kom." hints; the real count stays in the database, so a
+ * competitor cannot track inventory. Orders always check the real stock.
+ */
+export const VISIBLE_STOCK = 10;
+
 export async function loadCatalog(db: DbOrTx, opts: { includeUnpublished?: boolean } = {}): Promise<Catalog> {
   const brandRows = await db.select().from(brands).orderBy(asc(brands.sort), asc(brands.name));
   const productRows = await db
@@ -99,7 +106,7 @@ export async function loadCatalog(db: DbOrTx, opts: { includeUnpublished?: boole
           compact({ size: m.size, waist: m.waist, hip: m.hip, thigh: m.thigh, knee: m.knee, legOpening: m.legOpening, frontRise: m.frontRise, backRise: m.backRise }),
         ),
         lengths: (by.lengths.get(p.id) ?? []).map((l) => ({ length: l.length, inseam: l.inseam })),
-        variants: (by.variants.get(p.id) ?? []).map((v) => compact({ sku: v.sku, colorId: v.colorId, size: v.size, length: v.length, stock: v.stock })),
+        variants: (by.variants.get(p.id) ?? []).map((v) => compact({ sku: v.sku, colorId: v.colorId, size: v.size, length: v.length, stock: Math.min(v.stock, VISIBLE_STOCK) })),
       }),
     ),
   });

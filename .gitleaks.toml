@@ -1,0 +1,18 @@
+# Secret scanning (CI and `gitleaks detect` locally). Default rules, plus known test-only values.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Test and example values that are not secrets"
+regexes = [
+  '''kemal_dev''',
+  '''ci_only_password''',
+  '''e2e-lozinka-1234''',
+  '''tacna-lozinka-123''',
+  '''nova-lozinka-123''',
+  '''stara-lozinka-12''',
+]
+paths = [
+  '''\.env\.example$''',
+  '''package-lock\.json$''',
+]

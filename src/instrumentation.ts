@@ -1,6 +1,26 @@
 import type { Instrumentation } from "next";
 
 /**
+ * Once per server process: old personal and technical data is pruned a minute after start and
+ * then every day (src/server/retention.ts). Timers are unref'd so they never keep a process alive.
+ */
+export async function register() {
+  if (process.env.NEXT_RUNTIME !== "nodejs" || process.env.NEXT_PHASE === "phase-production-build") return;
+  const prune = async () => {
+    try {
+      const [{ db }, { pruneOldData }] = await Promise.all([import("./server/db/client"), import("./server/retention")]);
+      const r = await pruneOldData(db);
+      const n = Object.values(r).reduce((a, b) => a + b, 0);
+      if (n > 0) console.log("[čišćenje] obrisano starih zapisa:", JSON.stringify(r));
+    } catch (e) {
+      console.error("[čišćenje] nije uspjelo:", e instanceof Error ? e.message : e);
+    }
+  };
+  setTimeout(prune, 60_000).unref();
+  setInterval(prune, 24 * 60 * 60 * 1000).unref();
+}
+
+/**
  * Every server error (page render, Server Action, route handler) is kept for the admin
  * dashboard, and the owner gets an e-mail at most once an hour.
  */
