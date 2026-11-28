@@ -5,3 +5,10 @@
  * shows the same limits so nobody meets them only at checkout.
  */
 export const QTY_LIMITS = { perLine: 5, perOrder: 10 } as const;
+
+/** The whole-order limit in words, or null when the cart is within it. */
+export function orderQtyIssue(lines: { qty: number }[]): string | null {
+  const total = lines.reduce((n, l) => n + l.qty, 0);
+  if (total <= QTY_LIMITS.perOrder) return null;
+  return `Najviše ${QTY_LIMITS.perOrder} komada po narudžbi, a u korpi ih je ${total}. Smanjite količinu ili nas nazovite.`;
+}

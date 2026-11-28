@@ -46,6 +46,9 @@ export async function enableTwoFactor(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const [user] = await db.select().from(adminUsers).where(eq(adminUsers.id, input.userId)).limit(1);
   if (!user || !(await verifyPassword(user.passwordHash, input.password.slice(0, 500)))) return { ok: false, error: "Lozinka nije tačna." };
+  // Replacing a working key would let a session plus a leaked password take the account over
+  // without the owner's phone; changing phones goes through switching it off with the old code.
+  if (user.totpSecret) return { ok: false, error: "Dvostruka provjera je već uključena. Da biste promijenili telefon, prvo je isključite kodom sa starog telefona." };
   let valid = false;
   try {
     valid = /^[A-Z2-7]{32}$/.test(input.secret) && base32Decode(input.secret).length === 20;
@@ -58,10 +61,10 @@ export async function enableTwoFactor(
   return { ok: true };
 }
 
-/** Turns two-step login off; needs both the password and a current code. */
+/** Turns two-step login off; needs both the password and a current code. Other devices are signed out. */
 export async function disableTwoFactor(
   db: DbOrTx,
-  input: { userId: string; password: string; code: string },
+  input: { userId: string; password: string; code: string; keepSessionId: string },
   now = new Date(),
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const [user] = await db.select().from(adminUsers).where(eq(adminUsers.id, input.userId)).limit(1);
@@ -69,6 +72,7 @@ export async function disableTwoFactor(
   if (!user.totpSecret) return { ok: true };
   const check = verifyTotp(user.totpSecret, input.code, now.getTime(), user.totpLastStep ?? -1);
   if (!check.ok) return { ok: false, error: WRONG_CODE };
-  await db.update(adminUsers).set({ totpSecret: null, totpLastStep: null }).where(eq(adminUsers.id, user.id));
+  await db.update(adminUsers).set({ totpSecret: null, totpLastStep: check.step }).where(eq(adminUsers.id, user.id));
+  await revokeAllSessions(db, user.id, input.keepSessionId);
   return { ok: true };
 }

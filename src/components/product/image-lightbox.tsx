@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef } from "react";
 import { IconArrow, IconBack, IconClose } from "@/components/icons";
+import { outsidePhoto } from "./lightbox-hit";
 
 export type LightboxPhoto = { src: string; alt: string };
 
@@ -57,6 +58,12 @@ export function ImageLightbox({
       {photo && (
         <div
           className="relative h-full w-full"
+          onClick={(e) => {
+            // Tap on the paper around the photo closes; taps on the photo or the buttons do not.
+            if ((e.target as HTMLElement).closest("button")) return;
+            const img = e.currentTarget.querySelector("img");
+            if (img && outsidePhoto(img.getBoundingClientRect(), { width: img.naturalWidth, height: img.naturalHeight }, e.clientX, e.clientY)) onClose();
+          }}
           onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
           onTouchEnd={(e) => {
             if (touchX.current === null) return;

@@ -2,7 +2,7 @@
  * A soft check at checkout and in admin: does the postal code belong to the city typed?
  * BiH postal codes group by region in their first two digits (71 Sarajevo, 88 Mostar, ...).
  * Only towns listed here are checked; any other place is left alone, so a small village with
- * its own code is never flagged. It warns, it never blocks.
+ * its own code is never flagged, and neither is a name two places share. It warns, it never blocks.
  */
 const REGION: Record<string, string> = {
   // 70 — Jajce, Bugojno area
@@ -26,7 +26,8 @@ const REGION: Record<string, string> = {
   // 78 — Banja Luka area
   "banja luka": "78", banjaluka: "78", gradiska: "78", laktasi: "78", prnjavor: "78", "kotor varos": "78",
   // 79 — Prijedor area
-  prijedor: "79", "sanski most": "79", kljuc: "79", "novi grad": "79", "kozarska dubica": "79",
+  // ("Novi Grad" is left out: it is also a Sarajevo municipality with 71xxx codes.)
+  prijedor: "79", "sanski most": "79", kljuc: "79", "kozarska dubica": "79",
   // 80 — Livno, Tomislavgrad
   livno: "80", tomislavgrad: "80", kupres: "80", glamoc: "80", drvar: "80",
   // 88 — Mostar, Herzegovina

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { QTY_LIMITS } from "@/lib/checkout/limits";
+import { orderQtyIssue, QTY_LIMITS } from "@/lib/checkout/limits";
 import { ChatAsk } from "@/components/site/chat-ask";
 import type { Brand, Product } from "@/lib/catalog/schema";
 import { adviseSize, cm } from "@/lib/fit/engine";
@@ -47,7 +47,8 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
   const subtotal = rows.reduce((n, { l }) => n + l.unitPrice * l.qty, 0);
   const count = lines.reduce((n, l) => n + l.qty, 0);
   const issues = rows.map(({ l, p }) => lineIssue(l, p));
-  const blocked = issues.some(Boolean);
+  const orderIssue = orderQtyIssue(lines);
+  const blocked = issues.some(Boolean) || Boolean(orderIssue);
   const shipping = count > 0 ? settings.shippingKM : 0;
 
   return (
@@ -99,7 +100,7 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
               const isWL = p.sizeSystem === "WL";
               const variantStock = (s: string, len?: string) =>
                 p.variants.find((v) => v.colorId === l.colorId && v.size === s && (len ? v.length === len : true))?.stock ?? 0;
-              const max = Math.min(variantStock(l.size, l.length), QTY_LIMITS.perLine);
+              const max = Math.min(variantStock(l.size, l.length), QTY_LIMITS.perLine, l.qty + Math.max(0, QTY_LIMITS.perOrder - count));
               const sizes = [...new Set(p.variants.filter((v) => v.colorId === l.colorId).map((v) => v.size))].sort((a, b) => Number(a) - Number(b));
               const advice = profile ? adviseSize(p, profile, brands) : null;
               const fitNote =
@@ -228,7 +229,7 @@ export function CartView({ products, brands }: { products: Product[]; brands: Br
               </dl>
               {blocked && (
                 <p role="alert" className="mt-5 text-meta-sm">
-                  Prije narudžbe uskladite označene artikle.
+                  {orderIssue ?? "Prije narudžbe uskladite označene artikle."}
                 </p>
               )}
               {blocked ? (

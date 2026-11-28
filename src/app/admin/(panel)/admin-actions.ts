@@ -55,9 +55,9 @@ export async function saveBrandAction(input: unknown) {
 
 export async function deleteBrandAction(id: string) {
   const admin = await requireAdmin();
-  await audit(admin, "brend-obrisan", String(id));
   const r = await deleteBrand(db, String(id).slice(0, 120));
   if (r.ok) {
+    await audit(admin, "brend-obrisan", String(id));
     revalidateTag(CATALOG_TAG, "max");
     refresh();
   }
@@ -152,7 +152,12 @@ export async function enableTwoFactorAction(input: { password: string; secret: s
 
 export async function disableTwoFactorAction(input: { password: string; code: string }) {
   const admin = await requireAdmin({ allowWithoutTwoFactor: true });
-  const r = await disableTwoFactor(db, { userId: admin.id, password: String(input.password ?? ""), code: String(input.code ?? "").slice(0, 20) });
+  const r = await disableTwoFactor(db, {
+    userId: admin.id,
+    password: String(input.password ?? ""),
+    code: String(input.code ?? "").slice(0, 20),
+    keepSessionId: admin.sessionId,
+  });
   if (r.ok) {
     await notice(admin, "2fa-iskljucena");
     refresh();

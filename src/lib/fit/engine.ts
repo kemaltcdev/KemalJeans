@@ -35,8 +35,12 @@ export type FitProfile = {
   };
   /** "I usually wear W32 L32 (in brand X), and it feels right / a bit tight / a bit loose". brandId null = other brand. */
   label?: { brandId: string | null; waist: number; length?: number; feel?: FitFeel };
+  /** Which source the shopper entered a waist or length into last; it wins over older inputs. */
+  last?: InputSource;
   preference: FitPreference;
 };
+
+export type InputSource = "mjera" | "farmerke" | "broj";
 
 export type Level = 1 | 2 | 3;
 export type Source = "mjera" | "farmerke" | "broj" | "visina-tezina" | "procjena";
@@ -90,17 +94,25 @@ export function estimateBody(profile: FitProfile, brands: Brand[]): BodyEstimate
   const est: BodyEstimate = {};
   const b = profile.body ?? {};
 
-  // Waist: body tape > own jeans > label size > height/weight.
-  if (b.waist) est.waist = { value: b.waist, level: 3, source: "mjera" };
-  else if (profile.ownJeans?.waistFlat) {
-    const garment = profile.ownJeans.waistFlat * 2;
-    est.waist = { value: garment - WAIST_EASE[profile.ownJeans.stretch].ideal, level: 3, source: "farmerke" };
-  } else if (profile.label?.waist) {
-    const brand = brands.find((x) => x.id === profile.label!.brandId);
-    const garment = profile.label.waist * 2.54 + (brand ? brand.labelOffsetCm : 4);
-    const feel = FEEL_SHIFT[profile.label.feel ?? "taman"];
-    est.waist = { value: garment - WAIST_EASE.comfort.ideal + feel, level: brand ? 2 : 1, source: "broj" };
-  } else if (b.height && b.weight) {
+  // Waist and length: the source entered last, then body tape > own jeans > label size > height/weight.
+  const order = (["mjera", "farmerke", "broj"] as const).slice().sort((x, y) => Number(y === profile.last) - Number(x === profile.last));
+  const brand = profile.label ? brands.find((x) => x.id === profile.label!.brandId) : undefined;
+  const waistFrom: Record<InputSource, () => Est | undefined> = {
+    mjera: () => (b.waist ? { value: b.waist, level: 3, source: "mjera" } : undefined),
+    farmerke: () => {
+      const own = profile.ownJeans;
+      return own?.waistFlat ? { value: own.waistFlat * 2 - WAIST_EASE[own.stretch].ideal, level: 3, source: "farmerke" } : undefined;
+    },
+    broj: () => {
+      const label = profile.label;
+      if (!label?.waist) return undefined;
+      const garment = label.waist * 2.54 + (brand ? brand.labelOffsetCm : 4);
+      const feel = FEEL_SHIFT[label.feel ?? "taman"];
+      return { value: garment - WAIST_EASE.comfort.ideal + feel, level: brand ? 2 : 1, source: "broj" };
+    },
+  };
+  for (const src of order) est.waist ??= waistFrom[src]();
+  if (!est.waist && b.height && b.weight) {
     const bmi = b.weight / (b.height / 100) ** 2;
     est.waist = { value: 2.1 * bmi + 33 + (b.height - 178) * 0.15, level: 1, source: "visina-tezina" };
   }
@@ -111,12 +123,15 @@ export function estimateBody(profile: FitProfile, brands: Brand[]): BodyEstimate
   if (b.thigh) est.thigh = { value: b.thigh, level: 3, source: "mjera" };
   else if (est.hip) est.thigh = { value: est.hip.value * 0.57, level: 1, source: "procjena" };
 
-  if (b.inseam) est.inseam = { value: b.inseam, level: 3, source: "mjera" };
-  else if (profile.ownJeans?.inseam)
-    est.inseam = { value: profile.ownJeans.inseam - LENGTH_ALLOWANCE.regular, level: 3, source: "farmerke" };
-  else if (profile.label?.length)
-    est.inseam = { value: profile.label.length * 2.54 - LENGTH_ALLOWANCE.regular, level: 2, source: "broj" };
-  else if (b.height) est.inseam = { value: b.height * 0.45, level: 1, source: "visina-tezina" };
+  const inseamFrom: Record<InputSource, () => Est | undefined> = {
+    mjera: () => (b.inseam ? { value: b.inseam, level: 3, source: "mjera" } : undefined),
+    farmerke: () =>
+      profile.ownJeans?.inseam ? { value: profile.ownJeans.inseam - LENGTH_ALLOWANCE.regular, level: 3, source: "farmerke" } : undefined,
+    broj: () =>
+      profile.label?.length ? { value: profile.label.length * 2.54 - LENGTH_ALLOWANCE.regular, level: 2, source: "broj" } : undefined,
+  };
+  for (const src of order) est.inseam ??= inseamFrom[src]();
+  if (!est.inseam && b.height) est.inseam = { value: b.height * 0.45, level: 1, source: "visina-tezina" };
 
   return est;
 }

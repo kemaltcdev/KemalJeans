@@ -77,6 +77,35 @@ export async function recordLogin(db: DbOrTx, admin: AuditAdmin, meta: { ip: str
   });
 }
 
+/**
+ * A wrong authenticator code after the right password means someone knows the password.
+ * Every such attempt is logged; the owner gets one e-mail per 15 minutes (the login lock
+ * window), so a burst of guesses does not flood the inbox.
+ */
+export async function recordWrongCode(db: DbOrTx, admin: AuditAdmin, meta: { ip: string; userAgent: string }, send: SendMail, now = new Date()) {
+  const since = new Date(now.getTime() - 15 * 60 * 1000);
+  const [recent] = await db
+    .select({ id: adminAudit.id })
+    .from(adminAudit)
+    .where(and(eq(adminAudit.adminId, admin.id), eq(adminAudit.action, "pogresan-kod"), gt(adminAudit.at, since)))
+    .limit(1);
+  await logAdmin(db, { admin, action: "pogresan-kod", ip: meta.ip, userAgent: meta.userAgent }, now);
+  if (recent) return;
+  await send({
+    to: admin.email,
+    subject: "Neko zna Vašu lozinku za admin KEMAL JEANS",
+    text: [
+      `Pri prijavi na Vaš račun (${admin.email}) upisana je tačna lozinka, ali pogrešan kod iz aplikacije.`,
+      `Vrijeme: ${stamp(now)}`,
+      `Uređaj: ${device(meta.userAgent)}`,
+      `IP adresa: ${meta.ip}`,
+      "",
+      "Ako to niste bili Vi, neko zna Vašu lozinku: odmah je promijenite u admin panelu (Račun) i kliknite „Odjavi se svuda“.",
+      "Nakon nekoliko pogrešnih kodova prijava se zaključa na 15 minuta, i za Vas. Sačekajte i prijavite se ponovo.",
+    ].join("\n"),
+  });
+}
+
 const NOTICE: Record<string, string> = {
   "lozinka-promijenjena": "Promijenjena je lozinka admin računa. Ostali uređaji su odjavljeni.",
   "2fa-ukljucena": "Uključena je dvostruka provjera (kod iz aplikacije pri prijavi).",

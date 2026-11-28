@@ -3,7 +3,7 @@ import { adminUsers } from "../db/schema";
 import { hashPassword } from "../auth/password";
 import { resetDb, testDb } from "../test/db";
 import type { Mail } from "../stock-alerts";
-import { listAudit, logAdmin, recordLogin, securityNotice } from "./audit";
+import { listAudit, logAdmin, recordLogin, recordWrongCode, securityNotice } from "./audit";
 
 const db = testDb();
 let admin = { id: "", email: "vlasnik@kemal.test", name: "Vlasnik" };
@@ -53,4 +53,18 @@ test("security changes (password, two-step) always e-mail the owner", async () =
   expect(sent[0].subject).toBe("Sigurnosna promjena u admin KEMAL JEANS");
   expect(sent[0].text).toContain("Uključena je dvostruka provjera");
   expect((await listAudit(db, { limit: 1 }))[0].action).toBe("2fa-ukljucena");
+});
+
+test("a wrong code after the right password warns the owner once per lock window", async () => {
+  const sent: Mail[] = [];
+  const send = async (m: Mail) => (sent.push(m), true);
+  const meta = { ip: "5.6.7.8", userAgent: "x" };
+  for (let i = 0; i < 5; i++) await recordWrongCode(db, admin, meta, send, new Date(t0.getTime() + i * 1000));
+  expect(sent).toHaveLength(1);
+  expect(sent[0].subject).toBe("Neko zna Vašu lozinku za admin KEMAL JEANS");
+  expect(sent[0].text).toContain("5.6.7.8");
+  expect(sent[0].text).toContain("odmah je promijenite");
+  expect((await listAudit(db, { limit: 10 })).filter((r) => r.action === "pogresan-kod")).toHaveLength(5);
+  await recordWrongCode(db, admin, meta, send, new Date(t0.getTime() + 16 * 60_000));
+  expect(sent).toHaveLength(2);
 });

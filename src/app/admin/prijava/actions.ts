@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { recordLogin } from "@/server/admin/audit";
+import { recordLogin, recordWrongCode } from "@/server/admin/audit";
 import { sendMail } from "@/server/mail";
 import { db } from "@/server/db/client";
 import { adminCookie } from "@/server/auth/cookie";
@@ -21,7 +21,11 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
   const code = String(form.get("code") ?? "").slice(0, 20);
   const meta = await clientMeta();
   const result = await attemptLogin(db, { email, password, code, ...meta });
-  if (!result.ok) return { error: result.error, email, needCode: result.needCode };
+  if (!result.ok) {
+    const owner = result.wrongCode;
+    if (owner) after(() => recordWrongCode(db, owner, meta, sendMail));
+    return { error: result.error, email, needCode: result.needCode };
+  }
   // Logged, and the owner is e-mailed when the device is new; after the response, so login stays fast.
   const user = result.user;
   after(() => recordLogin(db, user, meta, sendMail));

@@ -39,12 +39,16 @@ describe("login with two-step verification on", () => {
   test("password and current code sign in; the same code cannot sign in twice", async () => {
     const code = totpCode(secret, t0.getTime());
     expect((await login(PASSWORD, code)).ok).toBe(true);
-    expect(await login(PASSWORD, code, plus(5_000))).toEqual({ ok: false, error: INVALID_CODE, needCode: true });
+    expect(await login(PASSWORD, code, plus(5_000))).toEqual({ ok: false, error: INVALID_CODE, needCode: true, wrongCode: { id: userId, email: EMAIL } });
     expect(await sessions()).toBe(1);
   });
 
   test("a wrong password never reveals that a code is needed", async () => {
     expect(await login("pogresna-lozinka", "123456")).toEqual({ ok: false, error: INVALID_LOGIN });
+  });
+
+  test("a wrong code after the right password names the account, so the owner can be warned", async () => {
+    expect(await login(PASSWORD, "000000")).toEqual({ ok: false, error: INVALID_CODE, needCode: true, wrongCode: { id: userId, email: EMAIL } });
   });
 
   test("guessing codes locks the login like guessing passwords", async () => {
@@ -79,12 +83,39 @@ describe("switching two-step verification on and off", () => {
     expect(keep.token).toBeTruthy();
   });
 
+  test("when it is already on, a new key cannot replace the old one", async () => {
+    await db.update(adminUsers).set({ totpSecret: secret }).where(eq(adminUsers.id, userId));
+    const other = generateTotpSecret();
+    const code = totpCode(other, t0.getTime());
+    const s = await createSession(db, userId, { ip: "1", userAgent: "ovaj" }, t0);
+    const [mine] = await db.select().from(adminSessions);
+    expect(await enableTwoFactor(db, { userId, password: PASSWORD, secret: other, code, keepSessionId: mine.id }, t0)).toEqual({
+      ok: false,
+      error: "Dvostruka provjera je već uključena. Da biste promijenili telefon, prvo je isključite kodom sa starog telefona.",
+    });
+    const [u] = await db.select().from(adminUsers);
+    expect(u.totpSecret).toBe(secret);
+    expect(s.token).toBeTruthy();
+  });
+
+  test("turning it off signs out other devices", async () => {
+    await db.update(adminUsers).set({ totpSecret: secret }).where(eq(adminUsers.id, userId));
+    await createSession(db, userId, { ip: "1", userAgent: "ovaj" }, t0);
+    await createSession(db, userId, { ip: "2", userAgent: "drugi" }, t0);
+    const [mine] = await db.select().from(adminSessions).where(eq(adminSessions.userAgent, "ovaj"));
+    const code = totpCode(secret, t0.getTime());
+    expect(await disableTwoFactor(db, { userId, password: PASSWORD, code, keepSessionId: mine.id }, t0)).toEqual({ ok: true });
+    const left = await db.select().from(adminSessions);
+    expect(left.map((x) => x.id)).toEqual([mine.id]);
+  });
+
   test("turning it off needs the password and a current code", async () => {
     await db.update(adminUsers).set({ totpSecret: secret }).where(eq(adminUsers.id, userId));
     const code = totpCode(secret, t0.getTime());
-    expect((await disableTwoFactor(db, { userId, password: PASSWORD, code: "000000" }, t0)).ok).toBe(false);
-    expect((await disableTwoFactor(db, { userId, password: "pogresna", code }, t0)).ok).toBe(false);
-    expect(await disableTwoFactor(db, { userId, password: PASSWORD, code }, t0)).toEqual({ ok: true });
+    const keepSessionId = "00000000-0000-0000-0000-000000000000";
+    expect((await disableTwoFactor(db, { userId, password: PASSWORD, code: "000000", keepSessionId }, t0)).ok).toBe(false);
+    expect((await disableTwoFactor(db, { userId, password: "pogresna", code, keepSessionId }, t0)).ok).toBe(false);
+    expect(await disableTwoFactor(db, { userId, password: PASSWORD, code, keepSessionId }, t0)).toEqual({ ok: true });
     const [u] = await db.select().from(adminUsers);
     expect(u.totpSecret).toBeNull();
   });

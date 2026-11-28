@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { orderQtyIssue } from "./limits";
 import { postalWarning } from "./postal";
 import { CheckoutSchema } from "./schema";
 
@@ -31,7 +32,20 @@ describe("postalWarning", () => {
 
   it("never guesses about places it does not know, or an incomplete code", () => {
     expect(postalWarning("Mala Mjesna Zajednica", "88000")).toBeNull();
+    // Novi Grad is both a town near Prijedor (79) and a Sarajevo municipality (71).
+    expect(postalWarning("Novi Grad", "71000")).toBeNull();
+    expect(postalWarning("Novi Grad", "79220")).toBeNull();
     expect(postalWarning("Sarajevo", "7100")).toBeNull();
     expect(postalWarning("", "71000")).toBeNull();
+  });
+});
+
+describe("orderQtyIssue", () => {
+  it("is silent up to 10 pieces in all", () => {
+    expect(orderQtyIssue([{ qty: 5 }, { qty: 5 }])).toBeNull();
+    expect(orderQtyIssue([])).toBeNull();
+  });
+  it("names the limit and the count when the cart holds more", () => {
+    expect(orderQtyIssue([{ qty: 4 }, { qty: 4 }, { qty: 4 }])).toBe("Najviše 10 komada po narudžbi, a u korpi ih je 12. Smanjite količinu ili nas nazovite.");
   });
 });

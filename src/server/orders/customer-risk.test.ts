@@ -42,6 +42,13 @@ test("history counts earlier orders from the same number, however it was written
   expect(await customerHistory(db, "061 111 222", now)).toEqual({ previous: 3, delivered: 1, returned: 1, cancelled: 1, open: 0, blocked: null });
 });
 
+test("an older order's history leaves out orders placed after it", async () => {
+  const first = await place("061 111 222");
+  await place("061 111 222");
+  await place("061 111 222");
+  expect((await customerHistory(db, "061 111 222", first)).previous).toBe(0);
+});
+
 test("a blocked number cannot order online; unblocking lets it order again", async () => {
   const first = await place("062 333 444");
   await blockPhone(db, { phone: "062 333 444", reason: "Nije preuzeo paket", orderId: first });

@@ -15,7 +15,7 @@ export const phoneCore = (phone: string) => phone.replace(/\D/g, "").replace(/^(
 export const phoneCoreSql = sql`regexp_replace(regexp_replace(${orders.phone}, '\\D', '', 'g'), '^(00387|387|0)', '')`;
 
 export type CustomerHistory = {
-  /** Earlier orders from this number (not counting `exceptOrderId`). */
+  /** Orders from this number placed before `orderId` (all of them when no order is given). */
   previous: number;
   delivered: number;
   /** Sent but came back (not collected or returned). */
@@ -26,7 +26,7 @@ export type CustomerHistory = {
   blocked: { reason: string; at: Date } | null;
 };
 
-export async function customerHistory(db: DbOrTx, phone: string, exceptOrderId?: string): Promise<CustomerHistory> {
+export async function customerHistory(db: DbOrTx, phone: string, orderId?: string): Promise<CustomerHistory> {
   const core = phoneCore(phone);
   const [c] = await db
     .select({
@@ -37,7 +37,13 @@ export async function customerHistory(db: DbOrTx, phone: string, exceptOrderId?:
       open: sql<number>`count(*) filter (where ${orders.status} in ('nova', 'potvrdjena', 'poslana'))`.mapWith(Number),
     })
     .from(orders)
-    .where(and(sql`${phoneCoreSql} = ${core}`, exceptOrderId ? ne(orders.id, exceptOrderId) : undefined));
+    .where(
+      and(
+        sql`${phoneCoreSql} = ${core}`,
+        orderId ? ne(orders.id, orderId) : undefined,
+        orderId ? sql`${orders.createdAt} < (select o2.created_at from orders o2 where o2.id = ${orderId})` : undefined,
+      ),
+    );
   const [b] = await db.select().from(blockedPhones).where(eq(blockedPhones.phoneCore, core)).limit(1);
   return { ...c, blocked: b ? { reason: b.reason, at: b.createdAt } : null };
 }

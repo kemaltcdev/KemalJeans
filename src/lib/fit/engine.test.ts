@@ -38,6 +38,20 @@ describe("estimateBody", () => {
     const e = estimateBody({ preference: "true", body: { waist: 84, height: 180, weight: 90 }, label: { brandId: "lenz", waist: 34 } }, brands);
     expect(e.waist).toMatchObject({ value: 84, level: 3, source: "mjera" });
   });
+  it("uses the waist source the shopper entered last, not an older tape measure", () => {
+    const e = estimateBody({ preference: "true", body: { waist: 84 }, label: { brandId: "ostra", waist: 32 }, last: "broj" }, brands);
+    expect(e.waist).toMatchObject({ source: "broj" });
+    const own = estimateBody({ preference: "true", body: { waist: 84 }, ownJeans: { waistFlat: 44, stretch: "comfort" }, last: "farmerke" }, brands);
+    expect(own.waist).toMatchObject({ value: 87, source: "farmerke" });
+  });
+  it("uses the length source entered last as well", () => {
+    const e = estimateBody({ preference: "true", body: { inseam: 78 }, label: { brandId: null, waist: 32, length: 34 }, last: "broj" }, brands);
+    expect(e.inseam).toMatchObject({ source: "broj" });
+  });
+  it("falls back to the most precise source when the last one has no value", () => {
+    const e = estimateBody({ preference: "true", body: { waist: 84 }, last: "farmerke" }, brands);
+    expect(e.waist).toMatchObject({ value: 84, source: "mjera" });
+  });
   it("converts a known brand label to centimetres with medium confidence", () => {
     const e = estimateBody({ preference: "true", label: { brandId: "ostra", waist: 32 } }, brands);
     // 32" = 81.28 cm + 5.7 brand offset - 1 cm comfort ease

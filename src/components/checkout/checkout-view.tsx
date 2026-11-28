@@ -12,6 +12,7 @@ import { postalWarning } from "@/lib/checkout/postal";
 import { useCart } from "@/lib/store/cart";
 import { useHydrated } from "@/components/site/hydrate";
 import { lineIssue } from "@/components/cart/cart-view";
+import { orderQtyIssue } from "@/lib/checkout/limits";
 import { IconBack, IconCash } from "@/components/icons";
 import { placeOrderAction, type PlaceOrderResult } from "@/app/(shop)/narudzba/actions";
 
@@ -59,7 +60,8 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
   const subtotal = rows.reduce((n, { l }) => n + l.unitPrice * l.qty, 0);
   const shipping = shippingOverride ?? settings.shippingKM;
   const total = subtotal + shipping;
-  const cartBlocked = rows.some(({ l, p }) => lineIssue(l, p));
+  const orderIssue = orderQtyIssue(lines);
+  const cartBlocked = rows.some(({ l, p }) => lineIssue(l, p)) || Boolean(orderIssue);
   const postalHint = postalWarning(values.city, values.postal);
 
   if (lines.length === 0) {
@@ -194,7 +196,7 @@ export function CheckoutView({ products, brands }: { products: Product[]; brands
                 {cartBlocked && (
                   <li>
                     <Link href="/korpa" className="link">
-                      U korpi je artikal koji više nije dostupan u izabranoj količini.
+                      {orderIssue ?? "U korpi je artikal koji više nije dostupan u izabranoj količini."}
                     </Link>
                   </li>
                 )}

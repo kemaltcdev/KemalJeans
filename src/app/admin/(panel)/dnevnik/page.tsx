@@ -18,6 +18,7 @@ const ACTION: Record<string, string> = {
   "lozinka-promijenjena": "Promjena lozinke",
   "2fa-ukljucena": "Dvostruka provjera uključena",
   "2fa-iskljucena": "Dvostruka provjera isključena",
+  "pogresan-kod": "Tačna lozinka, pogrešan kod",
   zalihe: "Zalihe",
   "proizvod-dodan": "Novi proizvod",
   "proizvod-izmijenjen": "Izmjena proizvoda",
@@ -36,7 +37,7 @@ const ACTION: Record<string, string> = {
   "broj-odblokiran": "Broj odblokiran",
 };
 /** Worth a second look: security changes and data leaving the shop. */
-const NOTABLE = new Set(["lozinka-promijenjena", "2fa-iskljucena", "odjava-svuda", "izvoz-csv", "proizvod-uklonjen", "brend-obrisan"]);
+const NOTABLE = new Set(["lozinka-promijenjena", "2fa-iskljucena", "pogresan-kod", "odjava-svuda", "izvoz-csv", "proizvod-uklonjen", "brend-obrisan"]);
 
 export default function AuditPage() {
   return (
