@@ -53,7 +53,7 @@ async function Dashboard() {
             <span aria-hidden="true" className="block size-1.5 bg-red" />
             Treba podesiti
           </h2>
-          <ul className="mt-2 grid gap-1.5 text-[0.875rem] text-ink-2">
+          <ul className="mt-2 grid gap-1.5 text-meta text-ink-2">
             {setup.map((t) => (
               <li key={t}>{t}</li>
             ))}
@@ -64,12 +64,12 @@ async function Dashboard() {
         {stats.map((s) => {
           const body = (
             <>
-              <dt className="flex items-center gap-2 text-[0.8125rem] text-ink-3">
+              <dt className="flex items-center gap-2 text-meta-sm text-ink-3">
                 {s.attention && <span aria-hidden="true" className="block size-1.5 bg-red" />}
                 {s.label}
               </dt>
               <dd className="num mt-2 text-[1.75rem] leading-none font-light tracking-[-0.02em] md:text-[2.25rem]">{s.value}</dd>
-              {s.note && <dd className="mt-2 text-[0.75rem] text-ink-3">{s.note}</dd>}
+              {s.note && <dd className="mt-2 text-caption text-ink-3">{s.note}</dd>}
             </>
           );
           return (
@@ -97,7 +97,7 @@ async function Dashboard() {
             </Link>
           </div>
           {d.recent.length === 0 ? (
-            <p className="py-8 text-[0.9375rem] text-ink-2">Još nema narudžbi. Kad kupac pošalje narudžbu iz shopa, pojavit će se ovdje kao „Nova“.</p>
+            <p className="py-8 text-body-sm text-ink-2">Još nema narudžbi. Kad kupac pošalje narudžbu iz shopa, pojavit će se ovdje kao „Nova“.</p>
           ) : (
             <ul>
               {d.recent.map((o) => (
@@ -106,14 +106,14 @@ async function Dashboard() {
                     href={`/admin/narudzbe/${o.id}` as never}
                     className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-1 py-3.5 transition-colors hover:bg-stone sm:grid-cols-[6rem_1fr_auto_auto]"
                   >
-                    <span className="num text-[0.9375rem] font-medium">{o.number}</span>
-                    <span className="num col-start-2 row-start-1 justify-self-end text-[0.9375rem] sm:col-start-auto sm:row-start-auto sm:justify-self-auto">
+                    <span className="num text-body-sm font-medium">{o.number}</span>
+                    <span className="num col-start-2 row-start-1 justify-self-end text-body-sm sm:col-start-auto sm:row-start-auto sm:justify-self-auto">
                       {formatKM(o.total)}
                     </span>
-                    <span className="min-w-0 truncate text-[0.875rem] text-ink-2 sm:order-first sm:hidden">
+                    <span className="min-w-0 truncate text-meta text-ink-2 sm:order-first sm:hidden">
                       {o.customerName}, {o.city}
                     </span>
-                    <span className="hidden min-w-0 truncate text-[0.875rem] text-ink-2 sm:block">
+                    <span className="hidden min-w-0 truncate text-meta text-ink-2 sm:block">
                       {o.customerName}, {o.city} · {o.items} kom. · {formatOrderTime(o.createdAt, now)}
                     </span>
                     <span className="justify-self-end">
@@ -133,10 +133,10 @@ async function Dashboard() {
               <span aria-hidden="true" className="block size-1.5 bg-red" />
               Greške na stranici: {errors.last24h} u zadnja 24 sata
             </h2>
-            <p className="mt-1 text-[0.8125rem] text-ink-3">Kupci su na ovim adresama vidjeli poruku o grešci. Ako se ponavlja, javite programeru i pošaljite ovu listu.</p>
+            <p className="mt-1 text-meta-sm text-ink-3">Kupci su na ovim adresama vidjeli poruku o grešci. Ako se ponavlja, javite programeru i pošaljite ovu listu.</p>
             <ul className="mt-3 grid gap-2">
               {errors.recent.map((e) => (
-                <li key={e.id} className="num text-[0.8125rem]">
+                <li key={e.id} className="num text-meta-sm">
                   <span className="text-ink-3">{formatOrderTime(e.at, now)}</span> · {e.path ?? "?"} · <span className="text-ink-2">{e.message.slice(0, 140)}</span>
                 </li>
               ))}
@@ -149,16 +149,16 @@ async function Dashboard() {
               <h2 id="cekaju" className="text-[1.125rem] font-medium">
                 Kupci čekaju
               </h2>
-              <span className="text-[0.8125rem] text-ink-3">traže obavijest kad stigne</span>
+              <span className="text-meta-sm text-ink-3">traže obavijest kad stigne</span>
             </div>
             <ul>
               {waiting.map((w) => (
                 <li key={`${w.productId}|${w.colorId}|${w.size}|${w.length ?? ""}`} className="border-b border-rule">
                   <Link href={`/admin/proizvodi/${w.productId}` as never} className="flex items-center justify-between gap-4 px-1 py-3 transition-colors hover:bg-stone">
-                    <span className="min-w-0 truncate text-[0.9375rem]">{w.label}</span>
-                    <span className="num shrink-0 text-[0.875rem]">
+                    <span className="min-w-0 truncate text-body-sm">{w.label}</span>
+                    <span className="num shrink-0 text-meta">
                       {w.waiting} {w.waiting === 1 ? "kupac" : "kupaca"}
-                      {w.stock > 0 && <span className="block text-[0.75rem] text-ok">na stanju, šaljemo</span>}
+                      {w.stock > 0 && <span className="block text-caption text-ok">na stanju, šaljemo</span>}
                     </span>
                   </Link>
                 </li>
@@ -176,15 +176,15 @@ async function Dashboard() {
             </Link>
           </div>
           {d.lowStock.length === 0 ? (
-            <p className="py-8 text-[0.9375rem] text-ink-2">Sve objavljene varijante imaju 3 ili više komada.</p>
+            <p className="py-8 text-body-sm text-ink-2">Sve objavljene varijante imaju 3 ili više komada.</p>
           ) : (
             <ul>
               {d.lowStock.slice(0, LOW_STOCK_SHOWN).map((v) => (
                 <li key={v.sku} className="border-b border-rule">
                   <Link href={`/admin/proizvodi/${v.productId}` as never} className="flex items-center justify-between gap-4 px-1 py-3 transition-colors hover:bg-stone">
                     <span className="min-w-0">
-                      <span className="block truncate text-[0.9375rem]">{v.name}</span>
-                      <span className="num text-[0.8125rem] text-ink-3">
+                      <span className="block truncate text-body-sm">{v.name}</span>
+                      <span className="num text-meta-sm text-ink-3">
                         {v.color} · {sizeLabel(v.size, v.length)}
                       </span>
                     </span>
@@ -194,7 +194,7 @@ async function Dashboard() {
               ))}
               {d.lowStock.length > LOW_STOCK_SHOWN && (
                 <li className="pt-4">
-                  <Link href={"/admin/zalihe?filter=malo" as never} className="link text-[0.875rem]">
+                  <Link href={"/admin/zalihe?filter=malo" as never} className="link text-meta">
                     Još {d.lowStock.length - LOW_STOCK_SHOWN} varijanti u Zalihama
                   </Link>
                 </li>

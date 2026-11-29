@@ -26,7 +26,7 @@ export default async function ContactPage() {
       <dl className="border-t border-ink">
         {rows.map(([k, v]) => (
           <div key={k} className="grid gap-1 border-b border-rule py-5 sm:grid-cols-[11rem_1fr] sm:gap-6">
-            <dt className="text-[0.875rem] text-ink-3">{k}</dt>
+            <dt className="text-meta text-ink-3">{k}</dt>
             <dd className="num text-[1.125rem]">{v}</dd>
           </div>
         ))}

@@ -20,7 +20,7 @@ export function SavedLink() {
     >
       <IconHeart size={20} />
       {shown > 0 && (
-        <span aria-hidden="true" className="num absolute top-1.5 right-0.5 grid h-4 min-w-4 place-items-center bg-ink px-1 text-[0.6875rem] font-medium text-paper">
+        <span aria-hidden="true" className="num absolute top-1.5 right-0.5 grid h-4 min-w-4 place-items-center bg-ink px-1 text-caption-sm font-medium text-paper">
           {shown}
         </span>
       )}
@@ -47,7 +47,7 @@ export function CartButton() {
         <span
           key={shown}
           aria-hidden="true"
-          className="num absolute top-1.5 right-0.5 grid h-4 min-w-4 animate-[badge-pop_360ms_var(--ease-out-expo)_both] place-items-center bg-red px-1 text-[0.6875rem] font-medium text-paper"
+          className="num absolute top-1.5 right-0.5 grid h-4 min-w-4 animate-[badge-pop_360ms_var(--ease-out-expo)_both] place-items-center bg-red px-1 text-caption-sm font-medium text-paper"
         >
           {shown}
         </span>

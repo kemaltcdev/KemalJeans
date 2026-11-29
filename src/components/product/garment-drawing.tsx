@@ -1,5 +1,6 @@
 import type { SizeMeasurements } from "@/lib/catalog/schema";
 import { dec } from "@/lib/format";
+import { MEASURE_LABEL } from "@/lib/fit/words";
 
 /**
  * Technical flat of a five-pocket jean, drawn from the garment's own
@@ -317,11 +318,11 @@ export function GarmentDrawing({
   const gid = dyed ? hashId(`${o.d}|${wash}`) : "";
 
   const rows: [string, number, number | undefined, number | undefined][] = [
-    ["Struk", top, m.waist, compare?.m.waist],
-    ["Sjedalo", o.hipY, m.hip, compare?.m.hip],
-    ["Bedro", o.thighY, m.thigh, compare?.m.thigh],
-    ["Koljeno", o.kneeY, m.knee, compare?.m.knee],
-    ["Nogavica", o.hemY, m.legOpening, compare?.m.legOpening],
+    [MEASURE_LABEL.waist, top, m.waist, compare?.m.waist],
+    [MEASURE_LABEL.hip, o.hipY, m.hip, compare?.m.hip],
+    [MEASURE_LABEL.thigh, o.thighY, m.thigh, compare?.m.thigh],
+    [MEASURE_LABEL.knee, o.kneeY, m.knee, compare?.m.knee],
+    [MEASURE_LABEL.legOpening, o.hemY, m.legOpening, compare?.m.legOpening],
   ];
 
   return (
@@ -417,19 +418,49 @@ export function GarmentDrawing({
               </g>
             );
           })}
-          <g stroke="var(--color-ink)" strokeWidth={0.16}>
-            <line x1={cx + g.T + 3} x2={cx + g.T + 3} y1={top} y2={o.crotchY} />
-            <line x1={cx + o.a2 + g.L / 2 + 3} x2={cx + o.a2 + g.L / 2 + 3} y1={o.crotchY} y2={o.hemY} />
-          </g>
-          <text x={cx + g.T + 4} y={top + g.rise / 2} fill="var(--color-ink)" fontWeight={400} fontSize={2.2}>
-            {fmt(g.rise)}
-          </text>
-          <text x={cx + o.a2 + g.L / 2 + 4} y={o.crotchY + g.inseam / 2} fill="var(--color-ink)" fontWeight={400} fontSize={2.2}>
-            {fmt(g.inseam)}
-          </text>
+          {/* Vertical dimensions. The rise is drawn only when it was measured: the
+              outline falls back to an average rise, but that number is never printed. */}
+          {m.frontRise !== undefined && (
+            <>
+              <line x1={cx + g.T + 3} x2={cx + g.T + 3} y1={top} y2={o.crotchY} stroke="var(--color-ink)" strokeWidth={0.16} />
+              {/* centred between the waist and hip rows, so it never reads as part of either */}
+              <DimLabel x={cx + g.T + 4} y={top + (o.hipY - top) / 2 - 2.2} name={MEASURE_LABEL.frontRise} value={m.frontRise} />
+            </>
+          )}
+          <line x1={cx + o.a2 + g.L / 2 + 3} x2={cx + o.a2 + g.L / 2 + 3} y1={o.crotchY} y2={o.hemY} stroke="var(--color-ink)" strokeWidth={0.16} />
+          <DimLabel
+            x={cx + o.a2 + g.L / 2 + 4}
+            y={Math.max(o.crotchY + g.inseam / 2 - 2, o.kneeY + 3.4)}
+            name={MEASURE_LABEL.inseam}
+            value={g.inseam}
+          />
         </g>
       )}
     </svg>
+  );
+}
+
+/**
+ * Name and value of a vertical dimension, beside its line: the name in small capitals,
+ * one word per line so it stays narrow, the value under it. `y` is the first line's baseline.
+ */
+function DimLabel({ x, y, name, value }: { x: number; y: number; name: string; value: number }) {
+  return (
+    <>
+      <text x={x} y={y} fill="var(--color-ink-3)" fontSize={1.9} fontWeight={500} letterSpacing={0.25}>
+        {name
+          .toUpperCase()
+          .split(" ")
+          .map((w, i) => (
+            <tspan key={w} x={x} dy={i === 0 ? 0 : 2.3}>
+              {w}
+            </tspan>
+          ))}
+      </text>
+      <text x={x} y={y + 5.8} fill="var(--color-ink)" fontWeight={400} fontSize={2.2}>
+        {fmt(value)}
+      </text>
+    </>
   );
 }
 
@@ -464,12 +495,23 @@ export function MeasureGuide({
   inseam,
   className = "",
   tone = "light",
+  marks: shown = { waist: "1", hip: "2", inseam: "3" },
+  label = "Gdje se mjeri: 1 struk, 2 bokovi, 3 dužina noge",
+  numbers = true,
+  numberSize = 3,
 }: {
   m: SizeMeasurements;
   inseam: number;
   className?: string;
   /** "dark": drawn in paper on an ink ground; the red marks use the brighter red. */
   tone?: "light" | "dark";
+  /** Which lines to draw and the number beside each; a missing key is not drawn. */
+  marks?: { waist?: string; hip?: string; inseam?: string };
+  label?: string;
+  /** false: lines only, where 1-2-3 next to the drawing already means something else. */
+  numbers?: boolean;
+  /** Number height in drawing units (the drawing is 80 wide): raise it when the drawing is shown small. */
+  numberSize?: number;
 }) {
   const dark = tone === "dark";
   const red = dark ? "var(--color-red-bright)" : "var(--color-red)";
@@ -479,12 +521,21 @@ export function MeasureGuide({
   const height = top + g.rise + g.inseam + 4;
   const cx = width / 2;
   const o = outline(g, cx, top);
-  const marks: { n: string; label: string; y?: number }[] = [
-    { n: "1", label: "Struk", y: top + 2 },
-    { n: "2", label: "Bokovi", y: o.hipY },
+  const marks: { n: string; y: number }[] = [
+    ...(shown.waist ? [{ n: shown.waist, y: top + 2 }] : []),
+    ...(shown.hip ? [{ n: shown.hip, y: o.hipY }] : []),
   ];
+  // The leg line runs down the inside of the left leg; its number sits three quarters of
+  // the way down, in the gap between the legs, clear of the line and of the cloth.
+  const leg = { x0: cx - 0.8, y0: o.crotchY + 1, x1: cx - o.a2 + g.L / 2 - 0.6, y1: o.hemY };
+  const legAt = 0.75;
+  const legNum = {
+    x: leg.x0 + (leg.x1 - leg.x0) * legAt + 1.4,
+    y: leg.y0 + (leg.y1 - leg.y0) * legAt + numberSize * 0.35,
+  };
+  const markX = Math.min(cx + o.hipX + 4.5, width - numberSize * 0.8);
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className={className} role="img" aria-label="Gdje se mjeri: 1 struk, 2 bokovi, 3 unutrašnja dužina noge">
+    <svg viewBox={`0 0 ${width} ${height}`} className={className} role="img" aria-label={label}>
       <path
         d={o.d}
         fill={dark ? "none" : "rgb(255 255 255 / 0.7)"}
@@ -497,18 +548,24 @@ export function MeasureGuide({
         {marks.map((mk, i) => (
           <line key={mk.n} className="draw-x" style={{ "--i": i } as React.CSSProperties} x1={cx - o.hipX - 3} x2={cx + o.hipX + 3} y1={mk.y} y2={mk.y} />
         ))}
-        <line className="draw-from-start" style={{ "--i": 2 } as React.CSSProperties} x1={cx - 0.8} y1={o.crotchY + 1} x2={cx - o.a2 + g.L / 2 - 0.6} y2={o.hemY} />
+        {shown.inseam && (
+          <line className="draw-from-start" style={{ "--i": marks.length } as React.CSSProperties} x1={leg.x0} y1={leg.y0} x2={leg.x1} y2={leg.y1} />
+        )}
       </g>
-      <g fontFamily="var(--font-sans)" fontSize={3} fill={dark ? "var(--color-paper)" : "var(--color-red)"} fontWeight={500}>
-        {marks.map((mk, i) => (
-          <text key={`t-${mk.n}`} className="draw-label" style={{ "--i": i } as React.CSSProperties} x={cx + o.hipX + 4.5} y={(mk.y ?? 0) + 1}>
-            {mk.n}
-          </text>
-        ))}
-        <text className="draw-label" style={{ "--i": 2 } as React.CSSProperties} x={cx - o.a2 + g.L / 2 + 1.5} y={o.crotchY + g.inseam / 2}>
-          3
-        </text>
-      </g>
+      {numbers && (
+        <g fontFamily="var(--font-sans)" fontSize={numberSize} fill={dark ? "var(--color-paper)" : "var(--color-red)"} fontWeight={500}>
+          {marks.map((mk, i) => (
+            <text key={`t-${mk.n}`} className="draw-label" style={{ "--i": i } as React.CSSProperties} x={markX} y={mk.y + numberSize * 0.35}>
+              {mk.n}
+            </text>
+          ))}
+          {shown.inseam && (
+            <text className="draw-label" style={{ "--i": marks.length } as React.CSSProperties} x={legNum.x} y={legNum.y}>
+              {shown.inseam}
+            </text>
+          )}
+        </g>
+      )}
     </svg>
   );
 }

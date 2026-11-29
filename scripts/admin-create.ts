@@ -8,6 +8,7 @@ import { createInterface } from "node:readline";
 import { createDb } from "../src/server/db/client";
 import { adminUsers } from "../src/server/db/schema";
 import { hashPassword, MIN_PASSWORD_LENGTH } from "../src/server/auth/password";
+import { BREACHED_PASSWORD, breachedCount } from "../src/server/auth/breached";
 import { normalizeEmail } from "../src/server/auth/login";
 import { revokeAllSessions } from "../src/server/auth/session";
 
@@ -54,6 +55,12 @@ if (password.length < MIN_PASSWORD_LENGTH) {
   console.error(`Lozinka mora imati najmanje ${MIN_PASSWORD_LENGTH} znakova. Ništa nije promijenjeno.`);
   process.exit(1);
 }
+const seen = await breachedCount(password);
+if (seen) {
+  console.error(`${BREACHED_PASSWORD(seen)} Ništa nije promijenjeno.`);
+  process.exit(1);
+}
+if (seen === null && process.env.PWNED_PASSWORDS !== "off") console.warn("Provjera procurjelih lozinki nije uspjela (nema interneta?); lozinka je prihvaćena bez nje.");
 
 const db = createDb(url);
 const passwordHash = await hashPassword(password);

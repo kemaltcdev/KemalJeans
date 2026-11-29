@@ -1,10 +1,10 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import type { DbOrTx } from "../db/client";
 import { adminSessions, adminUsers } from "../db/schema";
 
-export type AdminUser = { id: string; email: string; name: string };
+export type AdminUser = { id: string; email: string; name: string; /** Two-step login is switched on for this account. */ twoFactor: boolean };
 
 const HOUR = 60 * 60 * 1000;
 export const SESSION_IDLE_MS = 12 * HOUR;
@@ -33,7 +33,7 @@ export async function createSession(db: DbOrTx, userId: string, meta: { ip: stri
 export async function validateSessionToken(db: DbOrTx, token: string, now = new Date()): Promise<{ user: AdminUser; sessionId: string; expiresAt: Date } | null> {
   if (!token) return null;
   const [row] = await db
-    .select({ s: adminSessions, u: { id: adminUsers.id, email: adminUsers.email, name: adminUsers.name } })
+    .select({ s: adminSessions, u: { id: adminUsers.id, email: adminUsers.email, name: adminUsers.name, twoFactor: sql<boolean>`${adminUsers.totpSecret} is not null` } })
     .from(adminSessions)
     .innerJoin(adminUsers, eq(adminUsers.id, adminSessions.userId))
     .where(eq(adminSessions.tokenHash, hashToken(token)))

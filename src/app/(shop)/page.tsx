@@ -6,6 +6,7 @@ import type { Cut, Product } from "@/lib/catalog/schema";
 import { CUT_HINT, CUT_LABEL, dec, formatKM, plural } from "@/lib/format";
 import { QuickFit } from "@/components/fit/quick-fit";
 import { toFitProduct } from "@/lib/fit/engine";
+import { BODY_INSEAM_LABEL, MEASURE_LABEL } from "@/lib/fit/words";
 import { ProductCard } from "@/components/catalog/product-card";
 import { DrawOnView } from "@/components/site/draw-on-view";
 import { GarmentDrawing, MeasureGuide } from "@/components/product/garment-drawing";
@@ -17,7 +18,7 @@ const fmt = (n: number) => dec(n);
 const SIZE_WAYS = [
   { id: "mjere", label: "Mjere tijela", hint: "Struk, bokovi i dužina noge. Najtačnije, uz krojački metar." },
   { id: "farmerke", label: "Vaše farmerke", hint: "Izmjerite par koji Vam dobro stoji." },
-  { id: "broj", label: "Vaš broj", hint: "Broj koji obično nosite i u kojem brendu." },
+  { id: "broj", label: "Vaš broj", hint: "Broj koji obično nosite i kako Vam stoji." },
   { id: "visina", label: "Visina i težina", hint: "Najbrže, ali samo okvirno." },
 ] as const;
 
@@ -57,12 +58,13 @@ export default async function HomePage() {
     .map(byId)
     .filter((p): p is Product => Boolean(p));
 
-  /** "W30–W36 na stanju · bedro 56 cm": what is buyable and one measured fact. */
+  /** "W30–W36 na stanju · bedro 56 cm": what is buyable and one measured fact. Each half keeps together (no-break spaces), so a narrow card wraps only between them. */
   const cardNote = (p: Product) => {
+    const keep = (s: string) => s.replaceAll(" ", "\u00a0");
     const inStock = [...new Set(p.variants.filter((v) => v.stock > 0).map((v) => Number(v.size)))].sort((a, b) => a - b);
     const range = inStock.length === 0 ? "trenutno rasprodano" : `W${inStock[0]}${inStock.length > 1 ? `–W${inStock[inStock.length - 1]}` : ""} na stanju`;
     const m = measured(p)?.m;
-    return m?.thigh ? `${range} · bedro ${fmt(m.thigh)} cm` : range;
+    return m?.thigh ? `${keep(range)} · ${keep(`bedro ${fmt(m.thigh)} cm`)}` : keep(range);
   };
 
   /** "10 modela · od 99 KM" for a category, from the live catalog. */
@@ -94,7 +96,7 @@ export default async function HomePage() {
   return (
     <>
       {/* ---------- hero: one quiet diptych ---------- */}
-      <section aria-labelledby="hero-naslov" className="on-dark relative h-[calc(100svh-2rem)] min-h-[560px] overflow-hidden bg-ink text-paper">
+      <section aria-labelledby="hero-naslov" data-hero className="on-dark relative h-[calc(100svh-2rem)] min-h-[560px] overflow-hidden bg-ink text-paper">
         <div className="absolute inset-0 grid md:grid-cols-2">
           <div className="relative">
             <Image
@@ -129,18 +131,18 @@ export default async function HomePage() {
             <p className="mt-6 max-w-[42ch] text-[1rem] leading-relaxed text-paper md:mt-7 md:text-[1.125rem]">
               Farmerke izabranih brendova. Svaku veličinu mjerimo u centimetrima, kako biste prvi put naručili pravu.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
-              <Link href="/farmerke" className="btn btn-light group">
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4 sm:gap-x-8">
+              <Link href="/farmerke" className="btn btn-light group px-5 sm:px-7">
                 Pogledajte farmerke
                 <IconArrow size={18} className="transition-[transform,color] duration-300 ease-[var(--ease-out-expo)] group-hover:translate-x-1" />
               </Link>
-              <Link href="/pantalone" className="label link inline-block py-3 text-[0.8125rem]">
+              <Link href="/pantalone" className="label link inline-block py-3 text-meta-sm">
                 Pantalone
               </Link>
             </div>
             {/* on phones the measured caption sits here: the proof, not only the promise */}
             {hero && (
-              <p className="num mt-6 text-[0.8125rem] text-paper/85 md:hidden">
+              <p className="num mt-6 text-meta-sm text-paper/85 md:hidden">
                 {brandOf(hero.p.brandId).name} {hero.p.name}, W{hero.m.size}: struk {dec(hero.m.waist)} cm · bedro {dec(hero.m.thigh ?? 0)} cm · nogavica {dec(hero.m.legOpening ?? 0)} cm
               </p>
             )}
@@ -149,7 +151,7 @@ export default async function HomePage() {
           {hero && (
           <Link
             href={`/proizvod/${hero.p.slug}?w=${hero.m.size}` as never}
-            className="num absolute right-4 bottom-4 hidden text-right text-[0.75rem] leading-relaxed text-paper/85 transition-opacity hover:opacity-70 md:right-8 md:block"
+            className="num absolute right-4 bottom-4 hidden text-right text-caption leading-relaxed text-paper/85 transition-opacity hover:opacity-70 md:right-8 md:block"
           >
             <span className="block">
               {brandOf(hero.p.brandId).name} {hero.p.name} · {hero.p.cut ? CUT_LABEL[hero.p.cut] : ""} · {dec(hero.p.fabric.weightOz ?? 0)} oz
@@ -184,7 +186,7 @@ export default async function HomePage() {
                   <span className="display text-[clamp(1.875rem,1.3rem+1.4vw,2.75rem)]">{c.label}</span>
                   <IconArrow size={24} className="mb-1 transition-[transform,color] duration-300 ease-[var(--ease-out-expo)] group-hover:translate-x-1.5" />
                 </div>
-                {categoryFacts(c.id) && <p className="num mt-2 text-[0.8125rem] text-ink-3">{categoryFacts(c.id)}</p>}
+                {categoryFacts(c.id) && <p className="num mt-2 text-meta-sm text-ink-3">{categoryFacts(c.id)}</p>}
               </Link>
             </li>
           ))}
@@ -197,7 +199,7 @@ export default async function HomePage() {
           <h2 id="krojevi" className="display t-section">
             Krojevi
           </h2>
-          <p className="num text-[0.8125rem] text-ink-3">Izmjereno na veličini W32 L32</p>
+          <p className="num text-meta-sm text-ink-3">Izmjereno na veličini W32 L32</p>
         </div>
         <DrawOnView>
         <ul className="no-scrollbar -mx-4 mt-2 flex snap-x overflow-x-auto pr-12 pl-4 [mask-image:linear-gradient(to_right,#000_calc(100%-3rem),transparent)] md:mx-0 md:grid md:grid-cols-3 md:gap-y-4 md:overflow-visible md:px-0 md:[mask-image:none] lg:grid-cols-6 lg:gap-y-0 [&:hover>li]:opacity-55 [&>li]:transition-opacity [&>li]:duration-300 [&>li:hover]:opacity-100 [&>li:focus-within]:opacity-100">
@@ -233,15 +235,15 @@ export default async function HomePage() {
                       ] as const
                     ).map(([label, v]) => (
                       <div key={label}>
-                        <dt className="text-[0.75rem] text-ink-3">{label}</dt>
+                        <dt className="text-caption text-ink-3">{label}</dt>
                         <dd className="mt-1 text-[clamp(1.75rem,1.15rem+1.5vw,2.625rem)] leading-none font-light tracking-[-0.035em]">
                           {fmt(v)}
-                          <span className="ml-1 text-[0.8125rem] tracking-normal text-ink-3">cm</span>
+                          <span className="ml-1 text-meta-sm tracking-normal text-ink-3">cm</span>
                         </dd>
                       </div>
                     ))}
                   </dl>
-                  <p className="mt-4 text-[0.8125rem] text-ink-3">{CUT_HINT[cut]}</p>
+                  <p className="mt-4 text-meta-sm text-ink-3">{CUT_HINT[cut]}</p>
                 </Link>
               </li>
             );
@@ -252,18 +254,18 @@ export default async function HomePage() {
 
       {/* ---------- selected pairs: one lead, four beside it ---------- */}
       <section aria-labelledby="izdvojeno" className="mx-auto max-w-[1600px] px-4 pt-16 md:px-8 md:pt-24">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <div className="seam flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-ink pb-5">
           <h2 id="izdvojeno" className="display t-section">
             Izdvojeno
           </h2>
-          <p className="num text-[0.875rem] text-ink-3">
+          <p className="num flex items-baseline gap-4 text-meta-sm text-ink-3">
             {categoryFacts("farmerke")}
-            <Link href="/farmerke" className="label link ml-4 text-ink">
+            <Link href="/farmerke" className="label link text-ink">
               Sve farmerke
             </Link>
           </p>
         </div>
-        <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-4 md:gap-x-5 md:gap-y-12">
+        <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-10 md:mt-10 md:grid-cols-4 md:gap-x-5 md:gap-y-12">
           {edit.map((p, i) => (
             <div key={p.id} className={i === 0 ? "col-span-2 md:row-span-2" : ""}>
               <ProductCard
@@ -272,6 +274,7 @@ export default async function HomePage() {
                 href={`/proizvod/${p.slug}`}
                 note={cardNote(p)}
                 sizes={i === 0 ? "(min-width: 768px) 50vw, 100vw" : undefined}
+                fill={i === 0}
               />
             </div>
           ))}
@@ -289,24 +292,33 @@ export default async function HomePage() {
               Isti broj na etiketi ne znači istu veličinu kod svakog brenda. Upišite struk i odmah vidite koji W Vam treba kod kojeg brenda.
             </p>
             <div className="mt-10">
-              <QuickFit products={jeans.map(toFitProduct)} brands={brands} />
+              <QuickFit products={jeans.map((p) => ({ ...toFitProduct(p), name: p.name }))} brands={brands} />
             </div>
-            <p className="mt-6 text-[0.8125rem] text-paper/65">Mjere ostaju samo u Vašem pregledniku.</p>
+            <p className="mt-6 text-meta-sm text-paper/65">Mjere ostaju samo u Vašem pregledniku.</p>
           </div>
           {guide && (
             <DrawOnView className="md:col-span-6 md:self-center lg:col-span-3 lg:col-start-6">
-              <MeasureGuide m={guide.m} inseam={guide.len.inseam} tone="dark" className="mx-auto h-[300px] w-auto md:h-[380px] lg:h-[440px]" />
+              <MeasureGuide m={guide.m} inseam={guide.len.inseam} tone="dark" numberSize={4} className="mx-auto h-[300px] w-auto md:h-[380px] lg:h-[440px]" />
+              {/* the key to the drawing's numbers */}
+              <p className="num mt-5 flex flex-wrap justify-center gap-x-5 gap-y-1 text-meta-sm text-paper/80" aria-hidden="true">
+                {[MEASURE_LABEL.waist, MEASURE_LABEL.hip, BODY_INSEAM_LABEL].map((w, i) => (
+                  <span key={w}>
+                    <span className="mr-1.5 font-medium text-paper">{i + 1}</span>
+                    {w}
+                  </span>
+                ))}
+              </p>
             </DrawOnView>
           )}
           <div className="md:col-span-12 lg:col-span-4 lg:col-start-9">
-            <p className="text-[0.9375rem] text-paper/80">Za precizniju preporuku izaberite način:</p>
+            <p className="text-body-sm text-paper/80">Za precizniju preporuku izaberite način:</p>
             <ul className="mt-4 border-t border-paper/70">
               {SIZE_WAYS.map((w) => (
                 <li key={w.id} className="border-b border-paper/15">
                   <Link href={`/mjera?nacin=${w.id}` as never} className="group flex items-center justify-between gap-4 py-5">
                     <span>
                       <span className="block text-[1.0625rem] font-medium">{w.label}</span>
-                      <span className="mt-0.5 block text-[0.875rem] text-paper/65">{w.hint}</span>
+                      <span className="mt-0.5 block text-meta text-paper/65">{w.hint}</span>
                     </span>
                     <IconArrow size={18} className="shrink-0 transition-transform duration-300 ease-[var(--ease-out-expo)] group-hover:translate-x-1" />
                   </Link>
@@ -336,7 +348,7 @@ export default async function HomePage() {
               >
                 <span>
                   <span className="block w-fit text-[clamp(1.375rem,1.1rem+0.8vw,1.875rem)] leading-tight font-medium tracking-[-0.025em] underline decoration-transparent decoration-2 underline-offset-[0.2em] transition-[text-decoration-color] duration-300 group-hover:decoration-red">{b.name}</span>
-                  <span className="text-[0.8125rem] text-ink-3">{b.origin}</span>
+                  <span className="text-meta-sm text-ink-3">{b.origin}</span>
                 </span>
                 <span className="col-span-2 max-w-[56ch] text-ink-2 md:col-span-1">{b.about}</span>
                 <IconArrow size={18} className="col-start-2 row-start-1 self-center transition-transform duration-300 ease-[var(--ease-out-expo)] group-hover:translate-x-1 md:col-start-auto md:row-start-auto" />

@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { ORDER_STATUS_LABEL, type OrderStatus } from "@/lib/admin/order-status";
-import { changeStatusAction, recordExchangeAction, saveNoteAction, type FormState } from "@/app/admin/(panel)/narudzbe/actions";
+import { changeStatusAction, recordExchangeAction, saveNoteAction, type FormState, blockPhoneAction, unblockPhoneAction } from "@/app/admin/(panel)/narudzbe/actions";
 
 const INIT: FormState = { ok: false, error: null };
 
@@ -18,14 +18,14 @@ const VERB: Record<OrderStatus, string> = {
 function Message({ state, okText }: { state: FormState; okText?: string }) {
   if (state.error)
     return (
-      <p role="alert" className="flex items-center gap-2 text-[0.8125rem] text-red">
+      <p role="alert" className="flex items-center gap-2 text-meta-sm text-red">
         <span aria-hidden="true" className="block size-1.5 shrink-0 bg-red" />
         {state.error}
       </p>
     );
   if (state.ok && okText)
     return (
-      <p role="status" className="text-[0.8125rem] text-ok">
+      <p role="status" className="text-meta-sm text-ok">
         {okText}
       </p>
     );
@@ -35,7 +35,7 @@ function Message({ state, okText }: { state: FormState; okText?: string }) {
 /** One form per allowed next status; cancel/return also offer putting the pieces back on stock. */
 export function StatusControls({ orderId, next }: { orderId: string; next: OrderStatus[] }) {
   const [state, action, pending] = useActionState(changeStatusAction, INIT);
-  if (next.length === 0) return <p className="text-[0.875rem] text-ink-3">Narudžba je završena; status se više ne mijenja.</p>;
+  if (next.length === 0) return <p className="text-meta text-ink-3">Narudžba je završena; status se više ne mijenja.</p>;
   const forward = next.filter((s) => s !== "otkazana" && s !== "vracena");
   const back = next.filter((s) => s === "otkazana" || s === "vracena");
   return (
@@ -53,11 +53,11 @@ export function StatusControls({ orderId, next }: { orderId: string; next: Order
         <form key={s} action={action} className="grid gap-3 border border-rule p-4">
           <input type="hidden" name="orderId" value={orderId} />
           <input type="hidden" name="to" value={s} />
-          <label className="flex items-start gap-3 text-[0.875rem]">
+          <label className="flex items-start gap-3 text-meta">
             <input type="checkbox" name="restock" defaultChecked className="mt-0.5 size-4 shrink-0 accent-ink" />
             <span>
               Vrati komade na zalihe
-              <span className="block text-[0.8125rem] text-ink-3">Isključite ako je roba oštećena ili se ne vraća u prodaju.</span>
+              <span className="block text-meta-sm text-ink-3">Isključite ako je roba oštećena ili se ne vraća u prodaju.</span>
             </span>
           </label>
           <button type="submit" disabled={pending} className="btn btn-line w-full">
@@ -66,7 +66,7 @@ export function StatusControls({ orderId, next }: { orderId: string; next: Order
         </form>
       ))}
       <Message state={state} />
-      <p className="text-[0.75rem] text-ink-3">Sljedeći korak: {next.map((s) => ORDER_STATUS_LABEL[s]).join(" ili ")}.</p>
+      <p className="text-caption text-ink-3">Sljedeći korak: {next.map((s) => ORDER_STATUS_LABEL[s]).join(" ili ")}.</p>
     </div>
   );
 }
@@ -85,10 +85,10 @@ export function NoteForm({ orderId, note }: { orderId: string; note: string }) {
         defaultValue={note}
         rows={3}
         maxLength={2000}
-        className="w-full resize-y border border-line bg-paper px-3 py-2.5 text-[0.9375rem] outline-none focus:border-ink"
+        className="w-full resize-y border border-line bg-paper px-3 py-2.5 text-body-sm outline-none focus:border-ink"
         aria-describedby="admin-note-hint"
       />
-      <p id="admin-note-hint" className="text-[0.75rem] text-ink-3">
+      <p id="admin-note-hint" className="text-caption text-ink-3">
         Vidi je samo admin, ne kupac.
       </p>
       <div className="flex items-center gap-4">
@@ -120,7 +120,7 @@ export function ExchangeForm({ orderLineId, options }: { orderLineId: string; op
         <label htmlFor={`t-${orderLineId}`} className="label text-ink-3">
           Nova veličina
         </label>
-        <select id={`t-${orderLineId}`} name="target" required defaultValue="" className="min-h-11 border border-line bg-paper px-3 text-[0.9375rem]">
+        <select id={`t-${orderLineId}`} name="target" required defaultValue="" className="min-h-11 border border-line bg-paper px-3 text-body-sm">
           <option value="" disabled>
             Izaberite
           </option>
@@ -138,7 +138,7 @@ export function ExchangeForm({ orderLineId, options }: { orderLineId: string; op
           ["preveliko", "Preveliko"],
           ["drugo", "Drugo"],
         ].map(([v, l]) => (
-          <label key={v} className="flex items-center gap-3 text-[0.9375rem]">
+          <label key={v} className="flex items-center gap-3 text-body-sm">
             <input type="radio" name="reason" value={v} required className="size-4 accent-ink" />
             {l}
           </label>
@@ -150,11 +150,11 @@ export function ExchangeForm({ orderLineId, options }: { orderLineId: string; op
         </label>
         <input id={`n-${orderLineId}`} name="note" maxLength={500} className="field-input" />
       </div>
-      <label className="flex items-start gap-3 text-[0.875rem]">
+      <label className="flex items-start gap-3 text-meta">
         <input type="checkbox" name="adjustStock" defaultChecked className="mt-0.5 size-4 shrink-0 accent-ink" />
         <span>
           Ispravi zalihe
-          <span className="block text-[0.8125rem] text-ink-3">Nova veličina −1 komad, vraćena +1 komad.</span>
+          <span className="block text-meta-sm text-ink-3">Nova veličina −1 komad, vraćena +1 komad.</span>
         </span>
       </label>
       <Message state={state} okText="Zamjena je zabilježena." />
@@ -188,5 +188,53 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
     >
       {done ? "Kopirano" : label}
     </button>
+  );
+}
+
+/** Block or unblock the order's phone number for online orders. */
+export function PhoneBlock({ orderId, blocked }: { orderId: string; blocked: boolean }) {
+  // Two forms, so a "blocked" message never lingers beside the unblock button (and back).
+  return blocked ? <UnblockPhone orderId={orderId} /> : <BlockPhone orderId={orderId} />;
+}
+
+function UnblockPhone({ orderId }: { orderId: string }) {
+  const [state, action, pending] = useActionState(unblockPhoneAction, INIT);
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-3">
+      <input type="hidden" name="orderId" value={orderId} />
+      <button type="submit" disabled={pending} className="btn btn-line">
+        Odblokiraj broj
+      </button>
+      <Message state={state} okText="Broj je odblokiran." />
+    </form>
+  );
+}
+
+function BlockPhone({ orderId }: { orderId: string }) {
+  const [state, action, pending] = useActionState(blockPhoneAction, INIT);
+  return (
+    <details className="text-meta">
+      <summary className="cursor-pointer text-ink-2">Blokiraj ovaj broj</summary>
+      <form action={action} className="mt-3 grid gap-3">
+        <input type="hidden" name="orderId" value={orderId} />
+        <label htmlFor="block-reason" className="label text-ink-3">
+          Razlog (vidi ga samo admin)
+        </label>
+        <input
+          id="block-reason"
+          name="reason"
+          maxLength={200}
+          placeholder="npr. nije preuzeo paket"
+          className="min-h-11 w-full border border-line bg-paper px-3 text-body-sm outline-none focus:border-ink"
+        />
+        <p className="text-caption text-ink-3">S ovog broja se više ne može naručiti preko stranice; kupcu piše da nazove.</p>
+        <div className="flex items-center gap-4">
+          <button type="submit" disabled={pending} className="btn btn-line">
+            Blokiraj
+          </button>
+          <Message state={state} okText="Broj je blokiran." />
+        </div>
+      </form>
+    </details>
   );
 }

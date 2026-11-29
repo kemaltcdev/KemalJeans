@@ -94,6 +94,46 @@ test.describe("orders in admin", () => {
     await expect(page.getByText(/Potvrđena → Otkazana · Komadi su vraćeni na zalihe\./)).toBeVisible();
     await expect(page.getByText("Narudžba je završena; status se više ne mijenja.")).toBeVisible();
   });
+  test("once shipped, the customer says how the jeans fit and the owner sees it on the order", async ({ page }, info) => {
+    const phone = info.project.name === "mobile" ? "063 777 101" : "063 777 102";
+    await page.goto("/");
+    await page.evaluate(() => localStorage.clear());
+    await page.goto("/proizvod/halden-aksel-slim?w=33&l=32");
+    await page.getByRole("button", { name: "Dodaj u korpu" }).first().click();
+    await page.goto("/narudzba");
+    await page.getByLabel("Ime i prezime").fill("Stoji Test");
+    await page.getByLabel("Broj telefona").fill(phone);
+    await page.getByLabel("Ulica i broj").fill("Titova 7");
+    await page.getByLabel("Grad").fill("Tuzla");
+    await page.getByLabel("Poštanski broj").fill("75000");
+    await page.getByRole("button", { name: "Potvrdi narudžbu" }).click();
+    const number = (await page.getByText(/Broj narudžbe: KJ-\d+/).textContent())!.match(/KJ-\d+/)![0];
+    await page.getByRole("link", { name: "Pratite status narudžbe" }).click();
+    await expect(page).toHaveURL(/\/narudzba\/status\/[0-9a-f]{64}$/);
+    const statusUrl = page.url();
+    await expect(page.getByText("Stanje: Nova")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Kako Vam stoji?" })).toHaveCount(0);
+
+    await adminLogin(page);
+    await page.goto(`/admin/narudzbe?q=${encodeURIComponent(phone)}`);
+    await page.getByRole("link").filter({ hasText: number }).click();
+    await page.getByRole("button", { name: "Potvrdi narudžbu" }).click();
+    await expect(page.getByText("Nova → Potvrđena")).toBeVisible();
+    await page.getByRole("button", { name: "Označi kao poslano" }).click();
+    await expect(page.getByText("Potvrđena → Poslana")).toBeVisible();
+    const adminUrl = page.url();
+
+    await page.goto(statusUrl);
+    const ask = page.getByRole("region", { name: "Kako Vam stoji?" });
+    await expect(ask).toBeVisible();
+    await ask.getByRole("button", { name: "Usko" }).click();
+    await expect(ask.getByText("Hvala na odgovoru.")).toBeVisible();
+    await expect(ask.getByRole("button", { name: "Usko" })).toHaveAttribute("aria-pressed", "true");
+
+    await page.goto(adminUrl);
+    await expect(page.getByText("Kupac javlja: usko")).toBeVisible();
+  });
+
   test("ticked orders move a step together, export to CSV and print as packing slips", async ({ page }, info) => {
     const phone = info.project.name === "mobile" ? "063 444 551" : "063 444 552";
     await page.goto("/");

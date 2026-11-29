@@ -7,6 +7,7 @@ import { NEXT_STATUS, ORDER_STATUS_LABEL, type OrderStatus } from "@/lib/admin/o
 import type { DbOrTx } from "../db/client";
 import { orderEvents, orderExchanges, orderLines, orders, variants } from "../db/schema";
 import { orderRows, type OrderRow } from "./dashboard";
+import { getFitReports } from "../orders/fit-report";
 
 export const PAGE_SIZE = 25;
 export type ExchangeReason = (typeof orderExchanges.$inferSelect)["reason"];
@@ -55,7 +56,10 @@ export async function getOrderDetail(db: DbOrTx, id: string) {
   if (!isUuid(id)) return null;
   const [order] = await db.select().from(orders).where(eq(orders.id, id)).limit(1);
   if (!order) return null;
-  const lines = await db.select().from(orderLines).where(eq(orderLines.orderId, id)).orderBy(asc(orderLines.sort));
+  const rows = await db.select().from(orderLines).where(eq(orderLines.orderId, id)).orderBy(asc(orderLines.sort));
+  const reports = await getFitReports(db, rows.map((l) => l.id));
+  // `fit`: the customer's "Kako Vam stoji?" answer on the status page, if any.
+  const lines = rows.map((l) => ({ ...l, fit: reports.get(l.id) ?? null }));
   const [events, exchanges] = await Promise.all([
     db.select().from(orderEvents).where(eq(orderEvents.orderId, id)).orderBy(asc(orderEvents.at)),
     lines.length

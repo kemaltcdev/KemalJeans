@@ -18,7 +18,7 @@ export function StockAlert({ productId, colorId, size, length, sizeText }: { pro
 
   if (done)
     return (
-      <p role="status" className="flex items-start gap-2 border border-ink p-4 text-[0.875rem]">
+      <p role="status" className="flex items-start gap-2 border border-ink p-4 text-meta">
         <IconCheck size={16} className="mt-0.5 shrink-0" />
         <span>
           Javit ćemo Vam na {email} kada {sizeText} bude na stanju. Poruku šaljemo samo jednom.
@@ -63,11 +63,11 @@ export function StockAlert({ productId, colorId, size, length, sizeText }: { pro
         className="field-input"
       />
       {error ? (
-        <p id={`${id}-x`} role="alert" className="text-[0.8125rem] text-red">
+        <p id={`${id}-x`} role="alert" className="text-meta-sm text-red">
           {error}
         </p>
       ) : (
-        <p id={`${id}-h`} className="text-[0.75rem] text-ink-3">
+        <p id={`${id}-h`} className="text-caption text-ink-3">
           Jedna poruka kada stigne, ništa drugo.
         </p>
       )}

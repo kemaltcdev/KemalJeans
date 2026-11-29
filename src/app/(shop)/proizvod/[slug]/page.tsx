@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { getCatalog, getProduct, getProducts } from "@/lib/catalog/repository";
 import type { Brand, Product } from "@/lib/catalog/schema";
 import { pairedBelts, similarProducts } from "@/lib/catalog/related";
+import { sizeBrands } from "@/lib/fit/engine";
 import { ProductView } from "@/components/product/product-view";
 import { ProductCard } from "@/components/catalog/product-card";
 import { RecentRow, SeenTracker } from "@/components/site/saved-views";
@@ -65,7 +66,7 @@ async function ProductContent({ params }: { params: PageProps<"/proizvod/[slug]"
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(product, brand) }} />
       <SeenTracker productId={product.id} />
-      <ProductView product={product} brand={brand} brands={brands} compareWith={compareWith} />
+      <ProductView product={product} brand={brand} brands={brands} sizeBrands={sizeBrands(brands, products)} compareWith={compareWith} />
 
       <div className="mx-auto max-w-[1600px] px-4 md:px-8">
         {similar.length > 0 && (
@@ -87,7 +88,7 @@ async function ProductContent({ params }: { params: PageProps<"/proizvod/[slug]"
               <h2 id="uz-model" className="display t-section">
                 Uz {product.category === "pantalone" ? "pantalone" : "farmerke"}
               </h2>
-              <p className="text-[0.8125rem] text-ink-3">Kaiš se bira po obimu struka, u cm.</p>
+              <p className="text-meta-sm text-ink-3">Kaiš se bira po obimu struka, u cm.</p>
             </div>
             <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-12 md:grid-cols-4 md:gap-x-5">
               {belts.map((p) => (

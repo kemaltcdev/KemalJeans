@@ -23,7 +23,7 @@ export function SavedView({ products, brands }: { products: Product[]; brands: B
       <div className="seam flex flex-wrap items-end justify-between gap-4 border-b border-ink pb-6">
         <h1 className="display t-page">Sačuvano</h1>
         {items.length > 0 && (
-          <p className="num text-[0.875rem] text-ink-3">
+          <p className="num text-meta text-ink-3">
             {items.length} {items.length === 1 ? "artikal" : items.length < 5 ? "artikla" : "artikala"}
           </p>
         )}

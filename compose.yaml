@@ -20,14 +20,39 @@ services:
     volumes:
       - kj_pgdata:/var/lib/postgresql/data
       - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    # The postgres entrypoint needs its default capabilities (chown, setuid); it may not gain more.
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U kemal -d kemal_jeans"]
       interval: 3s
       timeout: 3s
       retries: 20
 
+  # One-shot: applies migrations as the database owner and prepares the shop's limited role,
+  # then exits. The shop starts only after it succeeded and never sees the owner password.
+  migrate:
+    profiles: ["prod"]
+    # Same image the app service builds; never pulled from a registry.
+    image: kemal-jeans-app
+    pull_policy: never
+    command: ["node", "migrate/migrate.mjs"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MIGRATE_DATABASE_URL: postgres://kemal:${POSTGRES_PASSWORD:-kemal_dev}@db:5432/kemal_jeans
+      APP_DB_USER: kemal_app
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-}
+      REQUIRE_APP_DB_ROLE: "1"
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    restart: "no"
+
   app:
     profiles: ["prod"]
+    image: kemal-jeans-app
     build:
       context: .
       target: runner
@@ -37,20 +62,38 @@ services:
         DATABASE_URL: postgres://kemal:${POSTGRES_PASSWORD:-kemal_dev}@host.docker.internal:5434/kemal_jeans
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
     restart: unless-stopped
+    command: ["node", "server.js"]
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     env_file:
       - path: .env.production
         required: false
     environment:
-      DATABASE_URL: postgres://kemal:${POSTGRES_PASSWORD:-kemal_dev}@db:5432/kemal_jeans
+      # The limited role: rows only, no schema changes, append-only activity log (scripts/db-roles.mjs).
+      DATABASE_URL: postgres://kemal_app:${APP_DB_PASSWORD:-}@db:5432/kemal_jeans
+      # .env.production also holds the owner password; the shop must never see it.
+      POSTGRES_PASSWORD: ""
+      MIGRATE_DATABASE_URL: ""
       TZ: Europe/Sarajevo
     # Bound to localhost: put an HTTPS reverse proxy (e.g. Caddy) in front of it.
     ports:
       - "127.0.0.1:${APP_PORT:-3000}:3000"
     volumes:
       - kj_uploads:/app/storage/uploads
+      # Next's image and data cache: the only other place the app writes.
+      - kj_next_cache:/app/.next/cache
+    # Hardening: the image cannot be changed at runtime, the process gains no privileges and has
+    # no Linux capabilities, and a runaway request cannot eat the whole server.
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    pids_limit: 256
+    mem_limit: 1g
+    cpus: 1.5
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
@@ -61,7 +104,8 @@ services:
   # Daily backup of the database and photos into ./backups (kept 14 days). See README.
   backup:
     profiles: ["prod"]
-    image: postgres:17-alpine
+    # postgres:17-alpine plus age, to encrypt backups with the owner's public key (SECURITY.md).
+    build: docker/backup
     restart: unless-stopped
     depends_on:
       db:
@@ -70,11 +114,15 @@ services:
     environment:
       DATABASE_URL: postgres://kemal:${POSTGRES_PASSWORD:-kemal_dev}@db:5432/kemal_jeans
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      # age public key ("age1..."): backups are encrypted for it; the private key stays off the server.
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
       TZ: Europe/Sarajevo
     volumes:
       - ./backups:/backups
       - ./scripts:/scripts:ro
       - kj_uploads:/uploads:ro
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
 
   tools:
     profiles: ["prod-tools"]
@@ -98,3 +146,4 @@ services:
 volumes:
   kj_pgdata:
   kj_uploads:
+  kj_next_cache:

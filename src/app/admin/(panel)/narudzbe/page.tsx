@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { db } from "@/server/db/client";
 import { requireAdmin } from "@/server/auth/current";
 import { listOrders, PAGE_SIZE, statusCounts } from "@/server/admin/orders";
+import { riskTags, type RiskTag } from "@/server/orders/customer-risk";
 import { ORDER_STATUSES, ORDER_STATUS_LABEL, formatOrderTime, type OrderStatus } from "@/lib/admin/order-status";
 import { formatKM } from "@/lib/format";
 import { PageHead } from "@/components/admin/page-head";
@@ -49,6 +50,8 @@ async function Orders({ searchParams }: { searchParams: Promise<Search> }) {
   const q = (sp.q ?? "").slice(0, 80);
   const page = Math.max(1, Number(sp.strana) || 1);
   const [{ rows, total }, counts] = await Promise.all([listOrders(db, { status, q, page }), statusCounts(db)]);
+  // Only orders still to be sent need the warning: that is when a call can save a parcel.
+  const tags = await riskTags(db, rows.filter((r) => r.status === "nova" || r.status === "potvrdjena").map((r) => r.id));
   const all = Object.values(counts).reduce((a, b) => a + b, 0);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const now = new Date();
@@ -64,7 +67,7 @@ async function Orders({ searchParams }: { searchParams: Promise<Search> }) {
                 key={c.label}
                 href={href({ status: c.key, q })}
                 aria-current={on ? "page" : undefined}
-                className={`inline-flex min-h-10 shrink-0 items-center gap-2 border px-3 text-[0.875rem] transition-colors ${
+                className={`inline-flex min-h-10 shrink-0 items-center gap-2 border px-3 text-meta transition-colors ${
                   on ? "border-ink bg-ink text-paper" : "border-rule hover:border-ink"
                 }`}
               >
@@ -80,14 +83,14 @@ async function Orders({ searchParams }: { searchParams: Promise<Search> }) {
           <label htmlFor="q" className="sr-only">
             Pretraga narudžbi
           </label>
-          <input id="q" name="q" defaultValue={q} placeholder="Broj, ime, telefon ili grad" className="min-h-11 w-full bg-transparent text-[0.9375rem] outline-none placeholder:text-ink-3" />
+          <input id="q" name="q" defaultValue={q} placeholder="Broj, ime, telefon ili grad" className="min-h-11 w-full bg-transparent text-body-sm outline-none placeholder:text-ink-3" />
         </form>
       </div>
 
       {rows.length === 0 ? (
         <div className="border-t border-ink py-12">
           <p className="text-[1rem]">{q || status ? "Nijedna narudžba ne odgovara ovom filteru." : "Još nema narudžbi."}</p>
-          <p className="mt-2 text-[0.875rem] text-ink-3">
+          <p className="mt-2 text-meta text-ink-3">
             {q || status ? (
               <Link href={href({})} className="link">
                 Prikaži sve narudžbe
@@ -99,7 +102,7 @@ async function Orders({ searchParams }: { searchParams: Promise<Search> }) {
         </div>
       ) : (
         <BulkOrders>
-          <div className="hidden grid-cols-[2rem_7rem_minmax(0,1.6fr)_minmax(0,1fr)_5rem_8rem_8rem] gap-4 border-y border-rule py-2.5 text-[0.75rem] text-ink-3 lg:grid">
+          <div className="hidden grid-cols-[2rem_7rem_minmax(0,1.6fr)_minmax(0,1fr)_5rem_8rem_8rem] gap-4 border-y border-rule py-2.5 text-caption text-ink-3 lg:grid">
             <span>
               <span className="sr-only">Označi</span>
             </span>
@@ -124,10 +127,11 @@ async function Orders({ searchParams }: { searchParams: Promise<Search> }) {
                   <span className="num font-medium">{o.number}</span>
                   <span className="min-w-0 truncate text-ink-2 max-lg:col-start-1 max-lg:row-start-2">
                     {o.customerName}, {o.city}
+                    {tags.get(o.id) && <RiskBadge tag={tags.get(o.id)!} />}
                   </span>
-                  <span className="num text-[0.875rem] text-ink-3 max-lg:hidden">{formatOrderTime(o.createdAt, now)}</span>
-                  <span className="num text-right text-[0.9375rem] max-lg:hidden">{o.items}</span>
-                  <span className="num text-right text-[0.9375rem] max-lg:col-start-2 max-lg:row-start-1 max-lg:justify-self-end">{formatKM(o.total)}</span>
+                  <span className="num text-meta text-ink-3 max-lg:hidden">{formatOrderTime(o.createdAt, now)}</span>
+                  <span className="num text-right text-body-sm max-lg:hidden">{o.items}</span>
+                  <span className="num text-right text-body-sm max-lg:col-start-2 max-lg:row-start-1 max-lg:justify-self-end">{formatKM(o.total)}</span>
                   <span className="justify-self-end max-lg:col-start-2 max-lg:row-start-2">
                     <StatusBadge status={o.status} />
                   </span>
@@ -136,7 +140,7 @@ async function Orders({ searchParams }: { searchParams: Promise<Search> }) {
             ))}
           </ul>
           {pages > 1 && (
-            <nav aria-label="Stranice" className="flex items-center justify-between gap-4 py-5 text-[0.875rem]">
+            <nav aria-label="Stranice" className="flex items-center justify-between gap-4 py-5 text-meta">
               {page > 1 ? (
                 <Link href={href({ status, q, strana: String(page - 1) })} className="link">
                   Novije
@@ -159,5 +163,17 @@ async function Orders({ searchParams }: { searchParams: Promise<Search> }) {
         </BulkOrders>
       )}
     </div>
+  );
+}
+
+const RISK_TEXT: Record<RiskTag, string> = { prvi: "prvi put", rizik: "ranije vraćeno/otkazano", blokiran: "blokiran broj" };
+
+/** Next to the customer: first-time buyer, a number with trouble before, or a blocked number. */
+function RiskBadge({ tag }: { tag: RiskTag }) {
+  return (
+    <span className={`ml-2 inline-flex items-center gap-1.5 text-caption ${tag === "prvi" ? "text-ink-3" : "text-red"}`}>
+      <span aria-hidden="true" className={`block size-1.5 ${tag === "prvi" ? "bg-ghost" : "bg-red"}`} />
+      {RISK_TEXT[tag]}
+    </span>
   );
 }

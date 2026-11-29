@@ -29,9 +29,9 @@ export default async function DeliveryPage() {
           ["Plaćanje", "Pouzećem", "gotovinom kuriru"],
         ].map(([k, v, sub]) => (
           <div key={k} className="border-b border-rule py-5 sm:border-r sm:border-b-0 sm:px-5 sm:first:pl-0 sm:last:border-r-0">
-            <dt className="text-[0.8125rem] text-ink-3">{k}</dt>
+            <dt className="text-meta-sm text-ink-3">{k}</dt>
             <dd className="num mt-2 text-[1.5rem] leading-none font-light tracking-[-0.02em]">{v}</dd>
-            <dd className="mt-1.5 text-[0.8125rem] text-ink-3">{sub}</dd>
+            <dd className="mt-1.5 text-meta-sm text-ink-3">{sub}</dd>
           </div>
         ))}
       </dl>

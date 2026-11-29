@@ -13,12 +13,15 @@ export function testDb(): DB {
 }
 
 const TABLES = [
+  "admin_audit",
+  "blocked_phones",
   "app_errors",
   "stock_alerts",
   "login_attempts",
   "admin_sessions",
   "admin_users",
   "settings",
+  "fit_reports",
   "order_exchanges",
   "order_events",
   "order_lines",

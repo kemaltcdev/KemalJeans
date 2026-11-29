@@ -88,6 +88,7 @@ export async function notifyShipped(
       `Za plaćanje kuriru: ${formatKM(o.total)}`,
       ``,
       `Status narudžbe: ${statusUrl(o.publicToken)}`,
+      `Kad paket stigne, na istoj stranici nam možete javiti kako Vam stoji veličina. To pomaže drugim kupcima da odmah izaberu pravu.`,
       ``,
       `Pitanja: ${settings.shopInfo.phone} · ${settings.shopInfo.email}`,
       `KEMAL JEANS`,

@@ -78,4 +78,5 @@ test("when an order is marked Poslana the customer gets one short e-mail with th
   expect(sent[0].subject).toBe(`Narudžba ${order.number} je poslana`);
   expect(sent[0].text).toContain("Za plaćanje kuriru: 286,00 KM");
   expect(sent[0].text).toContain(`/narudzba/status/${order.token}`);
+  expect(sent[0].text).toContain("javiti kako Vam stoji veličina");
 });

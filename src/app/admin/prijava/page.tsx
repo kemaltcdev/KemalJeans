@@ -23,7 +23,7 @@ async function Gate() {
     <main id="sadrzaj" className="grid min-h-dvh place-items-center bg-stone px-4 py-16">
       <div className="w-full max-w-[400px] border border-rule bg-paper p-8 md:p-10">
         <p className="text-[1.25rem] font-medium tracking-[-0.02em]">Kemal Jeans</p>
-        <h1 className="mt-1 text-[0.9375rem] text-ink-3">Prijava za upravljanje shopom</h1>
+        <h1 className="mt-1 text-body-sm text-ink-3">Prijava za upravljanje shopom</h1>
         <div className="mt-8">
           <LoginForm />
         </div>

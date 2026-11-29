@@ -6,13 +6,17 @@ import { notifyShipped } from "@/server/orders/notify";
 import { sendMail } from "@/server/mail";
 import { readSettings } from "@/server/settings";
 import { z } from "zod";
-import { ORDER_STATUSES } from "@/lib/admin/order-status";
+import { ORDER_STATUSES, ORDER_STATUS_LABEL } from "@/lib/admin/order-status";
+import { audit } from "@/server/admin/log";
 import { db } from "@/server/db/client";
 import { requireAdmin } from "@/server/auth/current";
 import { notifyRestockedAfterResponse } from "@/server/restock";
 import { CATALOG_TAG } from "@/server/cache-tags";
 import { changeStatus, recordExchange, saveAdminNote } from "@/server/admin/orders";
 import { bulkChangeStatus } from "@/server/admin/order-tools";
+import { blockPhone, unblockPhone } from "@/server/orders/customer-risk";
+import { eq } from "drizzle-orm";
+import { orders } from "@/server/db/schema";
 
 export type FormState = { ok: boolean; error: string | null };
 
@@ -31,11 +35,12 @@ const StatusInput = z.object({
 });
 
 export async function changeStatusAction(_prev: FormState, form: FormData): Promise<FormState> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const input = StatusInput.safeParse({ orderId: form.get("orderId"), to: form.get("to"), restock: form.get("restock") === "on" });
   if (!input.success) return { ok: false, error: "Neispravan zahtjev. Osvježite stranicu i pokušajte ponovo." };
   const r = await changeStatus(db, input.data);
   if (!r.ok) return { ok: false, error: r.error };
+  await audit(admin, "status", await orderLabel(input.data.orderId), `→ ${ORDER_STATUS_LABEL[input.data.to]}${input.data.restock ? ", komadi vraćeni na zalihe" : ""}`);
   if (input.data.to === "poslana") shippedLater([input.data.orderId]);
   if (input.data.restock) {
     revalidateTag(CATALOG_TAG, "max");
@@ -46,10 +51,11 @@ export async function changeStatusAction(_prev: FormState, form: FormData): Prom
 }
 
 export async function saveNoteAction(_prev: FormState, form: FormData): Promise<FormState> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const orderId = z.uuid().safeParse(form.get("orderId"));
   if (!orderId.success) return { ok: false, error: "Neispravan zahtjev." };
   await saveAdminNote(db, { orderId: orderId.data, text: String(form.get("note") ?? "") });
+  await audit(admin, "napomena", await orderLabel(orderId.data));
   refresh();
   return { ok: true, error: null };
 }
@@ -63,7 +69,7 @@ const ExchangeInput = z.object({
 });
 
 export async function recordExchangeAction(_prev: FormState, form: FormData): Promise<FormState> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const input = ExchangeInput.safeParse({
     orderLineId: form.get("orderLineId"),
     target: form.get("target") ?? "",
@@ -82,6 +88,7 @@ export async function recordExchangeAction(_prev: FormState, form: FormData): Pr
     adjustStock: input.data.adjustStock,
   });
   if (!r.ok) return { ok: false, error: r.error };
+  await audit(admin, "zamjena", input.data.orderLineId, `nova veličina ${toSize}${toLength ? ` L${toLength}` : ""}, razlog: ${input.data.reason}`);
   revalidateTag(CATALOG_TAG, "max"); // fit feedback and possibly stock changed
   if (input.data.adjustStock) notifyRestockedAfterResponse();
   refresh();
@@ -93,15 +100,52 @@ export type BulkState = { ok: boolean; text: string } | null;
 
 /** Moves the ticked orders one step (Potvrđena / Poslana / Isporučena); cancelling stays per order. */
 export async function bulkStatusAction(_prev: BulkState, form: FormData): Promise<BulkState> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const to = z.enum(BULK_TARGETS).safeParse(form.get("to"));
   const ids = form.getAll("ids").map(String);
   if (!to.success) return { ok: false, text: "Izaberite novi status." };
   if (ids.length === 0) return { ok: false, text: "Označite bar jednu narudžbu." };
   const r = await bulkChangeStatus(db, ids, to.data);
+  if (r.changed > 0) await audit(admin, "status-skupno", `${r.changed} narudžbi`, `→ ${ORDER_STATUS_LABEL[to.data]}`);
   if (to.data === "poslana") shippedLater(r.changedIds); // only orders that just became Poslana
   refresh();
   const done = `Promijenjeno: ${r.changed}.`;
   if (r.skipped.length === 0) return { ok: true, text: done };
   return { ok: false, text: `${done} Preskočeno: ${r.skipped.map((s) => `${s.number} (${s.reason})`).join("; ")}` };
+}
+
+async function orderPhone(form: FormData) {
+  const orderId = z.uuid().safeParse(form.get("orderId"));
+  if (!orderId.success) return null;
+  const [o] = await db.select({ id: orders.id, phone: orders.phone }).from(orders).where(eq(orders.id, orderId.data)).limit(1);
+  return o ?? null;
+}
+
+/** Stops online orders from this order's phone number (fake order, parcel not collected). */
+export async function blockPhoneAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const o = await orderPhone(form);
+  if (!o) return { ok: false, error: "Neispravan zahtjev." };
+  const r = await blockPhone(db, { phone: o.phone, reason: String(form.get("reason") ?? ""), orderId: o.id });
+  if (!r.ok) return { ok: false, error: r.error };
+  // The order number, not the phone itself: the log stays free of customer data.
+  await audit(admin, "broj-blokiran", await orderLabel(o.id), String(form.get("reason") ?? ""));
+  refresh();
+  return { ok: true, error: null };
+}
+
+export async function unblockPhoneAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const o = await orderPhone(form);
+  if (!o) return { ok: false, error: "Neispravan zahtjev." };
+  await unblockPhone(db, o.phone);
+  await audit(admin, "broj-odblokiran", await orderLabel(o.id));
+  refresh();
+  return { ok: true, error: null };
+}
+
+/** "KJ-1004" for the activity log. */
+async function orderLabel(id: string) {
+  const [o] = await db.select({ number: orders.number }).from(orders).where(eq(orders.id, id)).limit(1);
+  return o ? `KJ-${o.number}` : id;
 }

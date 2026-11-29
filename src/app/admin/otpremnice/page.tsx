@@ -48,7 +48,7 @@ async function Slips({ searchParams }: { searchParams: Promise<{ ids?: string | 
       {[...list].reverse().map((o) => (
         <article key={o.id} className="break-after-page border border-rule p-8 not-last:mb-8 print:border-0 print:p-[12mm] print:not-last:mb-0">
           <header className="flex justify-between gap-6 border-b border-ink pb-4">
-            <div className="text-[0.8125rem] leading-relaxed">
+            <div className="text-meta-sm leading-relaxed">
               <p className="text-[1.125rem] font-semibold tracking-[0.04em]">KEMAL JEANS</p>
               <p>{shop.legalName}</p>
               <p>{shop.address}</p>
@@ -59,11 +59,11 @@ async function Slips({ searchParams }: { searchParams: Promise<{ ids?: string | 
             <div className="text-right">
               <p className="label text-ink-3">Otpremnica</p>
               <p className="num text-[1.5rem] font-medium">{o.number}</p>
-              <p className="num text-[0.8125rem] text-ink-2">{formatOrderTime(o.createdAt)}</p>
+              <p className="num text-meta-sm text-ink-2">{formatOrderTime(o.createdAt)}</p>
             </div>
           </header>
 
-          <section className="mt-5 grid grid-cols-2 gap-6 text-[0.875rem]">
+          <section className="mt-5 grid grid-cols-2 gap-6 text-meta">
             <div>
               <p className="label text-ink-3">Kupac</p>
               <p className="mt-1 font-medium">{o.customerName}</p>
@@ -81,9 +81,9 @@ async function Slips({ searchParams }: { searchParams: Promise<{ ids?: string | 
             )}
           </section>
 
-          <table className="num mt-6 w-full border-collapse text-[0.875rem]">
+          <table className="num mt-6 w-full border-collapse text-meta">
             <thead>
-              <tr className="border-b border-ink text-left text-[0.75rem] text-ink-3">
+              <tr className="border-b border-ink text-left text-caption text-ink-3">
                 <th className="py-2 font-normal">Artikal</th>
                 <th className="py-2 font-normal">Veličina</th>
                 <th className="py-2 font-normal">Boja</th>
@@ -107,7 +107,7 @@ async function Slips({ searchParams }: { searchParams: Promise<{ ids?: string | 
               ))}
             </tbody>
           </table>
-          <dl className="num mt-4 ml-auto grid w-64 gap-1 text-[0.875rem]">
+          <dl className="num mt-4 ml-auto grid w-64 gap-1 text-meta">
             <div className="flex justify-between">
               <dt>Artikli</dt>
               <dd>{formatKM(o.subtotal)}</dd>
@@ -122,7 +122,7 @@ async function Slips({ searchParams }: { searchParams: Promise<{ ids?: string | 
             </div>
           </dl>
           {settings.exchange && (
-            <p className="mt-6 text-[0.8125rem] text-ink-2">
+            <p className="mt-6 text-meta-sm text-ink-2">
               {settings.exchange.short}. {settings.exchange.condition} Pitanja: {shop.phone}.
             </p>
           )}
@@ -142,8 +142,8 @@ async function Slips({ searchParams }: { searchParams: Promise<{ ids?: string | 
               <div className="text-right">
                 <p className="label text-ink-3">Otkupnina</p>
                 <p className="num text-[1.375rem] font-semibold">{formatKM(o.total)}</p>
-                <p className="num mt-3 text-[0.875rem]">{o.number}</p>
-                <p className="mt-3 text-[0.75rem] text-ink-3">Pošiljalac: KEMAL JEANS, {shop.phone}</p>
+                <p className="num mt-3 text-meta">{o.number}</p>
+                <p className="mt-3 text-caption text-ink-3">Pošiljalac: KEMAL JEANS, {shop.phone}</p>
               </div>
             </div>
           </section>

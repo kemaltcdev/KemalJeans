@@ -28,10 +28,10 @@ const FAMILY: Record<ProductInput["colors"][number]["family"], string> = {
 };
 const MEASURES: [keyof SizeMeasurements, string][] = [
   ["waist", "Struk"],
-  ["hip", "Sjedalo"],
+  ["hip", "Bokovi"],
   ["thigh", "Bedro"],
   ["knee", "Koljeno"],
-  ["legOpening", "Nogavica"],
+  ["legOpening", "Širina nogavice"],
   ["frontRise", "Visina sprijeda"],
   ["backRise", "Visina straga"],
 ];
@@ -45,9 +45,9 @@ function Field({ label, error, hint, children, id }: { label: string; error?: st
         {label}
       </label>
       {children}
-      {hint && !error && <p className="text-[0.75rem] text-ink-3">{hint}</p>}
+      {hint && !error && <p className="text-caption text-ink-3">{hint}</p>}
       {error && (
-        <p role="alert" className="text-[0.8125rem] text-red">
+        <p role="alert" className="text-meta-sm text-red">
           {error}
         </p>
       )}
@@ -55,7 +55,7 @@ function Field({ label, error, hint, children, id }: { label: string; error?: st
   );
 }
 
-const inputCls = "min-h-11 w-full border border-line bg-paper px-3 text-[0.9375rem] outline-none focus:border-ink aria-[invalid=true]:border-red";
+const inputCls = "min-h-11 w-full border border-line bg-paper px-3 text-body-sm outline-none focus:border-ink aria-[invalid=true]:border-red";
 
 function Section({ title, children, aside }: { title: string; children: React.ReactNode; aside?: React.ReactNode }) {
   return (
@@ -240,7 +240,7 @@ export function ProductForm({ initial, brands, isNew }: { initial: ProductInput;
               <option value="archived">Arhiviran (skriven)</option>
             </select>
           </Field>
-          <label className="flex items-center gap-3 self-end pb-3 text-[0.9375rem]">
+          <label className="flex items-center gap-3 self-end pb-3 text-body-sm">
             <input type="checkbox" checked={p.isNew} onChange={(e) => set("isNew", e.target.checked)} className="size-4 accent-ink" />
             Oznaka „Novo“
           </label>
@@ -264,7 +264,7 @@ export function ProductForm({ initial, brands, isNew }: { initial: ProductInput;
             <button type="button" className="label link justify-self-start" onClick={() => setFabric("composition", [...p.fabric.composition, { fiber: "", pct: 0 }])}>
               Dodaj vlakno
             </button>
-            {err("fabric.composition") && <p className="text-[0.8125rem] text-red">{err("fabric.composition")}</p>}
+            {err("fabric.composition") && <p className="text-meta-sm text-red">{err("fabric.composition")}</p>}
           </div>
           <Field id="stretch" label="Rastezljivost">
             <select id="stretch" className={inputCls} value={p.fabric.stretch} onChange={(e) => setFabric("stretch", e.target.value as Fabric["stretch"])}>
@@ -282,11 +282,11 @@ export function ProductForm({ initial, brands, isNew }: { initial: ProductInput;
             <input id="relax" inputMode="decimal" className={`${inputCls} num`} value={p.fabric.relaxCm} onChange={(e) => setFabric("relaxCm", num(e.target.value) ?? 0)} />
           </Field>
           <div className="flex flex-wrap items-end gap-5 pb-3 md:col-span-3">
-            <label className="flex items-center gap-3 text-[0.9375rem]">
+            <label className="flex items-center gap-3 text-body-sm">
               <input type="checkbox" checked={p.fabric.sanforized} onChange={(e) => setFabric("sanforized", e.target.checked)} className="size-4 accent-ink" />
               Sanforizirano
             </label>
-            <label className="flex items-center gap-3 text-[0.9375rem]">
+            <label className="flex items-center gap-3 text-body-sm">
               <input type="checkbox" checked={!!p.fabric.selvedge} onChange={(e) => setFabric("selvedge", e.target.checked)} className="size-4 accent-ink" />
               Selvedge
             </label>
@@ -305,7 +305,7 @@ export function ProductForm({ initial, brands, isNew }: { initial: ProductInput;
       </Section>
 
       {/* ---------- colours ---------- */}
-      <Section title="Boje" aside={err("colors") && <p className="text-[0.8125rem] text-red">{err("colors")}</p>}>
+      <Section title="Boje" aside={err("colors") && <p className="text-meta-sm text-red">{err("colors")}</p>}>
         <div className="grid gap-2">
           {p.colors.map((c, i) => (
             <div key={i} className="grid grid-cols-[3rem_minmax(0,1fr)_auto] gap-2 sm:grid-cols-[3rem_minmax(0,1fr)_12rem_auto]">
@@ -351,14 +351,14 @@ export function ProductForm({ initial, brands, isNew }: { initial: ProductInput;
       </Section>
 
       {/* ---------- sizes & measurements ---------- */}
-      <Section title={isWL ? "Veličine (W) i mjere u cm" : "Dužine kaiša (cm)"} aside={(err("sizes") || err("measurements")) && <p className="text-[0.8125rem] text-red">{err("sizes") ?? err("measurements")}</p>}>
-        <p className="-mt-2 max-w-[70ch] text-[0.8125rem] text-ink-3">
+      <Section title={isWL ? "Veličine (W) i mjere u cm" : "Dužine kaiša (cm)"} aside={(err("sizes") || err("measurements")) && <p className="text-meta-sm text-red">{err("sizes") ?? err("measurements")}</p>}>
+        <p className="-mt-2 max-w-[70ch] text-meta-sm text-ink-3">
           {isWL ? "Puni obim, izmjeren na položenom komadu. Ostavite mjere prazne ako model još nije izmjeren: shop tada ne daje preporuku." : "Veličina je dužina do srednje rupe; struk je ista vrijednost u cm."}
         </p>
         <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-          <table className="w-full min-w-[640px] border-collapse text-[0.875rem]">
+          <table className="w-full min-w-[640px] border-collapse text-meta">
             <thead>
-              <tr className="border-b border-rule text-left text-[0.75rem] text-ink-3">
+              <tr className="border-b border-rule text-left text-caption text-ink-3">
                 <th className="py-2 pr-2 font-normal">{isWL ? "W" : "cm"}</th>
                 {(isWL ? MEASURES : MEASURES.slice(0, 1)).map(([, l]) => (
                   <th key={l} className="px-1 py-2 font-normal">
@@ -436,18 +436,18 @@ export function ProductForm({ initial, brands, isNew }: { initial: ProductInput;
       </Section>
 
       {isWL && (
-        <Section title="Dužine (L)" aside={err("lengths") && <p className="text-[0.8125rem] text-red">{err("lengths")}</p>}>
+        <Section title="Dužine (L)" aside={err("lengths") && <p className="text-meta-sm text-red">{err("lengths")}</p>}>
           <div className="grid max-w-md gap-2">
             {p.lengths.map((l, i) => (
               <div key={i} className="grid grid-cols-[5rem_minmax(0,1fr)_auto] items-center gap-2">
                 <input aria-label={`L oznaka ${i + 1}`} inputMode="numeric" className={`${inputCls} num`} value={l.length} onChange={(e) => set("lengths", p.lengths.map((x, j) => (j === i ? { ...x, length: e.target.value.replace(/\D/g, "").slice(0, 2) } : x)))} />
-                <input aria-label={`Unutrašnja dužina za L${l.length} u cm`} inputMode="decimal" className={`${inputCls} num`} value={Number.isNaN(l.inseam) ? "" : l.inseam} onChange={(e) => set("lengths", p.lengths.map((x, j) => (j === i ? { ...x, inseam: num(e.target.value) ?? NaN } : x)))} />
+                <input aria-label={`Dužina nogavice za L${l.length} u cm`} inputMode="decimal" className={`${inputCls} num`} value={Number.isNaN(l.inseam) ? "" : l.inseam} onChange={(e) => set("lengths", p.lengths.map((x, j) => (j === i ? { ...x, inseam: num(e.target.value) ?? NaN } : x)))} />
                 <button type="button" aria-label={`Ukloni L${l.length}`} className="inline-grid size-11 place-items-center border border-line hover:border-ink" onClick={() => set("lengths", p.lengths.filter((_, j) => j !== i))}>
                   <IconMinus size={16} />
                 </button>
               </div>
             ))}
-            <p className="text-[0.75rem] text-ink-3">L oznaka · unutrašnja dužina u cm</p>
+            <p className="text-caption text-ink-3">L oznaka · dužina nogavice u cm (od šava u međunožju do dna)</p>
             <button
               type="button"
               className="label link justify-self-start"
@@ -463,20 +463,20 @@ export function ProductForm({ initial, brands, isNew }: { initial: ProductInput;
       )}
 
       {/* ---------- stock ---------- */}
-      <Section title="Zalihe po varijanti" aside={err("stock") && <p role="alert" className="max-w-[60ch] text-[0.8125rem] text-red">{err("stock")}</p>}>
+      <Section title="Zalihe po varijanti" aside={err("stock") && <p role="alert" className="max-w-[60ch] text-meta-sm text-red">{err("stock")}</p>}>
         {p.colors.length === 0 || p.sizes.length === 0 ? (
-          <p className="text-[0.875rem] text-ink-3">Dodajte boju i veličinu da biste unijeli zalihe.</p>
+          <p className="text-meta text-ink-3">Dodajte boju i veličinu da biste unijeli zalihe.</p>
         ) : (
           p.colors.map((c) => (
             <div key={c.id} className="grid gap-2">
-              <p className="flex items-center gap-2 text-[0.9375rem]">
+              <p className="flex items-center gap-2 text-body-sm">
                 <span aria-hidden="true" className="block size-3 border border-ink/20" style={{ background: c.swatch }} />
                 {c.name || "Nova boja"}
               </p>
               <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-                <table className="border-collapse text-[0.875rem]">
+                <table className="border-collapse text-meta">
                   <thead>
-                    <tr className="text-[0.75rem] text-ink-3">
+                    <tr className="text-caption text-ink-3">
                       <th className="py-1 pr-3 text-left font-normal">{isWL ? "W \\ L" : "cm"}</th>
                       {(isWL ? p.lengths.map((l) => l.length) : [""]).map((l) => (
                         <th key={l} className="px-1 py-1 font-normal">
@@ -524,7 +524,7 @@ export function ProductForm({ initial, brands, isNew }: { initial: ProductInput;
           p.id ? (
             <UploadButton productId={p.id} onUploaded={(image) => setP((s) => ({ ...s, images: [...s.images, image] }))} />
           ) : (
-            <p className="text-[0.875rem] text-ink-3">Fotografije dodajete nakon što prvi put sačuvate proizvod.</p>
+            <p className="text-meta text-ink-3">Fotografije dodajete nakon što prvi put sačuvate proizvod.</p>
           )
         }
       />
@@ -538,7 +538,7 @@ export function ProductForm({ initial, brands, isNew }: { initial: ProductInput;
             </button>
           ) : (
             <div className="grid gap-3 border border-red/40 bg-stone p-4">
-              <p className="text-[0.9375rem]">Proizvod koji ima narudžbe se arhivira (nestaje iz shopa, ostaje u istoriji). Proizvod bez narudžbi se briše zauvijek.</p>
+              <p className="text-body-sm">Proizvod koji ima narudžbe se arhivira (nestaje iz shopa, ostaje u istoriji). Proizvod bez narudžbi se briše zauvijek.</p>
               <div className="flex flex-wrap gap-3">
                 <button type="button" disabled={pending} className="btn btn-ink" onClick={() => start(() => removeProductAction(p.id!))}>
                   Da, ukloni
@@ -563,7 +563,7 @@ export function ProductForm({ initial, brands, isNew }: { initial: ProductInput;
               <IconClose size={18} />
             </button>
           </div>
-          <ul className="num mt-3 max-h-48 overflow-y-auto text-[0.875rem] text-ink-2">
+          <ul className="num mt-3 max-h-48 overflow-y-auto text-meta text-ink-2">
             {removals.map((r) => (
               <li key={r.sku} className="flex justify-between gap-4 border-b border-ink/10 py-1.5">
                 <span>{r.label}</span>
@@ -573,7 +573,7 @@ export function ProductForm({ initial, brands, isNew }: { initial: ProductInput;
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-[0.8125rem] text-ink-3">Varijante bez narudžbi se brišu; one s narudžbama se isključuju i ostaju u istoriji.</p>
+          <p className="mt-3 text-meta-sm text-ink-3">Varijante bez narudžbi se brišu; one s narudžbama se isključuju i ostaju u istoriji.</p>
           <div className="mt-4 flex flex-wrap gap-3">
             <button type="button" disabled={pending} className="btn btn-ink" onClick={() => submit(true)}>
               Ukloni i sačuvaj
@@ -588,7 +588,7 @@ export function ProductForm({ initial, brands, isNew }: { initial: ProductInput;
       {/* ---------- sticky save bar ---------- */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/10 bg-paper/85 px-4 py-3 backdrop-blur-[18px] lg:left-60 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[0.875rem]" aria-live="polite">
+          <p className="text-meta" aria-live="polite">
             {pending ? (
               "Čuvanje…"
             ) : errorCount ? (

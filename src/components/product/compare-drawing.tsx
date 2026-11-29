@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { Brand, Product } from "@/lib/catalog/schema";
 import { CUT_LABEL, dec } from "@/lib/format";
+import { MEASURE_LABEL } from "@/lib/fit/words";
 import { GarmentDrawing } from "./garment-drawing";
 
 const fmt = (n: number) => dec(n);
@@ -38,12 +39,12 @@ export function CompareDrawing({
   const rows = useMemo(() => {
     if (!there) return [];
     const keys: [string, keyof typeof here][] = [
-      ["Struk", "waist"],
-      ["Sjedalo", "hip"],
-      ["Bedro", "thigh"],
-      ["Koljeno", "knee"],
-      ["Nogavica", "legOpening"],
-      ["Visina sprijeda", "frontRise"],
+      [MEASURE_LABEL.waist, "waist"],
+      [MEASURE_LABEL.hip, "hip"],
+      [MEASURE_LABEL.thigh, "thigh"],
+      [MEASURE_LABEL.knee, "knee"],
+      [MEASURE_LABEL.legOpening, "legOpening"],
+      [MEASURE_LABEL.frontRise, "frontRise"],
     ];
     return keys
       .map(([label, k]) => {
@@ -58,7 +59,7 @@ export function CompareDrawing({
     <div className="mt-6 grid gap-8 md:grid-cols-12">
       <div className="md:col-span-5">
         <label className="field">
-          <span className="text-[0.8125rem] text-ink-3">Uporedite sa modelom</span>
+          <span className="text-meta-sm text-ink-3">Uporedite sa modelom</span>
           <select className="field-input" value={otherId} onChange={(e) => setOtherId(e.target.value)}>
             {others.map((o) => (
               <option key={o.id} value={o.id}>
@@ -68,11 +69,11 @@ export function CompareDrawing({
             ))}
           </select>
         </label>
-        <p className="num mt-4 text-[0.8125rem] text-ink-2">
+        <p className="num mt-4 text-meta-sm text-ink-2">
           Oba modela u veličini W{size}. Ispunjeno: {product.name}. Isprekidana linija: {other.name}.
         </p>
         {there ? (
-          <table className="num mt-8 w-full border-collapse text-[0.875rem]">
+          <table className="num mt-8 w-full border-collapse text-meta">
             <caption className="sr-only">Razlika u centimetrima, W{size}</caption>
             <thead>
               <tr className="border-b border-ink text-left">

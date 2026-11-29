@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { Catalog } from "@/lib/catalog/schema";
 import type { DbOrTx } from "../db/client";
-import { brands, orderExchanges, orderLines, orders, productColors, productImages, productLengths, productMeasurements, products, variants } from "../db/schema";
+import { brands, fitReports, orderExchanges, orderLines, orders, productColors, productImages, productLengths, productMeasurements, products, variants } from "../db/schema";
 
 /** Drops nulls so optional fields come out as "absent", the way the Catalog contract has them. */
 function compact<T extends Record<string, unknown>>(o: T) {
@@ -25,6 +25,13 @@ function groupBy<T, K>(rows: T[], key: (r: T) => K): Map<K, T[]> {
  * it in the storefront's Catalog shape (validated). By default only published
  * products and active variants are included.
  */
+/**
+ * The shop (and so every visitor's browser) sees at most this many pieces per size. Enough for
+ * the cart limit (5) and "još 2 kom." hints; the real count stays in the database, so a
+ * competitor cannot track inventory. Orders always check the real stock.
+ */
+export const VISIBLE_STOCK = 10;
+
 export async function loadCatalog(db: DbOrTx, opts: { includeUnpublished?: boolean } = {}): Promise<Catalog> {
   const brandRows = await db.select().from(brands).orderBy(asc(brands.sort), asc(brands.name));
   const productRows = await db
@@ -42,21 +49,23 @@ export async function loadCatalog(db: DbOrTx, opts: { includeUnpublished?: boole
     db.select().from(productMeasurements).where(inArray(productMeasurements.productId, ids)).orderBy(asc(productMeasurements.sort)),
     db.select().from(productLengths).where(inArray(productLengths.productId, ids)).orderBy(asc(productLengths.sort)),
     db.select().from(variants).where(inArray(variants.productId, ids)).orderBy(asc(variants.sort)),
-    // Real fit feedback: sold lines (not cancelled) and their size exchanges, per product.
+    // Real fit feedback, one row per sold line (not cancelled): its size exchanges and the
+    // customer's "Kako Vam stoji?" answer.
     db
       .select({
         productId: orderLines.productId,
-        orders: sql<number>`count(distinct ${orderLines.id})`.mapWith(Number),
-        tooSmall: sql<number>`count(${orderExchanges.id}) filter (where ${orderExchanges.reason} = 'premalo')`.mapWith(Number),
-        tooLarge: sql<number>`count(${orderExchanges.id}) filter (where ${orderExchanges.reason} = 'preveliko')`.mapWith(Number),
+        small: sql<boolean | null>`bool_or(${orderExchanges.reason} = 'premalo')`,
+        large: sql<boolean | null>`bool_or(${orderExchanges.reason} = 'preveliko')`,
+        feel: fitReports.feel,
       })
       .from(orderLines)
       .innerJoin(orders, eq(orders.id, orderLines.orderId))
       .leftJoin(orderExchanges, eq(orderExchanges.orderLineId, orderLines.id))
+      .leftJoin(fitReports, eq(fitReports.orderLineId, orderLines.id))
       .where(and(inArray(orderLines.productId, ids), ne(orders.status, "otkazana")))
-      .groupBy(orderLines.productId),
+      .groupBy(orderLines.productId, orderLines.id, fitReports.feel),
   ]);
-  const fit = new Map(feedback.map((f) => [f.productId, { orders: f.orders, tooSmall: f.tooSmall, tooLarge: f.tooLarge }]));
+  const fit = fitFeedback(feedback);
   const by = {
     colors: groupBy(colors, (r) => r.productId),
     images: groupBy(images, (r) => r.productId),
@@ -97,10 +106,29 @@ export async function loadCatalog(db: DbOrTx, opts: { includeUnpublished?: boole
           compact({ size: m.size, waist: m.waist, hip: m.hip, thigh: m.thigh, knee: m.knee, legOpening: m.legOpening, frontRise: m.frontRise, backRise: m.backRise }),
         ),
         lengths: (by.lengths.get(p.id) ?? []).map((l) => ({ length: l.length, inseam: l.inseam })),
-        variants: (by.variants.get(p.id) ?? []).map((v) => compact({ sku: v.sku, colorId: v.colorId, size: v.size, length: v.length, stock: v.stock })),
+        variants: (by.variants.get(p.id) ?? []).map((v) => compact({ sku: v.sku, colorId: v.colorId, size: v.size, length: v.length, stock: Math.min(v.stock, VISIBLE_STOCK) })),
       }),
     ),
   });
+}
+
+type FeedbackRow = { productId: string | null; small: boolean | null; large: boolean | null; feel: "usko" | "taman" | "siroko" | null };
+
+/** Per model: sold lines, lines whose fit is known, too small, too large. An exchange outranks the answer. */
+function fitFeedback(rows: FeedbackRow[]) {
+  const out = new Map<string, { orders: number; answers: number; tooSmall: number; tooLarge: number }>();
+  for (const r of rows) {
+    if (!r.productId) continue;
+    const f = out.get(r.productId) ?? { orders: 0, answers: 0, tooSmall: 0, tooLarge: 0 };
+    f.orders++;
+    const small = r.small ? true : r.large ? false : r.feel === "usko";
+    const large = r.small ? false : r.large ? true : r.feel === "siroko";
+    if (r.small || r.large || r.feel) f.answers++;
+    if (small) f.tooSmall++;
+    if (large) f.tooLarge++;
+    out.set(r.productId, f);
+  }
+  return out;
 }
 
 function toBrand(b: typeof brands.$inferSelect) {

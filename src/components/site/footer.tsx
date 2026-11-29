@@ -38,14 +38,14 @@ export async function Footer() {
       <div className="mx-auto grid max-w-[1600px] gap-12 px-4 pt-16 pb-12 md:grid-cols-12 md:px-8">
         <div className="md:col-span-12 lg:col-span-5">
           <Wordmark tone="dark" className="h-14 lg:h-20" />
-          <p className="mt-6 max-w-[40ch] text-[0.875rem] leading-relaxed text-paper/70">
+          <p className="mt-6 max-w-[40ch] text-meta leading-relaxed text-paper/70">
             Brendovi u ponudi: Halden, Moro Denim, Ostra 1971, Lenz, Kestrel, Vardo i Remenar.
           </p>
         </div>
         {COLS.map((c) => (
           <nav key={c.title} aria-label={c.title} className="md:col-span-4 lg:col-span-2">
             <p className="label text-paper/55">{c.title}</p>
-            <ul className="mt-4 grid gap-0.5 text-[0.875rem]">
+            <ul className="mt-4 grid gap-0.5 text-meta">
               {c.links.map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} className="inline-block py-1.5 transition-opacity hover:opacity-60">
@@ -58,7 +58,7 @@ export async function Footer() {
         ))}
         <div className="md:col-span-4 lg:col-span-3">
           <p className="label text-paper/55">Dostava i plaćanje</p>
-          <ul className="mt-5 grid gap-3 text-[0.875rem] text-paper/80">
+          <ul className="mt-5 grid gap-3 text-meta text-paper/80">
             <li>Plaćanje pouzećem, gotovinom kuriru</li>
             <li>Dostava kurirskom službom širom Bosne i Hercegovine</li>
             {settings.exchange && (
@@ -70,7 +70,7 @@ export async function Footer() {
         </div>
       </div>
       <div className="border-t border-paper/15">
-        <div className="mx-auto flex max-w-[1600px] flex-col gap-3 px-4 py-6 text-[0.75rem] text-paper/55 md:flex-row md:items-center md:justify-between md:px-8">
+        <div className="mx-auto flex max-w-[1600px] flex-col gap-3 px-4 py-6 text-caption text-paper/55 md:flex-row md:items-center md:justify-between md:px-8">
           <p>
             {demo
               ? "Demo katalog: brendovi i proizvodi su izmišljeni, fotografije su sa Unsplasha."

@@ -8,9 +8,9 @@ import type { Brand, CategoryId, Color, Cut, Product, StretchClass } from "@/lib
 import { cutIds } from "@/lib/catalog/schema";
 import { CUT_LABEL, items } from "@/lib/format";
 import { adviseSize, hasAnyInput, STRETCH_LABEL } from "@/lib/fit/engine";
-import { activeProfile, useFit } from "@/lib/store/fit-profile";
+import { useFit } from "@/lib/store/fit-profile";
 import { useHydrated } from "@/components/site/hydrate";
-import { IconClose, IconFilter, IconSearch, IconTape } from "@/components/icons";
+import { IconChevron, IconClose, IconFilter, IconSearch, IconTape } from "@/components/icons";
 import { ProductCard, type CardStatus } from "./product-card";
 
 const CATS: { id: CategoryId | "sve"; label: string }[] = [
@@ -69,6 +69,8 @@ function LookTile({ product, brand }: { product: Product; brand?: Brand }) {
 }
 
 const list = (v: string | null) => (v ? v.split(",").filter(Boolean) : []);
+/** Stretch labels are written to sit mid-sentence; as filter options they start with a capital like the rest. */
+const stretchName = (s: StretchClass) => STRETCH_LABEL[s].charAt(0).toUpperCase() + STRETCH_LABEL[s].slice(1);
 
 /** Category landing paths: /farmerke, /pantalone, /kaisevi; everything else is /katalog. */
 export const categoryPath = (id: CategoryId | "sve") => (id === "sve" ? "/katalog" : `/${id}`);
@@ -97,6 +99,20 @@ export function CatalogView({
   const hydrated = useHydrated();
   const fit = useFit();
   const filtersRef = useRef<HTMLDialogElement>(null);
+  const sizeRef = useRef<HTMLDialogElement>(null);
+  // Phones: the size bar slides away while scrolling down and returns on the first scroll up.
+  const [barHidden, setBarHidden] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const on = () => {
+      const y = window.scrollY;
+      if (y < 160 || y < last - 6) setBarHidden(false);
+      else if (y > last + 6) setBarHidden(true);
+      last = y;
+    };
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const cat = category ?? (sp.get("kategorija") as CategoryId | null) ?? "sve";
@@ -137,11 +153,12 @@ export function CatalogView({
     } catch {}
   }, [pathname, query]);
 
-  const profile = hydrated ? activeProfile(fit.profile, fit.method) : null;
+  const profile = hydrated ? fit.profile : null;
   const profileOn = Boolean(profile && hasAnyInput(profile));
 
   const inCat = useMemo(() => products.filter((p) => cat === "sve" || p.category === cat), [products, cat]);
   const isBelt = cat === "kaisevi";
+  const sizeSummary = [w && (isBelt ? `${w} cm` : `W${w}`), l && `L${l}`].filter(Boolean).join(" · ");
 
   const sizeSlots = useMemo(() => {
     const s = new Set<string>();
@@ -246,7 +263,7 @@ export function CatalogView({
       label: brands.find((x) => x.id === b)?.name ?? b,
       clear: () => toggleIn("brend", brandSel, b),
     })),
-    ...stretchSel.map((s) => ({ key: `s-${s}`, label: STRETCH_LABEL[s], clear: () => toggleIn("stretch", stretchSel, s) })),
+    ...stretchSel.map((s) => ({ key: `s-${s}`, label: stretchName(s), clear: () => toggleIn("stretch", stretchSel, s) })),
     ...famSel.map((f) => ({
       key: `f-${f}`,
       label: FAMILIES.find((x) => x.id === f)?.label ?? f,
@@ -285,7 +302,7 @@ export function CatalogView({
       {!isBelt && (
         <FilterGroup title="Rastezljivost">
           {(["rigid", "comfort", "stretch", "super"] as StretchClass[]).map((s) => (
-            <Check key={s} on={stretchSel.includes(s)} onChange={() => toggleIn("stretch", stretchSel, s)} label={STRETCH_LABEL[s]} />
+            <Check key={s} on={stretchSel.includes(s)} onChange={() => toggleIn("stretch", stretchSel, s)} label={stretchName(s)} />
           ))}
         </FilterGroup>
       )}
@@ -299,27 +316,30 @@ export function CatalogView({
   );
 
   return (
-    <div className="mx-auto max-w-[1600px] px-4 pt-10 md:px-8 md:pt-14">
+    <div className="mx-auto max-w-[1600px] px-4 pt-8 md:px-8 md:pt-10">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <h1 className="display t-page">{title}</h1>
-        <div className="flex items-center gap-6 pb-1">
-          <p className="num text-[0.8125rem] text-ink-3" aria-live="polite">
+        <div className="flex items-center gap-8 pb-1">
+          <p className="num text-meta-sm text-ink-3" aria-live="polite">
             {items(rows.length)}
             {pending ? " …" : ""}
           </p>
           <label className="hidden items-center gap-3 lg:flex">
             <span className="label text-ink-3">Sortiranje</span>
-            <select
-              value={sort}
-              onChange={(e) => setParams({ sort: e.target.value === "preporuka" ? null : e.target.value })}
-              className="min-h-10 border-b border-ink bg-transparent pr-2 text-[0.875rem]"
-            >
-              {SORTS.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
+            <span className="relative">
+              <select
+                value={sort}
+                onChange={(e) => setParams({ sort: e.target.value === "preporuka" ? null : e.target.value })}
+                className="min-h-10 cursor-pointer appearance-none border-b border-ink bg-transparent pr-7 text-meta transition-colors hover:border-ink-3"
+              >
+                {SORTS.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+              <IconChevron size={16} className="pointer-events-none absolute top-1/2 right-0 -translate-y-1/2" />
+            </span>
           </label>
         </div>
       </div>
@@ -342,9 +362,42 @@ export function CatalogView({
         ))}
       </nav>
 
-      {/* quick size bar, frosted: the decided buyer's two taps */}
-      <div className="sticky top-16 z-30 -mx-4 border-b border-ink/15 bg-paper/80 px-4 py-3 backdrop-blur-[22px] backdrop-saturate-[1.6] md:top-[4.5rem] md:mx-0 md:px-0">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 md:gap-x-6 md:gap-y-3">
+      {/* quick size bar, frosted. Phones: one slim row (size opens a sheet) that hides while scrolling down. */}
+      <div
+        className={`sticky top-16 z-30 -mx-4 border-b border-ink/15 bg-paper/80 px-4 py-2 backdrop-blur-[22px] backdrop-saturate-[1.6] transition-transform duration-300 ease-[var(--ease-soft)] md:top-[4.5rem] md:mx-0 md:px-0 md:py-3 ${
+          barHidden ? "max-md:pointer-events-none max-md:-translate-y-full" : ""
+        }`}
+      >
+        <div className="flex items-center gap-2 md:hidden">
+          <button
+            type="button"
+            onClick={() => sizeRef.current?.showModal()}
+            className={`label inline-flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 border px-3 ${w || l ? "border-ink bg-ink text-paper" : "border-line hover:border-ink"}`}
+          >
+            <span className="truncate">{sizeSummary || (isBelt ? "Dužina kaiša" : "Veličina")}</span>
+            <IconChevron size={16} className="shrink-0" />
+          </button>
+          {profileOn && (
+            <button
+              type="button"
+              aria-pressed={mine}
+              aria-label="Moja veličina"
+              onClick={() => setParams({ moja: mine ? null : "1" })}
+              className={`inline-grid size-11 shrink-0 place-items-center border ${mine ? "border-ink bg-ink text-paper" : "border-line hover:border-ink"}`}
+            >
+              <IconTape size={18} />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => filtersRef.current?.showModal()}
+            className="label inline-flex min-h-11 shrink-0 items-center gap-2 border border-line px-3 hover:border-ink"
+          >
+            <IconFilter size={16} /> Filteri
+            {active.length > 0 && <span className="num">({active.length})</span>}
+          </button>
+        </div>
+        <div className="hidden flex-wrap items-center gap-x-6 gap-y-3 md:flex">
           <SlotRow label={isBelt ? "Dužina kaiša" : "Struk W"} slots={sizeSlots} value={w} onPick={(v) => setParams({ w: v === w ? null : v })} />
           {!isBelt && lengthSlots.length > 0 && (
             <SlotRow label="Dužina L" slots={lengthSlots} value={l} onPick={(v) => setParams({ l: v === l ? null : v })} />
@@ -372,7 +425,7 @@ export function CatalogView({
         </div>
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[220px_1fr] lg:gap-14">
+      <div className="mt-6 grid gap-8 md:mt-8 lg:grid-cols-[220px_1fr] lg:gap-14">
         <aside className="hidden lg:block" aria-label="Filteri">
           <label className="relative block">
             <span className="sr-only">Pretraga</span>
@@ -385,7 +438,7 @@ export function CatalogView({
               onChange={(e) => setQDraft(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && setParams({ q: qDraft })}
               onBlur={() => qDraft !== q && setParams({ q: qDraft })}
-              className="field-input pl-6 text-[0.875rem]"
+              className="field-input pl-6 text-meta"
             />
           </label>
           <div className="mt-10">{filterPanel}</div>
@@ -402,7 +455,7 @@ export function CatalogView({
               onChange={(e) => setQDraft(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && setParams({ q: qDraft })}
               onBlur={() => qDraft !== q && setParams({ q: qDraft })}
-              className="field-input pl-6 text-[0.875rem]"
+              className="field-input pl-6 text-meta"
               autoFocus={sp.get("trazi") === "1"}
             />
           </label>
@@ -414,13 +467,13 @@ export function CatalogView({
                   key={a.key}
                   type="button"
                   onClick={a.clear}
-                  className="inline-flex min-h-9 items-center gap-2 border border-line px-3 text-[0.8125rem] hover:border-ink"
+                  className="inline-flex min-h-9 items-center gap-2 border border-line px-3 text-meta-sm hover:border-ink"
                   aria-label={`Ukloni filter ${a.label}`}
                 >
                   {a.label} <IconClose size={12} />
                 </button>
               ))}
-              <button type="button" onClick={clearAll} className="link ml-2 text-[0.8125rem] text-ink-3">
+              <button type="button" onClick={clearAll} className="link ml-2 text-meta-sm text-ink-3">
                 Poništi sve
               </button>
             </div>
@@ -429,13 +482,14 @@ export function CatalogView({
           {!profileOn && hydrated && cat !== "kaisevi" && (
             <Link
               href="/mjera"
-              className="mb-10 flex items-center justify-between gap-4 border-y border-rule py-4 text-[0.875rem] transition-colors hover:bg-stone"
+              className="mb-10 flex flex-col items-start gap-3 border-y border-rule py-4 text-meta transition-colors hover:bg-stone sm:flex-row sm:items-center sm:justify-between sm:gap-4"
             >
-              <span className="flex items-center gap-3">
-                <IconTape size={18} className="shrink-0" />
+              <span className="flex items-start gap-3 sm:items-center">
+                <IconTape size={18} className="mt-0.5 shrink-0 sm:mt-0" />
                 <span>Niste sigurni koja Vam je veličina? Upišite mjere jednom i uz svaki model vidite svoju veličinu.</span>
               </span>
-              <span className="label link shrink-0">Vodič za veličine</span>
+              {/* on phones the link sits under the text, lined up with it, instead of squeezing it */}
+              <span className="label link shrink-0 pl-[30px] sm:pl-0">Vodič za veličine</span>
             </Link>
           )}
 
@@ -490,6 +544,36 @@ export function CatalogView({
       </div>
 
       <dialog
+        ref={sizeRef}
+        aria-label="Veličina"
+        className="glass-strong m-0 mt-auto max-h-[85dvh] w-full max-w-none p-0 text-ink open:animate-[sheet-up_420ms_var(--ease-out-expo)] md:hidden"
+        onClick={(e) => e.target === sizeRef.current && sizeRef.current?.close()}
+      >
+        <div className="flex flex-col">
+          <div className="flex h-14 items-center justify-between border-b border-ink/10 px-5">
+            <span className="label">Veličina</span>
+            <button type="button" className="-mr-2 inline-grid size-11 place-items-center" aria-label="Zatvori" onClick={() => sizeRef.current?.close()}>
+              <IconClose size={20} />
+            </button>
+          </div>
+          <div className="space-y-6 overflow-y-auto px-5 py-6">
+            <SizeGroup label={isBelt ? "Dužina kaiša (cm)" : "Struk W"} slots={sizeSlots} value={w} onPick={(v) => setParams({ w: v === w ? null : v })} />
+            {!isBelt && lengthSlots.length > 0 && (
+              <SizeGroup label="Dužina L" slots={lengthSlots} value={l} onPick={(v) => setParams({ l: v === l ? null : v })} />
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-2 border-t border-ink/10 p-5">
+            <button type="button" className="btn btn-line" onClick={() => setParams({ w: null, l: null })}>
+              Poništi
+            </button>
+            <button type="button" className="btn btn-ink" onClick={() => sizeRef.current?.close()}>
+              Prikaži ({rows.length})
+            </button>
+          </div>
+        </div>
+      </dialog>
+
+      <dialog
         ref={filtersRef}
         aria-label="Filteri"
         className="glass-strong m-0 ml-auto h-dvh max-h-none w-[min(90vw,400px)] max-w-none p-0 text-ink open:animate-[panel-right_460ms_var(--ease-out-expo)]"
@@ -536,8 +620,24 @@ function SlotRow({ label, slots, value, onPick }: { label: string; slots: string
             type="button"
             aria-pressed={value === s}
             onClick={() => onPick(s)}
-            className="cell min-h-11 min-w-11 shrink-0 bg-paper/60 text-[0.8125rem]"
+            className="cell min-h-11 min-w-11 shrink-0 bg-paper/60 text-meta-sm"
           >
+            {s}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The same two taps as the size bar, laid out on an even grid inside the phone sheet. */
+function SizeGroup({ label, slots, value, onPick }: { label: string; slots: string[]; value: string | null; onPick: (v: string) => void }) {
+  return (
+    <div role="group" aria-label={label}>
+      <p className="label mb-3 text-ink-3">{label}</p>
+      <div className="size-grid">
+        {slots.map((s) => (
+          <button key={s} type="button" aria-pressed={value === s} onClick={() => onPick(s)} className="cell">
             {s}
           </button>
         ))}
@@ -549,8 +649,8 @@ function SlotRow({ label, slots, value, onPick }: { label: string; slots: string
 function FilterGroup({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="label mb-4 text-ink-3">{title}</legend>
-      <div className="grid gap-0.5">{children}</div>
+      <legend className="label mb-3 text-ink-3">{title}</legend>
+      <div className="grid">{children}</div>
     </fieldset>
   );
 }
@@ -569,16 +669,18 @@ function Check({
   radio?: boolean;
 }) {
   return (
-    <label className="flex min-h-10 cursor-pointer items-center gap-3 text-[0.875rem] transition-opacity hover:opacity-70">
+    <label className="group/check flex min-h-11 cursor-pointer items-center gap-3 text-meta lg:min-h-9">
       <input type={radio ? "radio" : "checkbox"} checked={on} onChange={onChange} className="peer sr-only" />
       <span
         aria-hidden="true"
-        className={`grid size-4 shrink-0 place-items-center border border-ink peer-focus-visible:outline-[1.5px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink ${on ? "bg-ink" : ""}`}
+        className={`grid size-4 shrink-0 place-items-center border border-ink transition-shadow peer-focus-visible:outline-[1.5px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink ${
+          on ? "bg-ink" : "group-hover/check:shadow-[inset_0_0_0_1px_var(--color-ink)]"
+        }`}
       >
         {on && <span className="block size-1.5 bg-paper" />}
       </span>
       {swatch && <span aria-hidden="true" className="size-3.5 shrink-0 border border-ink/20" style={{ background: swatch }} />}
-      <span>{label}</span>
+      <span className={`transition-colors ${on ? "text-ink" : "text-ink-2 group-hover/check:text-ink"}`}>{label}</span>
     </label>
   );
 }

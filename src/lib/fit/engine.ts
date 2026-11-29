@@ -10,10 +10,12 @@
  */
 import type { Brand, Cut, Product, SizeMeasurements, StretchClass } from "@/lib/catalog/schema";
 import { dec } from "@/lib/format";
+import { MEASURE_LABEL, STRETCH_LABEL, type Confidence, type FitFeel, type FitPreference } from "./words";
+
+export { STRETCH_LABEL };
+export type { Confidence, FitFeel, FitPreference };
 
 /* ---------- inputs -------------------------------------------------------- */
-
-export type FitPreference = "snug" | "true" | "relaxed";
 
 export type FitProfile = {
   /** Body measurements, cm. */
@@ -31,10 +33,14 @@ export type FitProfile = {
     inseam?: number;
     stretch: StretchClass;
   };
-  /** "I usually wear W32 L32 (in brand X)". brandId null = other brand. */
-  label?: { brandId: string | null; waist: number; length?: number };
+  /** "I usually wear W32 L32 (in brand X), and it feels right / a bit tight / a bit loose". brandId null = other brand. */
+  label?: { brandId: string | null; waist: number; length?: number; feel?: FitFeel };
+  /** Which source the shopper entered a waist or length into last; it wins over older inputs. */
+  last?: InputSource;
   preference: FitPreference;
 };
+
+export type InputSource = "mjera" | "farmerke" | "broj";
 
 export type Level = 1 | 2 | 3;
 export type Source = "mjera" | "farmerke" | "broj" | "visina-tezina" | "procjena";
@@ -56,9 +62,11 @@ export const WAIST_EASE: Record<StretchClass, { ideal: number; min: number; max:
   stretch: { ideal: 0, min: -2, max: 3 },
   super: { ideal: -2, min: -4.5, max: 1.5 },
 };
-const HIP_MIN: Record<StretchClass, number> = { rigid: 3, comfort: 1, stretch: -1, super: -4 };
-const THIGH_MIN: Record<StretchClass, number> = { rigid: 3, comfort: 1.5, stretch: 0, super: -3 };
-const PREF_SHIFT: Record<FitPreference, number> = { snug: -1, true: 0, relaxed: 1.5 };
+export const HIP_MIN: Record<StretchClass, number> = { rigid: 3, comfort: 1, stretch: -1, super: -4 };
+export const THIGH_MIN: Record<StretchClass, number> = { rigid: 3, comfort: 1.5, stretch: 0, super: -3 };
+export const PREF_SHIFT: Record<FitPreference, number> = { snug: -1, true: 0, relaxed: 1.5 };
+/** A usual size that feels tight means the body is bigger than that size is cut for, and the reverse. */
+export const FEEL_SHIFT: Record<FitFeel, number> = { taman: 0, usko: 1.5, siroko: -1.5 };
 
 /** Inseam allowance by cut: how much longer than the leg the hem should sit. */
 export const LENGTH_ALLOWANCE: Record<Cut, number> = {
@@ -71,16 +79,7 @@ export const LENGTH_ALLOWANCE: Record<Cut, number> = {
   loose: 2,
 };
 
-export const STRETCH_LABEL: Record<StretchClass, string> = {
-  rigid: "bez elastana",
-  comfort: "blagi stretch",
-  stretch: "stretch",
-  super: "power stretch",
-};
-
 /* ---------- formatting --------------------------------------------------- */
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function cm(n: number, signed = false) {
   const v = Math.round(n * 10) / 10;
@@ -95,16 +94,25 @@ export function estimateBody(profile: FitProfile, brands: Brand[]): BodyEstimate
   const est: BodyEstimate = {};
   const b = profile.body ?? {};
 
-  // Waist: body tape > own jeans > label size > height/weight.
-  if (b.waist) est.waist = { value: b.waist, level: 3, source: "mjera" };
-  else if (profile.ownJeans?.waistFlat) {
-    const garment = profile.ownJeans.waistFlat * 2;
-    est.waist = { value: garment - WAIST_EASE[profile.ownJeans.stretch].ideal, level: 3, source: "farmerke" };
-  } else if (profile.label?.waist) {
-    const brand = brands.find((x) => x.id === profile.label!.brandId);
-    const garment = profile.label.waist * 2.54 + (brand ? brand.labelOffsetCm : 4);
-    est.waist = { value: garment - WAIST_EASE.comfort.ideal, level: brand ? 2 : 1, source: "broj" };
-  } else if (b.height && b.weight) {
+  // Waist and length: the source entered last, then body tape > own jeans > label size > height/weight.
+  const order = (["mjera", "farmerke", "broj"] as const).slice().sort((x, y) => Number(y === profile.last) - Number(x === profile.last));
+  const brand = profile.label ? brands.find((x) => x.id === profile.label!.brandId) : undefined;
+  const waistFrom: Record<InputSource, () => Est | undefined> = {
+    mjera: () => (b.waist ? { value: b.waist, level: 3, source: "mjera" } : undefined),
+    farmerke: () => {
+      const own = profile.ownJeans;
+      return own?.waistFlat ? { value: own.waistFlat * 2 - WAIST_EASE[own.stretch].ideal, level: 3, source: "farmerke" } : undefined;
+    },
+    broj: () => {
+      const label = profile.label;
+      if (!label?.waist) return undefined;
+      const garment = label.waist * 2.54 + (brand ? brand.labelOffsetCm : 4);
+      const feel = FEEL_SHIFT[label.feel ?? "taman"];
+      return { value: garment - WAIST_EASE.comfort.ideal + feel, level: brand ? 2 : 1, source: "broj" };
+    },
+  };
+  for (const src of order) est.waist ??= waistFrom[src]();
+  if (!est.waist && b.height && b.weight) {
     const bmi = b.weight / (b.height / 100) ** 2;
     est.waist = { value: 2.1 * bmi + 33 + (b.height - 178) * 0.15, level: 1, source: "visina-tezina" };
   }
@@ -115,12 +123,15 @@ export function estimateBody(profile: FitProfile, brands: Brand[]): BodyEstimate
   if (b.thigh) est.thigh = { value: b.thigh, level: 3, source: "mjera" };
   else if (est.hip) est.thigh = { value: est.hip.value * 0.57, level: 1, source: "procjena" };
 
-  if (b.inseam) est.inseam = { value: b.inseam, level: 3, source: "mjera" };
-  else if (profile.ownJeans?.inseam)
-    est.inseam = { value: profile.ownJeans.inseam - LENGTH_ALLOWANCE.regular, level: 3, source: "farmerke" };
-  else if (profile.label?.length)
-    est.inseam = { value: profile.label.length * 2.54 - LENGTH_ALLOWANCE.regular, level: 2, source: "broj" };
-  else if (b.height) est.inseam = { value: b.height * 0.45, level: 1, source: "visina-tezina" };
+  const inseamFrom: Record<InputSource, () => Est | undefined> = {
+    mjera: () => (b.inseam ? { value: b.inseam, level: 3, source: "mjera" } : undefined),
+    farmerke: () =>
+      profile.ownJeans?.inseam ? { value: profile.ownJeans.inseam - LENGTH_ALLOWANCE.regular, level: 3, source: "farmerke" } : undefined,
+    broj: () =>
+      profile.label?.length ? { value: profile.label.length * 2.54 - LENGTH_ALLOWANCE.regular, level: 2, source: "broj" } : undefined,
+  };
+  for (const src of order) est.inseam ??= inseamFrom[src]();
+  if (!est.inseam && b.height) est.inseam = { value: b.height * 0.45, level: 1, source: "visina-tezina" };
 
   return est;
 }
@@ -136,7 +147,6 @@ export function hasAnyInput(profile: FitProfile) {
 
 export type Tone = "ok" | "warn" | "info";
 export type Reason = { key: string; tone: Tone; text: string };
-export type Confidence = "visoka" | "srednja" | "niska";
 
 export type SizePick = { size: string; length?: string };
 
@@ -161,6 +171,8 @@ export type Advice =
       lengthKnown: boolean;
       body: BodyEstimate;
     };
+
+export type OkAdvice = Extract<Advice, { status: "ok" }>;
 
 type Scored = {
   m: SizeMeasurements;
@@ -218,28 +230,62 @@ function confidenceOf(body: BodyEstimate, missing: string[] = []): Confidence {
 function missingMeasures(profile: FitProfile): ("inseam" | "hip")[] {
   const out: ("inseam" | "hip")[] = [];
   if (!(profile.body?.inseam || profile.ownJeans?.inseam || profile.label?.length)) out.push("inseam");
-  if (!profile.body?.hip) out.push("hip");
+  // A pair that fits already proves the seat; only a tape or a label leaves the hips open.
+  if (!(profile.body?.hip || profile.ownJeans?.waistFlat)) out.push("hip");
   return out;
 }
 
 /** Ease in plain words: a small or negative number reads as "too tight", but is how stretch denim is cut. */
 export function easeWords(ease: number): string {
-  if (ease < 0) return "pri tijelu, stretch popušta";
-  if (ease < 1.5) return "pri tijelu";
+  if (ease < 0) return "uz tijelo (rasteže se)";
+  if (ease < 1.5) return "uz tijelo";
   if (ease < 4) return "udobno";
-  return "prostrano";
+  return "komotno";
 }
 
+/** "Struk smo računali iz …": genitive after "iz". */
 const SOURCE_TEXT: Record<Source, string> = {
-  mjera: "Vaše mjere",
-  farmerke: "mjere Vaših farmerki",
-  broj: "broj koji obično nosite",
-  "visina-tezina": "visinu i težinu",
-  procjena: "procjenu",
+  mjera: "Vaših mjera",
+  farmerke: "mjera Vaših farmerki",
+  broj: "broja koji obično nosite",
+  "visina-tezina": "visine i težine",
+  procjena: "procjene",
 };
+const sourceReason = (s: Source): Reason => ({ key: "source", tone: "info", text: `Struk smo računali iz ${SOURCE_TEXT[s]}.` });
+
+/* ---------- what customers report ---------------------------------------- */
+
+export type FitSignal = "small" | "large";
+
+/**
+ * What real customers say about a model (size exchanges and "Kako Vam stoji?" answers).
+ * Silent until at least 5 answers, and only for a clear lean: 30 % or more to one side
+ * and at least twice the other side.
+ */
+export function fitSignal(fb: Product["fitFeedback"]): FitSignal | null {
+  if (!fb || fb.answers < 5) return null;
+  const lean = (a: number, b: number) => a / fb.answers >= 0.3 && a >= 2 * b;
+  if (lean(fb.tooSmall, fb.tooLarge)) return "small";
+  if (lean(fb.tooLarge, fb.tooSmall)) return "large";
+  return null;
+}
+
+/** One plain line for the product page, when customers lean one way. */
+export function fitSignalText(signal: FitSignal) {
+  return `Kupci javljaju da ovaj model kroji ${signal === "small" ? "uže" : "šire"} od očekivanog.`;
+}
+
+function feedbackReason(fb: NonNullable<Product["fitFeedback"]>, signal: FitSignal): Reason {
+  const n = signal === "small" ? fb.tooSmall : fb.tooLarge;
+  return {
+    key: "feedback",
+    tone: "info",
+    text: `Kupci javljaju da ovaj model kroji ${signal === "small" ? "uže" : "šire"} od očekivanog (${n} od ${fb.answers} odgovora). To smo uzeli u obzir.`,
+  };
+}
 
 /** What size advice needs from a product: the measured part only (no photos, colours or stock). */
-export type FitProduct = Pick<Product, "id" | "brandId" | "sizeSystem" | "cut" | "fabric" | "measurements" | "lengths">;
+export type FitProduct = Pick<Product, "id" | "brandId" | "sizeSystem" | "cut" | "fabric" | "measurements" | "lengths" | "fitFeedback">;
 
 export const toFitProduct = (p: Product): FitProduct => ({
   id: p.id,
@@ -249,6 +295,7 @@ export const toFitProduct = (p: Product): FitProduct => ({
   fabric: p.fabric,
   measurements: p.measurements,
   lengths: p.lengths,
+  fitFeedback: p.fitFeedback,
 });
 
 export function adviseSize(product: FitProduct, profile: FitProfile, brands: Brand[]): Advice {
@@ -264,7 +311,7 @@ export function adviseSize(product: FitProduct, profile: FitProfile, brands: Bra
         {
           key: "data",
           tone: "warn",
-          text: "Ovaj model još nismo izmjerili, pa ne možemo dati pouzdan savjet. Birajte po broju koji nosite u sličnim krojevima ili nas kontaktirajte.",
+          text: "Ovaj model još nismo izmjerili, pa ne možemo dati pouzdan savjet. Birajte po broju koji nosite u sličnim krojevima ili nas pitajte.",
         },
       ],
     };
@@ -288,7 +335,7 @@ export function adviseSize(product: FitProduct, profile: FitProfile, brands: Bra
           {
             key: "hip",
             tone: "warn",
-            text: `Struk bi odgovarao, ali ovaj kroj je preuzak u sjedalu: najveći obim bokova je ${cm(largest?.m.hip ?? 0)}, a Vaš ${cm(body.hip.value)}. Pogledajte regular, straight ili relaxed kroj.`,
+            text: `Struk bi odgovarao, ali je ovaj kroj tijesan u bokovima: najveća veličina ima ${cm(largest?.m.hip ?? 0)}, a Vi ${cm(body.hip.value)}. Pogledajte širi kroj: regular, straight ili relaxed.`,
           },
         ],
       };
@@ -300,7 +347,7 @@ export function adviseSize(product: FitProduct, profile: FitProfile, brands: Bra
         {
           key: "range",
           tone: "warn",
-          text: `Ni najveća veličina ovog modela (${largest?.m.size}, struk ${cm(largest?.m.waist ?? 0)}) nema dovoljno mjesta za Vaš struk od ${cm(body.waist.value)}.`,
+          text: `Ni najveća veličina ovog modela (W${largest?.m.size}, struk ${cm(largest?.m.waist ?? 0)}) nije dovoljno široka za Vaš struk od ${cm(body.waist.value)}.`,
         },
       ],
     };
@@ -319,38 +366,45 @@ export function adviseSize(product: FitProduct, profile: FitProfile, brands: Bra
   const missing = missingMeasures(profile);
   let between = Boolean(alt);
 
+  const signal = fitSignal(product.fitFeedback);
   if (alt) {
-    // Decide the tie the way a tailor would: by fabric and preference.
+    // Decide the tie the way a tailor would: by fabric and preference, then by what customers
+    // report; the waist and seat limits have the last word.
     const smaller = Number(alt.m.size) < Number(best.m.size) ? alt : best;
     const larger = smaller === alt ? best : alt;
+    const S = `W${smaller.m.size}`;
+    const L = `W${larger.m.size}`;
     let choose = smaller;
-    let why = `Između ${smaller.m.size} i ${larger.m.size}. Biramo ${smaller.m.size} jer tkanina popusti, a veći broj bi stajao labavo.`;
-    if (profile.preference === "relaxed") {
-      choose = larger;
-      why = `Između ${smaller.m.size} i ${larger.m.size}. Preferirate opušteniji kroj, pa biramo ${larger.m.size}.`;
-    } else if (profile.preference === "true" && product.fabric.relaxCm < 1) {
-      choose = larger;
-      why = `Između ${smaller.m.size} i ${larger.m.size}. Tkanina gotovo ne popušta, pa biramo ${larger.m.size}.`;
-    }
-    if (larger.flags.includes("loose-waist") && !smaller.flags.includes("tight-hip")) {
-      choose = smaller;
-      why = `Između ${smaller.m.size} i ${larger.m.size}. ${larger.m.size} bi bio prevelik u struku, pa biramo ${smaller.m.size}.`;
-    }
-    if (smaller.flags.includes("tight-hip") && !larger.flags.includes("tight-hip")) {
-      choose = larger;
-      why = `Između ${smaller.m.size} i ${larger.m.size}. U ${smaller.m.size} bi sjedalo bilo tijesno, pa biramo ${larger.m.size}; struk se prilagođava kaišem.`;
-    }
+    let why = "";
+    const tie = (pick: Scored, because: string) => {
+      choose = pick;
+      why = `Između ${S} i ${L}. Preporučujemo W${pick.m.size}: ${because}.`;
+    };
+    tie(smaller, "tkanina se rasteže, a veći broj bi stajao labavo");
+    if (profile.preference === "relaxed") tie(larger, "volite komotnije");
+    else if (profile.preference === "true" && product.fabric.relaxCm < 1) tie(larger, "tkanina se gotovo ne rasteže");
+    if (signal === "small") tie(larger, "kupci javljaju da ovaj model kroji uže");
+    else if (signal === "large") tie(smaller, "kupci javljaju da ovaj model kroji šire");
+    if (larger.flags.includes("loose-waist") && !smaller.flags.includes("tight-hip")) tie(smaller, `${L} bi bio širok u struku`);
+    if (smaller.flags.includes("tight-hip") && !larger.flags.includes("tight-hip"))
+      tie(larger, `${S} bi bio tijesan u bokovima, a struk se pritegne kaišem`);
     best = choose;
     alt = choose === smaller ? larger : smaller;
     reasons.push({ key: "choice", tone: "info", text: why });
   }
 
   // Waist reason.
-  const ideal = WAIST_EASE[stretch].ideal + PREF_SHIFT[profile.preference];
+  const loose = best.flags.includes("loose-waist");
   reasons.push({
     key: "waist",
-    tone: best.flags.includes("loose-waist") ? "warn" : "ok",
-    text: `Struk u veličini ${best.m.size} je ${cm(best.m.waist)}, a Vaš ${cm(body.waist.value)}: ${easeWords(best.waistEase)} (${cm(best.waistEase, true)}). Za ${STRETCH_LABEL[stretch]} ciljamo ${easeWords(ideal)}.`,
+    tone: loose ? "warn" : "ok",
+    text: `${MEASURE_LABEL.waist}: W${best.m.size} ima ${cm(best.m.waist)}, Vi ${cm(body.waist.value)}. ${
+      best.waistEase < 0
+        ? `Komad je ${cm(-best.waistEase)} uži, ali se tkanina rasteže, pa sjeda uz tijelo.`
+        : loose
+          ? `Ostaje ${cm(best.waistEase)} prostora, široko u struku. Trebaće kaiš.`
+          : `Ostaje ${cm(best.waistEase)} prostora: ${easeWords(best.waistEase)}.`
+    }`,
   });
 
   if (best.flags.includes("tight-hip") && body.hip) {
@@ -359,8 +413,8 @@ export function adviseSize(product: FitProduct, profile: FitProfile, brands: Bra
       tone: "warn",
       text:
         body.hip.level === 3
-          ? `Sjedalo je usko: ${cm(best.m.hip!)} na Vaših ${cm(body.hip.value)} obima bokova.`
-          : `Sjedalo bi moglo biti usko. Bokove smo procijenili iz struka. Unesite obim bokova za pouzdan odgovor.`,
+          ? `Bokovi: ${cm(best.m.hip!)} na Vaših ${cm(body.hip.value)}. Biće tijesno.`
+          : `Bokovi bi mogli biti tijesni. Procijenili smo ih iz struka; upišite obim bokova da provjerimo.`,
     });
   } else if (body.hip && best.m.hip) {
     const hipEase = best.m.hip - body.hip.value;
@@ -369,10 +423,10 @@ export function adviseSize(product: FitProduct, profile: FitProfile, brands: Bra
       tone: body.hip.level === 3 ? "ok" : "info",
       text:
         body.hip.level !== 3
-          ? `Bokove nismo mjerili, procjena kaže da ima dovoljno mjesta.`
+          ? `Bokove nismo mjerili; po procjeni ima dovoljno mjesta.`
           : hipEase >= 0
-            ? `Bokovi i sjedalo: ${cm(hipEase, true)} prostora.`
-            : `Sjedalo je ${cm(-hipEase)} uže od Vašeg obima bokova. ${cap(STRETCH_LABEL[stretch])} se rasteže, pa stoji pripijeno, ali udobno.`,
+            ? `Bokovi: ostaje ${cm(hipEase)} prostora.`
+            : `Bokovi: komad je ${cm(-hipEase)} uži, ali se tkanina rasteže, pa sjeda uz tijelo.`,
     });
   }
   if (best.flags.includes("tight-thigh") && body.thigh) {
@@ -381,8 +435,8 @@ export function adviseSize(product: FitProduct, profile: FitProfile, brands: Bra
       tone: "warn",
       text:
         body.thigh.level === 3
-          ? `Bedra: nogavica je ${cm(best.m.thigh!)}, Vaše bedro ${cm(body.thigh.value)}. Biće pripijeno.`
-          : `Kroj je uzak kroz bedra. Ako imate jača bedra, razmotrite veću veličinu ili širi kroj.`,
+          ? `Bedro: nogavica ima ${cm(best.m.thigh!)}, Vi ${cm(body.thigh.value)}. Biće uz nogu.`
+          : `Kroj je uzak kroz bedra. Ako imate jača bedra, uzmite broj više ili širi kroj.`,
     });
   }
 
@@ -390,7 +444,7 @@ export function adviseSize(product: FitProduct, profile: FitProfile, brands: Bra
     reasons.push({
       key: "fabric",
       tone: "info",
-      text: `Tkanina popusti oko ${cm(product.fabric.relaxCm)} u struku nakon prvih nošenja.`,
+      text: `Tkanina u struku popusti oko ${cm(product.fabric.relaxCm)} nakon prvih nošenja.`,
     });
   }
 
@@ -410,36 +464,33 @@ export function adviseSize(product: FitProduct, profile: FitProfile, brands: Bra
         reasons.push({
           key: "length",
           tone: "warn",
-          text: `Najduža nogavica (L${chosen.length}, ${cm(chosen.inseam)}) biće Vam ${cm(-diff)} kraća nego što ovaj kroj traži.`,
+          text: `Najduža nogavica (L${chosen.length}, ${cm(chosen.inseam)}) biće Vam oko ${cm(-diff)} kraća nego što ovaj kroj traži.`,
         });
       } else if (diff > 2.5) {
         hemCm = Math.round(diff);
         reasons.push({
           key: "length",
           tone: "info",
-          text: `L${chosen.length} ima unutrašnju dužinu ${cm(chosen.inseam)}, oko ${cm(hemCm)} duže od idealnog za ovaj kroj. Nogavicu može skratiti svaki krojač.`,
+          text: `L${chosen.length} (${cm(chosen.inseam)}) je oko ${cm(hemCm)} duža nego što treba. Svaki krojač je skrati.`,
         });
       } else {
         reasons.push({
           key: "length",
           tone: "ok",
-          text: `L${chosen.length}: unutrašnja dužina ${cm(chosen.inseam)}, tačno za ${product.cut} kroj.`,
+          text: `L${chosen.length}: dužina nogavice ${cm(chosen.inseam)}, taman za ovaj kroj.`,
         });
       }
     } else {
       reasons.push({
         key: "length",
         tone: "info",
-        text: "Dužinu ne znamo. Unesite unutrašnju dužinu noge ili broj L koji nosite.",
+        text: "Dužinu ne znamo. Upišite dužinu noge ili broj L koji nosite.",
       });
     }
   }
 
-  reasons.push({
-    key: "source",
-    tone: "info",
-    text: `Računali smo iz: ${SOURCE_TEXT[body.waist.source]}.`,
-  });
+  if (signal && product.fitFeedback) reasons.push(feedbackReason(product.fitFeedback, signal));
+  reasons.push(sourceReason(body.waist.source));
 
   let alternate: (SizePick & { why: string }) | undefined;
   if (alt && between) {
@@ -448,8 +499,8 @@ export function adviseSize(product: FitProduct, profile: FitProfile, brands: Bra
       size: alt.m.size,
       length,
       why: altIsLarger
-        ? `${alt.m.size} ako želite više prostora: struk ${cm(alt.m.waist)} (${easeWords(alt.waistEase)}), uz kaiš.`
-        : `${alt.m.size} ako želite uži kroj: struk ${cm(alt.m.waist)} (${easeWords(alt.waistEase)}), ${product.fabric.stretch === "rigid" ? "rigid denim će popustiti" : "stretch će popustiti"}.`,
+        ? `W${alt.m.size} ako želite više prostora: struk ${cm(alt.m.waist)}, ${easeWords(alt.waistEase)}.`
+        : `W${alt.m.size} ako volite uže: struk ${cm(alt.m.waist)}, ${easeWords(alt.waistEase)}; tkanina će malo popustiti.`,
     };
   }
 
@@ -482,7 +533,7 @@ function adviseBelt(product: FitProduct, body: BodyEstimate): Advice {
     return {
       status: "out-of-range",
       direction: off < 0 ? "too-small" : "too-large",
-      reasons: [{ key: "range", tone: "warn", text: `Za struk od ${cm(body.waist!.value)} treba kaiš oko ${Math.round(target)} cm, a ovaj ide od ${sizes[0].size} do ${sizes[sizes.length - 1].size} cm.` }],
+      reasons: [{ key: "range", tone: "warn", text: `Za struk od ${cm(body.waist!.value)} treba kaiš od oko ${Math.round(target)} cm, a ovaj model ide od ${sizes[0].size} do ${sizes[sizes.length - 1].size} cm.` }],
     };
   }
   return {
@@ -495,9 +546,9 @@ function adviseBelt(product: FitProduct, body: BodyEstimate): Advice {
       {
         key: "belt",
         tone: "ok",
-        text: `Kaiš ${pick.size} cm: srednja rupa na ${pick.size} cm, a preko farmerki Vam treba oko ${Math.round(target)} cm. Ostaju po dvije rupe lijevo i desno.`,
+        text: `Kaiš ${pick.size} cm: srednja rupa je na ${pick.size} cm, a Vama preko farmerki treba oko ${Math.round(target)} cm. Ostaju po dvije rupe na svaku stranu.`,
       },
-      { key: "source", tone: "info", text: `Računali smo iz: ${SOURCE_TEXT[body.waist!.source]}.` },
+      sourceReason(body.waist!.source),
     ],
     waistEase: off,
     garment: pick,
@@ -579,12 +630,18 @@ export function explainChange(
   const sameLabel = product.measurements.find((m) => m.size === prev.size);
   const here = advice.garment;
   if (here.size === prev.size) {
-    return `Isti broj kao kod modela ${prev.productName}: veličina ${prev.size} ima struk ${cm(prev.garmentWaist)} tamo i ${cm(here.waist)} ovdje, oba u okviru Vaše mjere.`;
+    return `Isti broj kao kod modela ${prev.productName}: W${prev.size} ima struk ${cm(prev.garmentWaist)} tamo i ${cm(here.waist)} ovdje, oboje odgovara Vašoj mjeri.`;
   }
   if (sameLabel) {
     const d = sameLabel.waist - prev.garmentWaist;
     const dir = d > 0 ? "širi" : "uži";
-    return `Kod modela ${prev.productName} preporuka je bila ${prev.size}. Ovdje je ${prev.size} ${cm(Math.abs(d))} ${dir} u struku (${cm(sameLabel.waist)}), pa je preporuka ${here.size}.`;
+    return `Kod modela ${prev.productName} preporuka je bila W${prev.size}. Ovdje je W${prev.size} ${cm(Math.abs(d))} ${dir} u struku (${cm(sameLabel.waist)}), pa preporučujemo W${here.size}.`;
   }
-  return `Kod modela ${prev.productName} preporuka je bila ${prev.size}. Ovaj model ima drugačiju skalu veličina, pa je preporuka ${here.size}.`;
+  return `Kod modela ${prev.productName} preporuka je bila W${prev.size}. Ovaj model ima drugačije veličine, pa preporučujemo W${here.size}.`;
+}
+
+/** Brands a shopper can name for "Kod kojeg brenda?": those that sell W/L sizes. */
+export function sizeBrands(brands: Brand[], products: Pick<Product, "brandId" | "sizeSystem">[]): Brand[] {
+  const ids = new Set(products.filter((p) => p.sizeSystem === "WL").map((p) => p.brandId));
+  return brands.filter((b) => ids.has(b.id));
 }

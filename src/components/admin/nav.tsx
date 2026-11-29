@@ -13,6 +13,7 @@ export const ADMIN_NAV = [
   { href: "/admin/zalihe", label: "Zalihe" },
   { href: "/admin/brendovi", label: "Brendovi" },
   { href: "/admin/podesavanja", label: "Podešavanja" },
+  { href: "/admin/dnevnik", label: "Dnevnik" },
   { href: "/admin/racun", label: "Račun" },
 ] as const;
 
@@ -32,7 +33,7 @@ function Links({ badge, onPick }: { badge: React.ReactNode; onPick?: () => void 
               href={n.href as never}
               onClick={onPick}
               aria-current={on ? "page" : undefined}
-              className={`flex min-h-11 items-center justify-between gap-3 px-3 text-[0.9375rem] transition-colors ${
+              className={`flex min-h-11 items-center justify-between gap-3 px-3 text-body-sm transition-colors ${
                 on ? "bg-paper font-medium text-ink" : "text-ink-2 hover:bg-paper/60 hover:text-ink"
               }`}
             >

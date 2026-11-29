@@ -8,7 +8,7 @@ import { formatKM, sizeLabel } from "@/lib/format";
 import { useCart } from "@/lib/store/cart";
 import { useUI } from "@/lib/store/ui";
 import { useSettings } from "@/components/site/settings-context";
-import { activeProfile, useFit } from "@/lib/store/fit-profile";
+import { useFit } from "@/lib/store/fit-profile";
 import { adviseSize, cm } from "@/lib/fit/engine";
 import { useHydrated } from "@/components/site/hydrate";
 import { ProductVisual } from "@/components/product/product-visual";
@@ -24,7 +24,7 @@ export function MiniCart({ products, brands }: { products: Product[]; brands: Br
   const remove = useCart((s) => s.remove);
   const pathname = usePathname();
   const fit = useFit();
-  const profile = hydrated ? activeProfile(fit.profile, fit.method) : null;
+  const profile = hydrated ? fit.profile : null;
 
   useEffect(() => {
     const d = ref.current;
@@ -59,7 +59,7 @@ export function MiniCart({ products, brands }: { products: Product[]; brands: Br
         </div>
 
         {added && (
-          <p role="status" className="flex items-center gap-2 border-b border-ink/10 px-5 py-3 text-[0.875rem]">
+          <p role="status" className="flex items-center gap-2 border-b border-ink/10 px-5 py-3 text-meta">
             <IconCheck size={16} /> Dodano u korpu.
           </p>
         )}
@@ -82,12 +82,12 @@ export function MiniCart({ products, brands }: { products: Product[]; brands: Br
                 return (
                   <li
                     key={l.id}
-                    className={`grid grid-cols-[76px_1fr] gap-4 border-b border-ink/10 py-4 transition-colors ${l.id === justAdded ? "bg-white/50" : ""}`}
+                    className={`-mx-3 grid grid-cols-[76px_1fr] gap-4 border-b border-ink/10 px-3 py-4 transition-colors duration-700 ${l.id === justAdded ? "bg-white/55" : ""}`}
                   >
                     <div className="aspect-[4/5] overflow-hidden bg-plate">
                       <ProductVisual product={p} colorId={l.colorId} sizes="80px" thumb />
                     </div>
-                    <div className="min-w-0 text-[0.875rem]">
+                    <div className="min-w-0 text-meta">
                       <p className="label text-ink-3">{brands.find((b) => b.id === p.brandId)?.name}</p>
                       <p className="mt-1">{p.name}</p>
                       <p className="num mt-1 text-ink-2">
@@ -101,13 +101,13 @@ export function MiniCart({ products, brands }: { products: Product[]; brands: Br
                         const fits = a?.status === "ok" && a.pick.size === l.size && (!a.pick.length || a.pick.length === l.length);
                         return (
                           <>
-                            <p className="num mt-1 text-[0.75rem] text-ink-3">
+                            <p className="num mt-1 text-caption text-ink-3">
                               struk {cm(m.waist)}
-                              {m.hip ? ` · sjedalo ${cm(m.hip)}` : ""}
-                              {len ? ` · unutr. dužina ${cm(len.inseam)}` : ""}
+                              {m.hip ? ` · bokovi ${cm(m.hip)}` : ""}
+                              {len ? ` · nogavica ${cm(len.inseam)}` : ""}
                             </p>
                             {fits && (
-                              <p className="mt-1 flex items-center gap-2 text-[0.75rem]">
+                              <p className="mt-1 flex items-center gap-2 text-caption">
                                 <span aria-hidden="true" className="block size-1.5 bg-red" /> U skladu s Vašom mjerom
                               </p>
                             )}
@@ -116,7 +116,7 @@ export function MiniCart({ products, brands }: { products: Product[]; brands: Br
                       })()}
                       <div className="mt-2 flex items-center justify-between">
                         <span className="num">{formatKM(l.unitPrice * l.qty)}</span>
-                        <button type="button" onClick={() => remove(l.id)} className="link py-2 text-[0.8125rem] text-ink-3">
+                        <button type="button" onClick={() => remove(l.id)} className="link py-2 text-meta-sm text-ink-3">
                           Ukloni
                         </button>
                       </div>
@@ -130,7 +130,7 @@ export function MiniCart({ products, brands }: { products: Product[]; brands: Br
                 <span className="label">Međuzbir</span>
                 <span className="text-[1.125rem]">{formatKM(subtotal)}</span>
               </div>
-              <p className="mt-1 text-[0.8125rem] text-ink-3">
+              <p className="mt-1 text-meta-sm text-ink-3">
                 Dostava se obračunava u sljedećem koraku. Plaćanje pouzećem.
                 {settings.exchange ? ` ${settings.exchange.short}.` : ""}
               </p>

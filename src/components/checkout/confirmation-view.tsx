@@ -48,9 +48,9 @@ export function ConfirmationView({ products, brands }: { products: Product[]; br
   return (
     <div className="mx-auto max-w-[720px] px-4 pt-14 md:pt-24">
       <h1 className="display t-page">Hvala na narudžbi</h1>
-      <p className="num mt-3 text-[0.9375rem] text-ink-2">Broj narudžbe: {order.number}</p>
+      <p className="num mt-3 text-body-sm text-ink-2">Broj narudžbe: {order.number}</p>
       {order.token && (
-        <p className="mt-3 max-w-[56ch] text-[0.9375rem] text-ink-2">
+        <p className="mt-3 max-w-[56ch] text-body-sm text-ink-2">
           <Link href={`/narudzba/status/${order.token}` as never} className="link text-ink">
             Pratite status narudžbe
           </Link>
@@ -75,12 +75,12 @@ export function ConfirmationView({ products, brands }: { products: Product[]; br
             title={`Tehnički crtež naručenog para ${pair.name}`}
             className="h-[180px] w-auto shrink-0"
           />
-          <figcaption className="num grid gap-1.5 text-[0.8125rem] text-ink-2">
+          <figcaption className="num grid gap-1.5 text-meta-sm text-ink-2">
             <span className="label text-ink">{pair.name} · {pair.size}</span>
             <span>Struk {cm(pair.m.waist)}</span>
-            {pair.m.hip && <span>Sjedalo {cm(pair.m.hip)}</span>}
+            {pair.m.hip && <span>Bokovi {cm(pair.m.hip)}</span>}
             {pair.m.legOpening && <span>Nogavica {cm(pair.m.legOpening)}</span>}
-            <span>Unutrašnja dužina {cm(pair.inseam)}</span>
+            <span>Dužina nogavice {cm(pair.inseam)}</span>
             <span className="mt-2 text-ink-3">Izmjereno na komadu iz naše ponude.</span>
           </figcaption>
         </figure>
@@ -91,10 +91,10 @@ export function ConfirmationView({ products, brands }: { products: Product[]; br
             const p = products.find((x) => x.id === l.productId);
             if (!p) return null;
             return (
-              <li key={l.id} className="num flex justify-between gap-4 text-[0.875rem]">
+              <li key={l.id} className="num flex justify-between gap-4 text-meta">
                 <span>
                   {brands.find((b) => b.id === p.brandId)?.name} {p.name}
-                  <span className="block text-[0.75rem] text-ink-3">
+                  <span className="block text-caption text-ink-3">
                     {sizeLabel(l.size, l.length, p.sizeSystem)} · {l.qty} kom.
                   </span>
                 </span>
@@ -103,12 +103,12 @@ export function ConfirmationView({ products, brands }: { products: Product[]; br
             );
           })}
         </ul>
-        <div className="num mt-5 flex items-baseline justify-between border-t border-ink/15 pt-4 text-[0.875rem]">
+        <div className="num mt-5 flex items-baseline justify-between border-t border-ink/15 pt-4 text-meta">
           <span>Ukupno, plaćanje pouzećem</span>
           <span className="text-[1.25rem]">{formatKM(order.total)}</span>
         </div>
       </div>
-      <p className="mt-6 text-[0.75rem] text-ink-3">Plaćate kuriru pri preuzimanju paketa.</p>
+      <p className="mt-6 text-caption text-ink-3">Plaćate kuriru pri preuzimanju paketa.</p>
       <div className="mt-10 flex flex-wrap gap-3">
         <Link href="/farmerke" className="btn btn-ink">
           Nastavi kupovinu

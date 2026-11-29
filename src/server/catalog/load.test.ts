@@ -41,3 +41,16 @@ test("seed is idempotent", async () => {
   expect(await seedDemo(db)).toEqual({ seeded: false });
   expect((await loadCatalog(db)).products).toHaveLength(demoCatalog.products.length);
 });
+
+test("the shop never learns exact stock above 10 (competitors cannot track inventory); low stock stays exact", async () => {
+  await seedDemo(db);
+  const { variants } = await import("../db/schema");
+  const [a, b, c] = (await db.select({ sku: variants.sku }).from(variants).limit(3)).map((v) => v.sku);
+  await db.update(variants).set({ stock: 250 }).where(eq(variants.sku, a));
+  await db.update(variants).set({ stock: 3 }).where(eq(variants.sku, b));
+  await db.update(variants).set({ stock: 0 }).where(eq(variants.sku, c));
+  const shown = new Map((await loadCatalog(db)).products.flatMap((p) => p.variants).map((v) => [v.sku, v.stock]));
+  expect(shown.get(a)).toBe(10);
+  expect(shown.get(b)).toBe(3);
+  expect(shown.get(c)).toBe(0);
+});

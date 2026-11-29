@@ -37,6 +37,9 @@ export default async function PrivacyPage() {
         <p>
           Korpa, sačuvani i nedavno pregledani modeli, te mjere iz <Link href="/mjera">Vodiča za veličine</Link> čuvaju se u pregledniku na Vašem uređaju (localStorage). Ne šaljemo ih nama ni bilo kome drugom. Brišete ih dugmetom „Obriši moje mjere“ ili brisanjem podataka stranice u pregledniku.
         </p>
+        <p>
+          Ako na stranici statusa narudžbe javite kako Vam stoji veličina (usko, taman ili široko), taj odgovor čuvamo uz narudžbu. Koristimo ga samo zbirno, da preporuka veličine za taj model bude tačnija.
+        </p>
       </InfoSection>
 
       <InfoSection title="Kolačići i analitika" id="kolacici">

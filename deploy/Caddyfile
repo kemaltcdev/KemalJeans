@@ -1,0 +1,58 @@
+# KEMAL JEANS: HTTPS reverse proxy in front of the shop (compose.yaml binds the app to 127.0.0.1:3000).
+# Install Caddy on the server, put this file at /etc/caddy/Caddyfile, set the two values below
+# (e.g. in /etc/default/caddy or the systemd unit) and run `caddy validate` before `systemctl reload caddy`:
+#   SITE_DOMAIN=kemaljeans.ba
+#   ACME_EMAIL=vlasnik@kemaljeans.ba        (Let's Encrypt expiry notices)
+# Certificates are issued and renewed automatically.
+{
+	email {$ACME_EMAIL}
+	servers {
+		timeouts {
+			# Slow-request (Slowloris) protection; bodies get longer for photo uploads over mobile data.
+			read_header 10s
+			read_body 2m
+			write 2m
+			idle 2m
+		}
+	}
+}
+
+{$SITE_DOMAIN} {
+	# TLS 1.2 and 1.3 only (Caddy's default cipher suites are the modern, safe set).
+	tls {
+		protocols tls1.2 tls1.3
+	}
+
+	encode zstd gzip
+
+	# The shop's largest request is a 15 MB photo upload in admin.
+	request_body {
+		max_size 20MB
+	}
+
+	header {
+		-Server
+		-X-Powered-By
+	}
+
+	reverse_proxy 127.0.0.1:3000 {
+		# The app trusts the rightmost X-Forwarded-For entry: set it to the real client, replacing
+		# anything the client sent. Behind Cloudflare use instead (and add `trusted_proxies cloudflare`
+		# via the caddy-cloudflare-ip module, or Cloudflare's published ranges, in the global servers block):
+		#   header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+		header_up X-Forwarded-For {remote_host}
+	}
+
+	log {
+		output file /var/log/caddy/kemaljeans.log {
+			roll_size 20MiB
+			roll_keep 10
+		}
+		format json
+	}
+}
+
+# One address for the shop: www and any other spelling redirect to it.
+www.{$SITE_DOMAIN} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}

@@ -36,11 +36,11 @@ export function ImagesEditor({
     <section className="grid gap-5 border-t border-ink pt-5">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="text-[1.125rem] font-medium">Fotografije</h2>
-        <p className="text-[0.8125rem] text-ink-3">Prva fotografija je na kartici i na vrhu stranice proizvoda.</p>
+        <p className="text-meta-sm text-ink-3">Prva fotografija je na kartici i na vrhu stranice proizvoda.</p>
       </div>
       {upload}
       {images.length === 0 ? (
-        <p className="text-[0.875rem] text-ink-3">Nema fotografija. Bez njih shop prikazuje tehnički crtež modela.</p>
+        <p className="text-meta text-ink-3">Nema fotografija. Bez njih shop prikazuje tehnički crtež modela.</p>
       ) : (
         <ul className="grid gap-3">
           {images.map((im, i) => (
@@ -53,11 +53,11 @@ export function ImagesEditor({
                 <input
                   aria-label={`Opis fotografije ${i + 1} (za čitače ekrana i Google)`}
                   placeholder="Opis: šta se vidi na fotografiji"
-                  className="min-h-11 w-full border border-line bg-paper px-3 text-[0.875rem] outline-none focus:border-ink sm:col-span-2"
+                  className="min-h-11 w-full border border-line bg-paper px-3 text-meta outline-none focus:border-ink sm:col-span-2"
                   value={im.alt}
                   onChange={(e) => patch(i, { alt: e.target.value })}
                 />
-                <select aria-label={`Boja na fotografiji ${i + 1}`} className="min-h-11 border border-line bg-paper px-2 text-[0.875rem]" value={im.colorId ?? ""} onChange={(e) => patch(i, { colorId: e.target.value || undefined })}>
+                <select aria-label={`Boja na fotografiji ${i + 1}`} className="min-h-11 border border-line bg-paper px-2 text-meta" value={im.colorId ?? ""} onChange={(e) => patch(i, { colorId: e.target.value || undefined })}>
                   <option value="">Sve boje</option>
                   {colors.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -65,7 +65,7 @@ export function ImagesEditor({
                     </option>
                   ))}
                 </select>
-                <select aria-label={`Vrsta fotografije ${i + 1}`} className="min-h-11 border border-line bg-paper px-2 text-[0.875rem]" value={im.kind} onChange={(e) => patch(i, { kind: e.target.value as Img["kind"] })}>
+                <select aria-label={`Vrsta fotografije ${i + 1}`} className="min-h-11 border border-line bg-paper px-2 text-meta" value={im.kind} onChange={(e) => patch(i, { kind: e.target.value as Img["kind"] })}>
                   {Object.entries(KIND).map(([k, v]) => (
                     <option key={k} value={k}>
                       {v}
@@ -141,12 +141,12 @@ export function UploadButton({ productId, onUploaded }: { productId: string; onU
             onChange={(e) => e.target.files?.length && upload(e.target.files)}
           />
         </label>
-        <p className="text-[0.8125rem] text-ink-3" aria-live="polite">
+        <p className="text-meta-sm text-ink-3" aria-live="polite">
           {busy ?? "JPG, PNG, WebP ili AVIF, do 15 MB. Fotografija se smanji i pretvori u WebP."}
         </p>
       </div>
       {errors.length > 0 && (
-        <ul role="alert" className="grid gap-1 text-[0.8125rem] text-red">
+        <ul role="alert" className="grid gap-1 text-meta-sm text-red">
           {errors.map((e) => (
             <li key={e} className="flex items-center gap-2">
               <span aria-hidden="true" className="block size-1.5 shrink-0 bg-red" />

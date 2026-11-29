@@ -35,7 +35,7 @@ export function HomePhotos({
     <section className="grid gap-6 border-t border-ink pt-5">
       <div>
         <h2 className="text-[1.125rem] font-medium">Fotografije na početnoj</h2>
-        <p className="mt-1 max-w-[64ch] text-[0.875rem] text-ink-3">Dok ne postavite svoju, prikazuje se demo fotografija. Nova fotografija se vidi u shopu kad sačuvate podešavanja.</p>
+        <p className="mt-1 max-w-[64ch] text-meta text-ink-3">Dok ne postavite svoju, prikazuje se demo fotografija. Nova fotografija se vidi u shopu kad sačuvate podešavanja.</p>
       </div>
       <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
         {SLOTS.map((slot) => (
@@ -52,7 +52,7 @@ export function HomePhotos({
         <label htmlFor="hero-product" className="label text-ink-3">
           Model na velikoj fotografiji
         </label>
-        <select id="hero-product" value={heroProductId ?? ""} onChange={(e) => onHeroProduct(e.target.value || null)} className="min-h-11 border border-line bg-paper px-3 text-[0.9375rem]">
+        <select id="hero-product" value={heroProductId ?? ""} onChange={(e) => onHeroProduct(e.target.value || null)} className="min-h-11 border border-line bg-paper px-3 text-body-sm">
           <option value="">Bez natpisa s mjerama</option>
           {products.map((p) => (
             <option key={p.id} value={p.id}>
@@ -60,7 +60,7 @@ export function HomePhotos({
             </option>
           ))}
         </select>
-        <p className="text-[0.75rem] text-ink-3">Uz fotografiju se ispišu stvarne mjere tog modela (struk, bedro, nogavica). Važi kad postavite svoju fotografiju.</p>
+        <p className="text-caption text-ink-3">Uz fotografiju se ispišu stvarne mjere tog modela (struk, bedro, nogavica). Važi kad postavite svoju fotografiju.</p>
       </div>
     </section>
   );
@@ -95,14 +95,14 @@ function Slot({
 
   return (
     <li className="grid content-start gap-2">
-      <p className="text-[0.9375rem] font-medium">{slot.label}</p>
+      <p className="text-body-sm font-medium">{slot.label}</p>
       <div className="relative aspect-[4/5] overflow-hidden bg-plate">
         {/* eslint-disable-next-line @next/next/no-img-element -- admin preview of a just-uploaded file */}
         <img src={photo?.src ?? slot.demo} alt="" className="h-full w-full object-cover" />
         {!photo && <span className="label absolute top-2 left-2 bg-paper px-2 py-1 text-ink-3">Demo</span>}
-        {pending && <span className="absolute inset-0 grid place-items-center bg-paper/70 text-[0.875rem]">Obrađujem…</span>}
+        {pending && <span className="absolute inset-0 grid place-items-center bg-paper/70 text-meta">Obrađujem…</span>}
       </div>
-      <p className="text-[0.75rem] text-ink-3">{slot.hint}</p>
+      <p className="text-caption text-ink-3">{slot.hint}</p>
       <div className="flex flex-wrap items-center gap-3">
         <label className="btn btn-line min-h-10 cursor-pointer px-3">
           {photo ? "Zamijeni" : "Postavi fotografiju"}
@@ -125,7 +125,7 @@ function Slot({
       </div>
       {photo && (
         <div className="grid gap-1">
-          <label htmlFor={`${id}-alt`} className="text-[0.75rem] text-ink-3">
+          <label htmlFor={`${id}-alt`} className="text-caption text-ink-3">
             Opis fotografije
           </label>
           <input
@@ -134,12 +134,12 @@ function Slot({
             onChange={(e) => onChange({ ...photo, alt: e.target.value })}
             aria-invalid={Boolean(error)}
             placeholder=""
-            className="min-h-10 border border-line bg-paper px-3 text-[0.875rem] outline-none focus:border-ink aria-[invalid=true]:border-red"
+            className="min-h-10 border border-line bg-paper px-3 text-meta outline-none focus:border-ink aria-[invalid=true]:border-red"
           />
         </div>
       )}
       {(upErr || error) && (
-        <p role="alert" className="text-[0.8125rem] text-red">
+        <p role="alert" className="text-meta-sm text-red">
           {upErr ?? error}
         </p>
       )}
