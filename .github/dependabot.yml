@@ -15,3 +15,8 @@ updates:
   - package-ecosystem: docker
     directories: [/, /docker/backup]
     schedule: { interval: weekly, day: monday }
+    ignore:
+      # The backup tools must match the database server (postgres:17 in compose.yaml); a newer
+      # pg_dump writes archives an older server cannot restore. Upgrade both together, by hand.
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
